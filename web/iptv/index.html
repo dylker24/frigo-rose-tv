@@ -454,6 +454,17 @@ body.names .card:not(.noimg) .nm{display:-webkit-box}
 .mylb-h{position:relative;display:flex;align-items:center;gap:.8rem;margin:0 1.2rem .5rem}
 .mylb-h h3{margin:0;font:700 1.35rem var(--head)}
 .mylb-h small{color:var(--mute);font-size:.85rem}
+.mylb-t{min-width:0}
+.mylb-c{margin-left:auto;display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+.mylb-c .chip{background:rgba(255,255,255,.1);color:#ececf2}
+.mylb-c .chip small{color:var(--faint);margin-left:.25rem}
+.mylb-c .chip.sel{background:#fff;color:#000}
+.mylb-c .chip.sel small{color:#666}
+.chip .ic{width:1rem;height:1rem}
+.mylb-c .chip.moon{background:rgba(var(--accent-rgb),.3)}
+.mlhead{display:flex;align-items:center;gap:1.2rem;margin:0 var(--pad) 1rem}
+.mlhead .ptitle{margin:0}
+@media (max-width:760px){.mylb-h{flex-wrap:wrap}.mylb-c{margin-left:0;justify-content:flex-start;width:100%}}
 .mylb-ic{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:linear-gradient(135deg,var(--accent-t),var(--accent));box-shadow:0 .4rem 1.2rem rgba(var(--accent-rgb),.55);color:#fff}
 .mylb-ic .ic{width:1.25rem;height:1.25rem}
 .mylb .strip{position:relative;padding-left:1.2rem;padding-right:1.2rem;scroll-padding:0 1.2rem}
@@ -601,6 +612,40 @@ body.lite .card.on{transform:scale(1.06)}
 .thm .tc i{width:3.2rem;height:3.2rem;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12)}
 .thm .tc.y{border-color:var(--accent)}
 .thm .tc.on{box-shadow:0 0 0 .2rem var(--ink);transform:scale(1.05)}
+.mylec .ptitle{margin-bottom:1rem}
+.chip.big.moon{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.35)}
+.chip.big.moon.sel,.chip.big.sel{background:#fff;color:#000}
+.chip.warn{color:#ff8a8a}
+.mltool{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:0 0 1.2rem}
+.mlcount{margin-right:auto;color:var(--mute);font-size:.95rem}
+.mlcount b{color:#fff;font:800 1.5rem var(--head);margin-right:.2rem}
+.mlhint{margin:-.6rem 0 1rem}
+.lgrid{grid-template-columns:repeat(auto-fill,minmax(9.4rem,1fr));gap:1.5rem 1.1rem}
+.card.lc .seen{position:absolute;top:.5rem;left:.5rem;display:flex;align-items:center;gap:.25rem;padding:.2rem .5rem .2rem .35rem;border-radius:2rem;background:rgba(0,0,0,.72);color:#9df0c8;font-size:.7rem;font-weight:700;backdrop-filter:blur(6px)}
+.card.lc .seen .ic{width:.85rem;height:.85rem}
+.card.lc .rt{position:absolute;top:.5rem;right:.5rem;padding:.2rem .45rem;border-radius:.4rem;background:rgba(0,0,0,.72);color:#FFC93D;font-size:.7rem;font-weight:700}
+.panel.sheet{max-width:30rem}
+.panel.sheet .mi{background:var(--s2)}
+.panel.sheet .mi.on{background:#fff;color:#000}
+.panel.sheet .mi.on .ic{color:var(--accent)}
+.panel.sheet .mi .ic{width:1.2rem;height:1.2rem;flex:none;color:var(--accent-t)}
+.panel.sheet .mi span:not(.sw){flex:1}
+.dodo-h{display:flex;gap:1.6rem;align-items:center;padding:1.6rem 1.8rem;border-radius:1.4rem;margin-bottom:1.4rem;background:linear-gradient(135deg,rgba(var(--accent-rgb),.3),rgba(var(--accent-rgb),.06) 60%,rgba(255,255,255,.02));border:1px solid rgba(var(--accent-rgb),.25);position:relative;overflow:hidden}
+.dodo-h::after{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 20%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff7,transparent),radial-gradient(1px 1px at 45% 75%,#fff5,transparent),radial-gradient(1px 1px at 92% 15%,#fff8,transparent);pointer-events:none}
+.dodo-moon{flex:none;width:5rem;height:5rem;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent-t),var(--accent));box-shadow:0 0 3rem rgba(var(--accent-rgb),.55);color:#fff}
+.dodo-moon .ic{width:2.4rem;height:2.4rem}
+.dodo-t{flex:1;min-width:0;position:relative;z-index:1}
+.dodo-t h2{margin:0 0 .3rem;font:800 1.8rem var(--head)}
+.dodo-t p{margin:0 0 1rem;color:var(--mute);line-height:1.5;max-width:42rem}
+.dodo-a{display:flex;gap:.6rem;flex-wrap:wrap}
+.dlist{display:flex;flex-direction:column;gap:.6rem}
+.dl{display:flex;align-items:center;gap:.9rem;padding:.6rem .8rem;border-radius:1rem;background:var(--s1);border:1px solid var(--line)}
+.dl .dn{width:1.6rem;text-align:center;color:var(--faint);font-weight:800}
+.dl .dp{flex:none;width:3.2rem;height:4.6rem;border-radius:.5rem;background:var(--s3) center/cover}
+.dl .dx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2rem}
+.dl .dx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl .dx small{color:var(--faint)}
+@media (max-width:760px){.dodo-h{flex-direction:column;align-items:flex-start;padding:1.2rem}.dodo-moon{width:3.6rem;height:3.6rem}.dl{flex-wrap:wrap}.dl .chip{order:5}.lgrid{grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:1rem .7rem}}
 </style>
 </head>
 <body>
@@ -681,6 +726,8 @@ document.addEventListener("DOMContentLoaded", () => { if (document.documentEleme
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const I = {
+  moon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   heart:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
   home:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   tv:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8 3l4 4 4-4"/></svg>',
@@ -1770,14 +1817,27 @@ function hideProg(p) {
   Object.entries(PROG).forEach(([key, q]) => { if (key.startsWith(S.id + "|") && (p.k === "m" ? q.k === "m" && String(q.id) === String(p.id) : q.k === "e" && String(q.sid) === String(p.sid))) { q.hide = 1; q.t = now; } });
   LS.set(progKey(), PROG); SYNC.push();
 }
-// « Ma liste » : un bloc à part, mis en valeur
+// « Ma liste » : un bloc à part, mis en valeur, avec les listes perso et le Dodo
+let MLB = "list";
 function myListBlock(mine, k) {
-  const r = h(`<section class="row mylb"><div class="mylb-h"><span class="mylb-ic">${I.heart || "♥"}</span><div><h3>Ma liste</h3><small>${mine.length ? mine.length + (k === "m" ? " film" : " série") + (mine.length > 1 ? "s" : "") + " à regarder" : ""}</small></div></div><div class="strip" data-z></div></section>`);
-  const st = $(".strip", r);
-  if (!mine.length) {
-    st.appendChild(f(h(`<div class="mylb-empty" role="button" tabindex="-1"><b>Ta liste est vide</b><span>Ouvre un ${k === "m" ? "film" : "une série"} et appuie sur « ＋ Ma liste » pour le retrouver ici.</span></div>`), () => { }));
-  } else mine.forEach(x => { const c = card(x, k); c.classList.add("mylc"); longRemove(c, () => { if (FAV[ikey(k, x.id)]) toggleFav(x, k); }, "Retiré de ta liste"); st.appendChild(c); });
-  if (mine.length) $("small", r).insertAdjacentHTML("beforeend", ` · ${HOLD_TXT.toLowerCase()} pour retirer`);
+  const lists = LISTS(), dodo = DODO();
+  const its = L => L.items.filter(i => i.src === S.id && i.k === k).map(i => byId(k, i.id)).filter((x, j, a) => x && a.indexOf(x) === j);
+  if (MLB !== "list" && !lists.some(L => "L:" + L.id === MLB)) MLB = "list";
+  const cur = MLB === "list" ? null : lists.find(L => "L:" + L.id === MLB);
+  const arr = cur ? its(cur) : mine;
+  const vus = arr.filter(x => isSeen(x, k)).length;
+  const word = k === "m" ? "film" : "série";
+  const r = h(`<section class="row mylb"><div class="mylb-h"><span class="mylb-ic">${I.heart || "♥"}</span><div class="mylb-t"><h3>${esc(cur ? cur.name : "Ma liste")}</h3><small>${arr.length ? arr.length + " " + word + (arr.length > 1 ? "s" : "") + (vus ? ` · ${vus} déjà vu${vus > 1 ? "s" : ""}` : " à regarder") : ""}</small></div><div class="mylb-c" data-z></div></div><div class="strip" data-z></div></section>`);
+  const chips = $(".mylb-c", r), st = $(".strip", r);
+  const tabs = [["list", "Ma liste", mine.length]].concat(lists.map(L => ["L:" + L.id, L.name, its(L).length]));
+  if (tabs.length > 1) tabs.forEach(([id, lab, n]) => { const c = h(`<button class="chip${id === MLB ? " sel" : ""}">${esc(lab)}<small>${n}</small></button>`); f(c, () => { if (MLB === id) return; MLB = id; const nr = myListBlock(mine, k); r.replaceWith(nr); focus($$(".mylb-c .chip", nr).find(b => b.classList.contains("sel"))); }); chips.appendChild(c); });
+  const nd = dodo.items.filter(i => i.src === S.id).length;
+  const bdz = h(`<button class="chip moon">${I.moon}Dodo${nd ? `<small>${nd}</small>` : ""}</button>`); f(bdz, () => openLists("dodo")); chips.appendChild(bdz);
+  const ball = h(`<button class="chip">Tout voir</button>`); f(ball, () => openLists(MLB)); chips.appendChild(ball);
+  if (!arr.length) {
+    st.appendChild(f(h(`<div class="mylb-empty" role="button" tabindex="-1"><b>${cur ? "Cette liste est vide" : "Ta liste est vide"}</b><span>Ouvre un ${k === "m" ? "film" : "une série"} et appuie sur « ${cur ? "＋ Ajouter à…" : "Ma liste"} » pour le retrouver ici.</span></div>`), () => { }));
+  } else arr.forEach(x => { const c = listCard(x, k, () => { if (cur) toggleIn(cur, x, k); else if (FAV[ikey(k, (x._rep || x).id)]) toggleFav(x, k); }); c.classList.add("mylc"); st.appendChild(c); });
+  if (arr.length) $(".mylb-t small", r).insertAdjacentHTML("beforeend", ` · ${HOLD_TXT.toLowerCase()} pour les options`);
   return r;
 }
 // grande carte 16:9 avec l'image de fond du film (chargée seulement quand elle arrive à l'écran)
@@ -1877,6 +1937,7 @@ function openCat(k, id) {
 function closeCat() {
   const c = CATV; CATV = null;
   go(c.tab, true);
+  if (c.id === "lists") { setTimeout(() => focus($(".mylb .chip") || $(".mylb .card")), 300); return; }
   if (c.id === "saga") { setTimeout(() => focus($$(".card.wide2").find(e => e.textContent.indexOf(c.saga.n) >= 0) || $(".row.chips .chip")), 600); return; }
   setTimeout(() => { const chip = $$(".row.chips .chip").find(b => b._ok && b.textContent.indexOf(c.id === "all" ? "Tout voir" : clean(CATNAME[c.k][c.id] || "§")) >= 0); focus(chip || $(".row.chips .chip") || $(".hero .btn")); }, 0);
 }
@@ -1905,11 +1966,99 @@ function drawLive() {
 
 /* ---------------- ma liste / recherche ---------------- */
 /* ---------------- Ma lecture ---------------- */
-let MLT = "";
-function drawMyList() {
-  const v = $("#view");
-  const wrap = h('<div class="bpage mylec"><h1 class="ptitle">Ma lecture</h1><div class="stabs" data-z></div><div id="ml"></div></div>');
+/* ---------------- ma lecture : listes perso, tri, vu, Dodo ---------------- */
+let MLT = "", MLSORT = "add", MLKIND = "all";
+const saveUI = () => { P.u = Date.now(); LS.set("profiles", PROFILES); SYNC.push(); };
+function LISTS() { const u = UI(); if (!Array.isArray(u.lists)) u.lists = []; return u.lists; }
+function DODO() { const u = UI(); if (!u.dodo || typeof u.dodo !== "object") u.dodo = {}; const d = u.dodo; if (!Array.isArray(d.items)) d.items = []; if (d.sleep == null) d.sleep = 60; return d; }
+const isSeen = (x, k) => k === "m" ? !!(PROG[ikey("m", (x._rep || x).id)] || {}).done : Object.entries(PROG).some(([key, p]) => key.startsWith(S.id + "|") && p.k === "e" && String(p.sid) === String((x._rep || x).id) && p.done);
+function setSeen(x, k, on) {
+  x = x._rep || x; const key = ikey(k, x.id), now = Date.now();
+  PROG[key] = on ? { pos: 0, dur: 1, done: true, t: now, n: x.n, img: x.img, k, id: x.id } : { pos: 0, dur: 0, done: false, hide: 1, t: now, n: x.n, img: x.img, k, id: x.id };
+  LS.set(progKey(), PROG); SYNC.push();
+}
+function inList(L, x, k) { x = x._rep || x; return L.items.some(i => i.src === S.id && i.k === k && String(i.id) === String(x.id)); }
+function toggleIn(L, x, k) {
+  x = x._rep || x;
+  const i = L.items.findIndex(i => i.src === S.id && i.k === k && String(i.id) === String(x.id));
+  if (i >= 0) L.items.splice(i, 1); else L.items[L === DODO() ? "push" : "unshift"]({ src: S.id, k, id: x.id, n: x.n, img: x.img, t: Date.now() });
+  saveUI(); return i < 0;
+}
+// petit menu de choix (télécommande et doigt)
+function sheet(title, sub, opts, ret) {
+  const L = $("#menu"); L.hidden = false; L.scrollTop = 0;
+  L.innerHTML = `<div class="panel sheet"><h2>${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ""}<div class="mlist" data-z></div></div>`;
+  const box = $(".mlist", L);
+  opts.forEach(o => { const b = h(`<button class="mi${o.on ? " y" : ""}">${o.ic || ""}<span>${esc(o.label)}</span>${o.on != null ? `<span class="sw ${o.on ? "y" : ""}"></span>` : ""}</button>`); f(b, () => { if (o.keep) { o.ok(b); return; } close(); o.ok(); }); box.appendChild(b); });
+  const close = () => { L.hidden = true; L._close = null; if (ret && ret.isConnected) focus(ret); };
+  L._close = close;
+  focus($(".mi", box));
+}
+function askName(title, val, done, ret) {
+  const L = $("#edit"); L.hidden = false;
+  L.innerHTML = `<div class="panel"><h2>${esc(title)}</h2><div class="fld"><label>Nom de la liste</label><input class="inp" id="ln-u" value="${esc(val || "")}" maxlength="40" autocomplete="off" spellcheck="false" placeholder="ex. À voir avec Léna"></div><div class="acts-r" data-z><button class="btn" id="ln-x">Annuler</button><button class="btn pri" id="ln-ok">Valider</button></div></div>`;
+  const u = $("#ln-u"), x = $("#ln-x"), ok = $("#ln-ok");
+  const close = () => { L.hidden = true; if (ret && ret.isConnected) focus(ret); };
+  x._ok = close; f(u, () => u.focus()); f(x, close);
+  f(ok, () => { const v = u.value.trim(); if (!v) { u.focus(); return; } L.hidden = true; done(v); });
+  focus(u);
+}
+// « Ajouter à… » depuis la fiche
+function addToSheet(x, k, ret, after) {
+  const lists = LISTS(), d = DODO(), dodoOn = () => inList(d, x, k);
+  const opts = [{ label: "Ma liste", ic: I.list, on: !!FAV[ikey(k, (x._rep || x).id)], keep: 1, ok: b => { toggleFav(x, k); $(".sw", b).classList.toggle("y", !!FAV[ikey(k, (x._rep || x).id)]); after && after(); } }];
+  lists.forEach(L => opts.push({ label: L.name, ic: I.list, on: inList(L, x, k), keep: 1, ok: b => { const on = toggleIn(L, x, k); $(".sw", b).classList.toggle("y", on); toast(on ? "Ajouté à « " + L.name + " »" : "Retiré de « " + L.name + " »"); } }));
+  opts.push({ label: "Dodo (pour s'endormir)", ic: I.moon, on: dodoOn(), keep: 1, ok: b => { const on = toggleIn(d, x, k); if (on && k === "s") { const z = d.items[d.items.length - 1]; z.mode = "rand"; z.count = 3; saveUI(); } $(".sw", b).classList.toggle("y", on); toast(on ? "Ajouté au Dodo" : "Retiré du Dodo"); } });
+  opts.push({ label: "Nouvelle liste…", ic: I.plus, ok: () => askName("Nouvelle liste", "", name => { const L = { id: "l" + Date.now().toString(36), name, items: [] }; lists.push(L); toggleIn(L, x, k); toast("Liste « " + name + " » créée"); if (ret && ret.isConnected) focus(ret); }, ret) });
+  opts.push({ label: k === "m" ? (isSeen(x, k) ? "Marquer comme pas vu" : "Marquer comme vu") : (isSeen(x, k) ? "Remettre comme pas vue" : "Marquer la série comme vue"), ic: I.check, ok: () => { const on = !isSeen(x, k); if (k === "m") setSeen(x, k, on); else markSeries(x, on); toast(on ? "Marqué comme vu" : "Marqué comme pas vu"); DIRTY = true; } });
+  sheet(clean(x.n), "Ajouter à une liste", opts, ret);
+}
+function markSeries(x, on) {
+  x = x._rep || x; const now = Date.now();
+  if (on) { PROG[ikey("s", x.id) + "|all"] = { pos: 0, dur: 1, done: true, t: now, n: x.n, img: x.img, k: "e", id: "all", sid: x.id }; }
+  else Object.entries(PROG).forEach(([key, p]) => { if (key.startsWith(S.id + "|") && p.k === "e" && String(p.sid) === String(x.id)) { p.done = false; p.hide = 1; p.t = now; } });
+  LS.set(progKey(), PROG); SYNC.push();
+}
+function sortList(arr) {
+  const a = arr.slice();
+  if (MLSORT === "az") a.sort((p, q) => clean(p[0].n).localeCompare(clean(q[0].n), "fr"));
+  else if (MLSORT === "note") a.sort((p, q) => (q[0].r || 0) - (p[0].r || 0));
+  else if (MLSORT === "unseen") a.sort((p, q) => isSeen(p[0], p[1]) - isSeen(q[0], q[1]));
+  return MLKIND === "all" ? a : a.filter(z => z[1] === MLKIND);
+}
+function listCard(x, k, onRemove, extra) {
+  const c = card(x, k), seen = isSeen(x, k);
+  c.classList.add("lc");
+  if (seen) c.insertAdjacentHTML("beforeend", `<span class="seen">${I.check}Vu</span>`);
+  if (x.r) c.insertAdjacentHTML("beforeend", `<span class="rt">★ ${(x.r * 2).toFixed(1).replace(".0", "")}</span>`);
+  c._long = () => {
+    const opts = [
+      { label: "Ouvrir la fiche", ic: I.info, ok: () => openFiche(x, k) },
+      { label: seen ? "Marquer comme pas vu" : "Marquer comme vu", ic: I.check, ok: () => { k === "m" ? setSeen(x, k, !seen) : markSeries(x, !seen); reList(c); } },
+      { label: "Ajouter à une autre liste…", ic: I.list, ok: () => addToSheet(x, k, c, () => { }) },
+      { label: "Retirer de cette liste", ic: I.x, ok: () => { onRemove(); toast("Retiré"); reList(c); } }
+    ].concat(extra || []);
+    sheet(clean(x.n), "", opts, c);
+  };
+  c.addEventListener("contextmenu", ev => { ev.preventDefault(); c._long(); });
+  return c;
+}
+let MLRE = () => { };
+// redessine la liste là où on est (page Mes listes, ou cadre de Films / Séries)
+function reList(el) {
+  if (CATV && CATV.id === "lists") return MLRE();
+  const fr = el && el.closest && el.closest(".mylb");
+  if (fr && (TAB === "movies" || TAB === "series")) { const k = TAB === "movies" ? "m" : "s"; const ids = Object.values(FAV).filter(x => x.src === S.id && x.k === k).sort((a, b) => b.t - a.t).map(x => String(x.id)); const mine = ids.map(id => byId(k, id)).filter((x, i, a) => x && a.indexOf(x) === i); const nr = myListBlock(mine, k); fr.replaceWith(nr); focus($(".card", nr) || $(".chip", nr)); return; }
+  DIRTY = true;
+}
+function drawMyList() { openLists("list"); }
+function openLists(startId) {
+  if (!CATV || CATV.id !== "lists") CATV = { k: "x", id: "lists", tab: TAB };
+  MLT = startId || MLT || "list";
+  const v = $("#view"); v.innerHTML = ""; v.style.overflow = ""; v.scrollTop = 0; clearInterval(heroT);
+  const wrap = h(`<div class="bpage mylec"><div class="mlhead" data-z><button class="chip back">${I.back}Retour</button><h1 class="ptitle">Mes listes</h1></div><div class="stabs" data-z></div><div id="ml"></div></div>`);
   v.appendChild(wrap);
+  f($(".back", wrap), () => closeCat());
   const ml = $("#ml", wrap), tabs = $(".stabs", wrap);
   const get = (k, id) => byId(k, id);
   const cont = continueItems();
@@ -1921,26 +2070,109 @@ function drawMyList() {
     if (p.k === "m") { const x = get("m", p.id); if (x) seen.push([x, "m"]); }
     else if (p.sid != null && !seenS.has(String(p.sid))) { seenS.add(String(p.sid)); const x = get("s", p.sid); if (x) seen.push([x, "s"]); }
   });
-  const secs = [["cont", "En cours", cont.length], ["list", "Ma liste", mine.length], ["seen", "Déjà vus", seen.length], ["ch", "Mes chaînes", chans.length]];
-  const show = id => {
+  const lists = LISTS(), dodo = DODO();
+  const items = L => L.items.filter(i => i.src === S.id).map(i => [get(i.k, i.id), i.k, i]).filter(a => a[0]);
+  const secs = [["list", "Ma liste", mine.length]]
+    .concat(lists.map(L => ["L:" + L.id, L.name, items(L).length]))
+    .concat([["dodo", "🌙 Dodo", items(dodo).length], ["seen", "Déjà vus", seen.length], ["new", "＋ Nouvelle liste", ""]]);
+  MLRE = () => { const keep = MLT; openLists(keep); setTimeout(() => { const g = $("#ml .card, #ml .dl .chip, #ml .btn"); const c = $$(".stabs .chip", $("#view")).find(c => c.dataset.s === keep); focus(g || c); }, 0); };
+  const toolbar = (n, label, extra) => {
+    const t = h(`<div class="mltool" data-z><div class="mlcount"><b>${n}</b> ${label}</div></div>`);
+    const so = { add: "Ajout récent", note: "Mieux notés", az: "A → Z", unseen: "Pas encore vus" }, ki = { all: "Films et séries", m: "Films", s: "Séries" };
+    const bs = h(`<button class="chip">Trier : ${so[MLSORT]}</button>`); f(bs, () => { const o = Object.keys(so); MLSORT = o[(o.indexOf(MLSORT) + 1) % o.length]; show(MLT, bs); }); t.appendChild(bs);
+    const bk = h(`<button class="chip">${ki[MLKIND]}</button>`); f(bk, () => { const o = Object.keys(ki); MLKIND = o[(o.indexOf(MLKIND) + 1) % o.length]; show(MLT, bk); }); t.appendChild(bk);
+    (extra || []).forEach(e => t.appendChild(e));
+    return t;
+  };
+  const show = (id, keepFocus) => {
+    if (id === "new") return askName("Nouvelle liste", "", name => { const L = { id: "l" + Date.now().toString(36), name, items: [] }; lists.push(L); saveUI(); MLT = "L:" + L.id; MLRE(); toast("Liste créée : ouvre un film et choisis « Ajouter à… »", 4000); }, $(".stabs .chip.sel", wrap));
     MLT = id;
     $$(".chip", tabs).forEach(c => c.classList.toggle("sel", c.dataset.s === id));
     ml.innerHTML = "";
-    let g;
+    let g, empty = "";
     if (id === "cont") {
       g = h('<div class="grid wgrid" data-z></div>');
       cont.forEach(([key, p]) => {
         const x = p.k === "m" ? get("m", p.id) : get("s", p.sid);
         g.appendChild(wideCard(x || { n: p.n, img: p.img }, p.k === "m" ? "m" : "s", { label: clean(p.n) + (p.lbl ? " · " + p.lbl : ""), bd: p.bd, pct: p.dur ? 100 * p.pos / p.dur : 0, ok: () => resume(key, p) }));
       });
-    } else if (id === "list") { g = h('<div class="grid" data-z></div>'); mine.forEach(([x, k]) => g.appendChild(card(x, k))); }
-    else if (id === "seen") { g = h('<div class="grid" data-z></div>'); seen.forEach(([x, k]) => g.appendChild(card(x, k))); }
-    else { g = h('<div class="grid mgrid" data-z></div>'); chans.forEach(x => g.appendChild(chCard(x, chans))); }
-    if (!g.children.length) ml.innerHTML = `<div class="empty"><b>Rien ici pour l'instant</b>${id === "cont" ? "Les films et épisodes que tu commences apparaissent ici." : id === "list" ? "Sur la fiche d'un film ou d'une série, choisis « Ma liste »." : id === "seen" ? "Les films et séries que tu as finis apparaissent ici." : "Maintiens OK sur une chaîne (appui long sur le tel) pour l'ajouter."}</div>`;
+      empty = "Les films et épisodes que tu commences apparaissent ici.";
+    } else if (id === "list" || id.startsWith("L:")) {
+      const L = id === "list" ? null : lists.find(l => "L:" + l.id === id);
+      if (id !== "list" && !L) return show("list");
+      const arr = sortList(L ? items(L).map(a => [a[0], a[1]]) : mine);
+      const extra = [];
+      if (L) {
+        const br = h('<button class="chip">Renommer</button>'); f(br, () => askName("Renommer la liste", L.name, name => { L.name = name; saveUI(); MLRE(); }, br)); extra.push(br);
+        const bd = h('<button class="chip warn">Supprimer la liste</button>'); f(bd, () => sheet("Supprimer « " + L.name + " » ?", "Les films restent dans ta source, seule la liste disparaît.", [{ label: "Oui, supprimer", ic: I.x, ok: () => { lists.splice(lists.indexOf(L), 1); saveUI(); MLT = "list"; MLRE(); toast("Liste supprimée"); } }, { label: "Non, garder", ic: I.back, ok: () => { } }], bd)); extra.push(bd);
+      }
+      const nb = arr.length, vus = arr.filter(a => isSeen(a[0], a[1])).length;
+      ml.appendChild(toolbar(nb, (nb > 1 ? "titres" : "titre") + (vus ? ` · ${vus} déjà vu${vus > 1 ? "s" : ""}` : ""), extra));
+      g = h('<div class="grid lgrid" data-z></div>');
+      arr.forEach(([x, k]) => g.appendChild(listCard(x, k, () => { if (L) toggleIn(L, x, k); else if (FAV[ikey(k, (x._rep || x).id)]) toggleFav(x, k); })));
+      empty = L ? "Ouvre un film ou une série, choisis « Ajouter à… » puis « " + L.name + " »." : "Sur la fiche d'un film ou d'une série, choisis « Ma liste ».";
+      if (g.children.length) ml.insertAdjacentHTML("beforeend", `<p class="hint2 mlhint">${HOLD_TXT} sur une affiche : marquer vu, changer de liste, retirer.</p>`);
+    } else if (id === "dodo") { drawDodo(ml, items(dodo)); return focusAfter(keepFocus); }
+    else if (id === "seen") { g = h('<div class="grid lgrid" data-z></div>'); seen.forEach(([x, k]) => g.appendChild(listCard(x, k, () => k === "m" ? setSeen(x, k, false) : markSeries(x, false)))); empty = "Les films et séries que tu as finis apparaissent ici."; }
+    else { g = h('<div class="grid mgrid" data-z></div>'); chans.forEach(x => g.appendChild(chCard(x, chans))); empty = "Maintiens OK sur une chaîne (appui long sur le tel) pour l'ajouter."; }
+    if (!g.children.length) ml.insertAdjacentHTML("beforeend", `<div class="empty"><b>Rien ici pour l'instant</b>${esc(empty)}</div>`);
     else ml.appendChild(g);
+    focusAfter(keepFocus);
   };
-  secs.forEach(([id, l, n]) => { const c = h(`<button class="chip big" data-s="${id}">${l} <small>${n}</small></button>`); f(c, () => show(id)); let tm; c._focus = () => { clearTimeout(tm); tm = setTimeout(() => CUR === c && MLT !== id && show(id), 300); }; tabs.appendChild(c); });
-  show(MLT && secs.some(s => s[0] === MLT) ? MLT : cont.length ? "cont" : mine.length ? "list" : "seen");
+  const focusAfter = el => { if (el && el.isConnected) focus(el); else if (el) { const b = $$(".mltool .chip", ml)[0]; if (b) focus(b); } };
+  secs.forEach(([id, l, n]) => { const c = h(`<button class="chip big${id === "dodo" ? " moon" : ""}" data-s="${id}">${esc(l)} ${n !== "" ? `<small>${n}</small>` : ""}</button>`); f(c, () => show(id)); let tm; if (id !== "new") c._focus = () => { clearTimeout(tm); tm = setTimeout(() => CUR === c && MLT !== id && show(id), 300); }; tabs.appendChild(c); });
+  show(secs.some(s => s[0] === MLT) ? MLT : "list");
+  setTimeout(() => focus($(".stabs .chip.sel", wrap)), 0);
+}
+// ----- Dodo : une playlist pour s'endormir, qui s'arrête toute seule -----
+const SLEEPS = [0, 30, 45, 60, 90, 120];
+function drawDodo(ml, arr) {
+  const d = DODO();
+  const hd = h(`<div class="dodo-h"><div class="dodo-moon">${I.moon}</div><div class="dodo-t"><h2>Dodo</h2><p>Tes vidéos pour t'endormir, à la suite : des Simpson, puis un film… Le son baisse doucement et tout s'arrête à l'heure choisie.</p></div></div>`);
+  const acts = h('<div class="dodo-a" data-z></div>');
+  const go = h(`<button class="btn pri">${I.play}Lancer le Dodo</button>`); f(go, () => startDodo()); acts.appendChild(go);
+  const slp = () => d.sleep ? "S'arrête dans " + (d.sleep >= 60 ? Math.floor(d.sleep / 60) + " h" + (d.sleep % 60 ? " " + d.sleep % 60 : "") : d.sleep + " min") : "Sans minuterie";
+  const bt = h(`<button class="btn glass">${I.moon}<span>${slp()}</span></button>`); f(bt, () => { d.sleep = SLEEPS[(SLEEPS.indexOf(d.sleep) + 1) % SLEEPS.length]; saveUI(); $("span", bt).textContent = slp(); }); acts.appendChild(bt);
+  const bm = h(`<button class="btn glass"><span>${d.shuffle ? "Ordre : au hasard" : "Ordre : dans l'ordre"}</span></button>`); f(bm, () => { d.shuffle = !d.shuffle; saveUI(); $("span", bm).textContent = d.shuffle ? "Ordre : au hasard" : "Ordre : dans l'ordre"; }); acts.appendChild(bm);
+  hd.querySelector(".dodo-t").appendChild(acts);
+  ml.appendChild(hd);
+  if (!arr.length) { ml.insertAdjacentHTML("beforeend", `<div class="empty"><b>Ton Dodo est vide</b>Ouvre une série ou un film, choisis « Ajouter à… » puis « Dodo ». Pour une série, tu choisis combien d'épisodes passent.</div>`); go.disabled = true; return; }
+  const box = h('<div class="dlist" data-z></div>');
+  arr.forEach(([x, k, it], i) => {
+    const mode = () => k === "m" ? "Film entier" : (it.mode === "next" ? "À la suite" : "Au hasard") + " · " + (it.count || 3) + " épisode" + ((it.count || 3) > 1 ? "s" : "");
+    const line = h(`<div class="dl"><span class="dn">${i + 1}</span><div class="dp" style="background-image:${x.img ? `url('${esc(x.img)}')` : "none"}"></div><div class="dx"><b>${esc(clean(x.n))}</b><small>${k === "m" ? "Film" : "Série"}</small></div></div>`);
+    const bm = h(`<button class="chip">${mode()}</button>`);
+    if (k === "s") f(bm, () => { const o = [["rand", 1], ["rand", 2], ["rand", 3], ["rand", 5], ["rand", 10], ["next", 1], ["next", 2], ["next", 3], ["next", 5]]; const j = o.findIndex(z => z[0] === (it.mode || "rand") && z[1] === (it.count || 3)); const n = o[(j + 1) % o.length]; it.mode = n[0]; it.count = n[1]; saveUI(); bm.textContent = mode(); });
+    else f(bm, () => openFiche(x, k));
+    const up = h('<button class="ib" aria-label="Monter">⬆</button>'), dn = h('<button class="ib" aria-label="Descendre">⬇</button>'), rm = h(`<button class="ib" aria-label="Retirer">${I.x}</button>`);
+    const mv = dd => { const all = d.items, a = all.indexOf(it), b = all.indexOf((arr[i + dd] || [])[2]); if (a < 0 || b < 0) return; [all[a], all[b]] = [all[b], all[a]]; saveUI(); MLRE(); };
+    f(up, () => mv(-1)); f(dn, () => mv(1)); f(rm, () => { d.items.splice(d.items.indexOf(it), 1); saveUI(); toast("Retiré du Dodo"); MLRE(); });
+    line.append(bm, up, dn, rm);
+    box.appendChild(line);
+  });
+  ml.appendChild(box);
+}
+async function startDodo() {
+  const d = DODO();
+  let its = d.items.filter(i => i.src === S.id).map(i => [byId(i.k, i.id), i.k, i]).filter(a => a[0]);
+  if (!its.length) return toast("Ton Dodo est vide");
+  if (d.shuffle) its = its.map(a => [Math.random(), a]).sort((p, q) => p[0] - q[0]).map(a => a[1]);
+  toast("Je prépare le Dodo…");
+  const list = [];
+  for (const [x0, k, it] of its) {
+    if (k === "m") { const x = variant(x0, x0.id) || x0; list.push({ url: urlMovie(x), title: clean(x.n), sub: "Dodo · film", key: ikey("m", x.id), k: "m", id: x.id, img: x.img }); continue; }
+    try {
+      const inf = await seriesInfo(x0), eps = inf.eps || []; if (!eps.length) continue;
+      const n = Math.min(it.count || 3, eps.length); let pick;
+      if (it.mode === "next") {
+        let last = -1; eps.forEach((e, j) => { const p = PROG[ikey("e", e.id)]; if (p && (p.done || p.pos > 30)) last = Math.max(last, p.done ? j : j - 1); });
+        const st = last + 1 >= eps.length ? 0 : last + 1; pick = eps.slice(st, st + n);
+      } else { const pool = eps.slice(); pick = []; while (pick.length < n && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); }
+      pick.forEach(e => list.push({ url: urlEp(e), title: clean(x0.n), sub: `Dodo · Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: x0.id, img: e.img || x0.img, bd: e.img || inf.bd }));
+    } catch (e) { }
+  }
+  if (!list.length) return toast("Impossible de préparer le Dodo (source injoignable ?)");
+  start({ list, i: 0, at: 0, sleep: d.sleep || 0 });
 }
 
 /* ---------------- genres ---------------- */
@@ -2198,6 +2430,7 @@ async function openFiche(x, k, autoplay, nav) {
     f(bp, () => playMovie(x, p && !p.done ? p.pos : 0));
   }
   acts.append(bf);
+  const badd = h(`<button class="btn glass">${I.plus}Ajouter à…</button>`); f(badd, () => addToSheet(x, k, badd, () => { bf.innerHTML = favB(); })); acts.append(badd);
   if (x.alts && x.alts.length > 1) {
     const qz = h('<div class="qual" data-z><span>Qualité</span></div>');
     x.alts.forEach(a => { const c = h(`<button class="chip${String(a.x.id) === String(x.id) ? " sel" : ""}">${esc(a.lab)}</button>`); f(c, () => { if (String(a.x.id) !== String(x.id)) { const nx = variant(x._rep || x, a.x.id); openFiche(nx, k, false, "swap"); setTimeout(() => focus($$(".qual .chip", L).find(b => b.classList.contains("sel"))), 0); } }); qz.appendChild(c); });
@@ -2369,7 +2602,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live }));
+      FRIPTV.play(JSON.stringify({ list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }
@@ -2403,6 +2636,7 @@ function webPlay() {
   ["pl-close", "pl-prev", "pl-pp", "pl-next"].forEach(id => $("#" + id).innerHTML = I[{ "pl-close": "x", "pl-prev": "prev", "pl-pp": "pause", "pl-next": "next" }[id]]);
   const ten = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d < 0 ? '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>' : '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>'}<text x="12" y="15.2" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">10</text></svg>`;
   $("#pl-rw").innerHTML = ten(-1); $("#pl-fw").innerHTML = ten(1);
+  sleepArm(PL && PL.sleep);
   plLoad();
 }
 function plStop() {
@@ -2459,7 +2693,17 @@ function zap(it) {
   clearTimeout(zapT); zapT = setTimeout(() => z.hidden = true, 4000);
   if (it.ch) shortEpg(it.ch).then(e => { if (!e || !e.length || PL && PL.list[PL.i] !== it) return; const s = $("div span", z); if (s) s.textContent = "En ce moment : " + e[0].t; });
 }
+// minuterie du Dodo dans le navigateur : le son baisse sur la dernière minute, puis tout s'arrête
+let SLEEPT = 0, SLEEPF = 0;
+function sleepArm(min) {
+  clearTimeout(SLEEPT); clearInterval(SLEEPF); const v = $("#vid"); v.volume = 1;
+  if (!min) return;
+  SLEEPT = setTimeout(() => {
+    let vol = 1; SLEEPF = setInterval(() => { vol -= 1 / 60; if (vol <= 0) { clearInterval(SLEEPF); v.volume = 1; if (PL) plClose(); toast("Bonne nuit 🌙", 4000); } else v.volume = Math.max(0, vol); }, 1000);
+  }, Math.max(0, min * 60000 - 60000));
+}
 function plClose() {
+  clearTimeout(SLEEPT); clearInterval(SLEEPF); $("#vid").volume = 1;
   const v = $("#vid"), it = PL && PL.list[PL.i];
   if (it && !it.live) saveProg(it, v.currentTime, v.duration);
   if (it && it.ch) LV.ch = it.ch.id;
@@ -2663,7 +2907,7 @@ function closeAll() { ["fiche", "menu", "edit"].forEach(i => $("#" + i).hidden =
 let lastBack = 0;
 function back() {
   if (!$("#player").hidden) return plClose();
-  if (!$("#edit").hidden) { const x = $("#se-x") || $("#pe-x"); if (x) x._ok(); else $("#edit").hidden = true; return; }
+  if (!$("#edit").hidden) { const x = $("#se-x") || $("#pe-x") || $("#ln-x"); if (x) x._ok(); else $("#edit").hidden = true; return; }
   if (!$("#menu").hidden) { const L = $("#menu"); L._close ? L._close() : (L.hidden = true); return; }
   if (!$("#fiche").hidden) return ficheBack();
   if (CATV && !$("#app").hidden) return closeCat();

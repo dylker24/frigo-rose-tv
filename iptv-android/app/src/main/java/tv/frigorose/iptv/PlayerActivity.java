@@ -79,6 +79,28 @@ public class PlayerActivity extends Activity {
         player.prepare(); player.play();
     }
     private boolean done = false;
+    private long sleepMs = 0;
+    private boolean asleep = false;
+    private float vol = 1f;
+    // minuterie du Dodo : le son baisse sur la dernière minute, puis écran noir (la télé peut se mettre en veille)
+    private final Runnable fade = new Runnable() {
+        @Override public void run() {
+            if (player == null) return;
+            vol -= 1f / 60f;
+            if (vol > 0) { player.setVolume(vol); ui.postDelayed(this, 1000); return; }
+            goodNight();
+        }
+    };
+    private void goodNight() {
+        asleep = true;
+        try { player.pause(); player.stop(); } catch (Exception e) { }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.screenBrightness = 0.01f; getWindow().setAttributes(lp);
+        view.setVisibility(View.GONE); info.setVisibility(View.GONE); spin.setVisibility(View.GONE);
+        errText.setBackgroundColor(Color.BLACK); errText.setTextColor(Color.parseColor("#33FFFFFF"));
+        errText.setText("Bonne nuit 🌙"); errText.setVisibility(View.VISIBLE);
+        ui.removeCallbacks(watch);
+    }
 
     private int dp(float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
 
@@ -95,6 +117,7 @@ public class PlayerActivity extends Activity {
             live = d.optBoolean("live");
             index = d.optInt("index");
             start = d.optLong("start");
+            sleepMs = d.optLong("sleep");
             JSONArray l = d.getJSONArray("list");
             for (int i = 0; i < l.length(); i++) {
                 JSONObject o = l.getJSONObject(i);
@@ -188,7 +211,7 @@ public class PlayerActivity extends Activity {
             public void onPlaybackStateChanged(int st) {
                 spin.setVisibility(st == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
                 if (st == Player.STATE_READY) { retries = 0; errText.setVisibility(View.GONE); }
-                if (st == Player.STATE_ENDED && !live) finishWith(player.getCurrentMediaItemIndex(), 0, 0);
+                if (st == Player.STATE_ENDED && !live) { if (sleepMs > 0 && !asleep) { ui.removeCallbacks(fade); goodNight(); } else if (!asleep) finishWith(player.getCurrentMediaItemIndex(), 0, 0); }
             }
             @Override
             public void onMediaItemTransition(MediaItem m, int reason) {
@@ -216,6 +239,7 @@ public class PlayerActivity extends Activity {
         player.play();
         showInfo();
         ui.postDelayed(watch, 3000);
+        if (sleepMs > 0) ui.postDelayed(fade, Math.max(1000, sleepMs - 60000));
     }
 
     private void showInfo() {
@@ -264,6 +288,7 @@ public class PlayerActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (player == null) return super.dispatchKeyEvent(e);
         int k = e.getKeyCode();
+        if (asleep) { if (e.getAction() == KeyEvent.ACTION_UP) finishWith(player.getCurrentMediaItemIndex(), player.getCurrentPosition(), player.getDuration()); return true; }
         if (k == KeyEvent.KEYCODE_BACK) {
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 if (view.isControllerFullyVisible()) view.hideController();
