@@ -80,6 +80,46 @@ public class PlayerActivity extends Activity {
     }
     private boolean done = false;
     private long sleepMs = 0;
+    // « Passer l'intro » : fin du générique par série (en ms), marquée depuis le bouton Intro du lecteur
+    private final List<String> sids = new ArrayList<>();
+    private final List<Long> intros = new ArrayList<>();
+    private final JSONObject marked = new JSONObject();
+    private boolean autoSkip = false;
+    private android.widget.Button skipBtn;
+    private int skippedIdx = -1;
+    private long introEnd() {
+        if (player == null) return 0;
+        int i = player.getCurrentMediaItemIndex();
+        return i >= 0 && i < intros.size() ? intros.get(i) : 0;
+    }
+    private boolean skipVisible() { return skipBtn != null && skipBtn.getVisibility() == View.VISIBLE; }
+    private void doSkip() { long ib = introEnd(); if (ib > 0 && player != null) player.seekTo(ib); skipBtn.setVisibility(View.GONE); }
+    private final Runnable introTick = new Runnable() {
+        @Override public void run() {
+            if (player == null || asleep) return;
+            long ib = introEnd(), pos = player.getCurrentPosition();
+            boolean in = ib > 0 && pos > 1000 && pos < ib - 2000;
+            int i = player.getCurrentMediaItemIndex();
+            if (in && autoSkip && skippedIdx != i) { skippedIdx = i; player.seekTo(ib); android.widget.Toast.makeText(PlayerActivity.this, "Intro passée", android.widget.Toast.LENGTH_SHORT).show(); in = false; }
+            if (skipBtn != null) {
+                boolean was = skipVisible();
+                skipBtn.setVisibility(in ? View.VISIBLE : View.GONE);
+                if (in && !was && !view.isControllerFullyVisible()) skipBtn.requestFocus();
+            }
+            ui.postDelayed(this, 500);
+        }
+    };
+    private void markIntro() {
+        if (player == null) return;
+        int i = player.getCurrentMediaItemIndex();
+        if (i < 0 || i >= sids.size() || sids.get(i).isEmpty()) { android.widget.Toast.makeText(this, "Seulement pour les séries", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        String sid = sids.get(i); long pos = player.getCurrentPosition();
+        long v = pos < 10000 ? 0 : pos;
+        for (int j = 0; j < sids.size(); j++) if (sid.equals(sids.get(j))) intros.set(j, v);
+        try { marked.put(sid, v); } catch (Exception e) { }
+        long s2 = pos / 1000;
+        android.widget.Toast.makeText(this, v == 0 ? "Intro effacée pour cette série" : "Fin de l'intro enregistrée à " + (s2 / 60) + ":" + String.format(java.util.Locale.FRANCE, "%02d", s2 % 60) + " : « Passer l'intro » apparaîtra sur tous les épisodes", android.widget.Toast.LENGTH_LONG).show();
+    }
     private boolean asleep = false;
     private float vol = 1f;
     // minuterie du Dodo : le son baisse sur la dernière minute, puis écran noir (la télé peut se mettre en veille)
@@ -118,10 +158,12 @@ public class PlayerActivity extends Activity {
             index = d.optInt("index");
             start = d.optLong("start");
             sleepMs = d.optLong("sleep");
+            autoSkip = d.optBoolean("autoskip");
             JSONArray l = d.getJSONArray("list");
             for (int i = 0; i < l.length(); i++) {
                 JSONObject o = l.getJSONObject(i);
                 items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub")});
+                sids.add(o.optString("sid")); intros.add(o.optLong("ib"));
             }
         } catch (Exception e) { finishWith(0, 0, 0); return; }
         if (items.isEmpty()) { finishWith(0, 0, 0); return; }
@@ -164,6 +206,24 @@ public class PlayerActivity extends Activity {
         errText.setBackgroundColor(Color.parseColor("#B3000000")); errText.setPadding(dp(30), dp(30), dp(30), dp(30));
         errText.setVisibility(View.GONE);
         root.addView(errText, new FrameLayout.LayoutParams(-1, -1));
+
+        skipBtn = new android.widget.Button(this);
+        skipBtn.setText("Passer l'intro  ⏭");
+        skipBtn.setAllCaps(false);
+        skipBtn.setTextSize(17); skipBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        skipBtn.setTextColor(Color.BLACK);
+        GradientDrawable sb = new GradientDrawable(); sb.setColor(Color.parseColor("#EBFFFFFF")); sb.setCornerRadius(dp(12));
+        GradientDrawable sbOn = new GradientDrawable(); sbOn.setColor(Color.WHITE); sbOn.setCornerRadius(dp(12)); sbOn.setStroke(dp(3), Color.parseColor("#7B5CFF"));
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_focused}, sbOn); sl.addState(new int[]{}, sb);
+        skipBtn.setBackground(sl);
+        skipBtn.setPadding(dp(26), dp(10), dp(26), dp(10));
+        skipBtn.setFocusable(true);
+        skipBtn.setVisibility(View.GONE);
+        skipBtn.setOnClickListener(v -> doSkip());
+        FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        kp.setMargins(dp(40), 0, dp(48), dp(96));
+        root.addView(skipBtn, kp);
         setContentView(root);
 
         DefaultTrackSelector ts = new DefaultTrackSelector(this);
@@ -192,6 +252,8 @@ public class PlayerActivity extends Activity {
         view.setPlayer(player);
         cc = view.findViewById(R.id.frs_cc);
         if (cc != null) { cc.setOnClickListener(v -> toggleSubs()); cc.setAlpha(subsOn ? 1f : .45f); }
+        View ibtn = view.findViewById(R.id.frs_intro);
+        if (ibtn != null) { boolean anySeries = false; for (String x : sids) if (!x.isEmpty()) anySeries = true; ibtn.setVisibility(anySeries ? View.VISIBLE : View.GONE); ibtn.setOnClickListener(v -> markIntro()); }
 
         List<MediaItem> mi = new ArrayList<>();
         for (String[] it : items) {
@@ -240,6 +302,7 @@ public class PlayerActivity extends Activity {
         showInfo();
         ui.postDelayed(watch, 3000);
         if (sleepMs > 0) ui.postDelayed(fade, Math.max(1000, sleepMs - 60000));
+        ui.postDelayed(introTick, 1000);
     }
 
     private void showInfo() {
@@ -299,6 +362,7 @@ public class PlayerActivity extends Activity {
         if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
         if (k == KeyEvent.KEYCODE_CAPTIONS) { toggleSubs(); return true; }
         boolean err = errText.getVisibility() == View.VISIBLE;
+        if (!live && skipVisible() && !view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { doSkip(); return true; }
         if (live) {
             switch (k) {
                 case KeyEvent.KEYCODE_CHANNEL_UP: zap(-1); return true;
@@ -353,6 +417,7 @@ public class PlayerActivity extends Activity {
         try {
             JSONObject r = new JSONObject();
             r.put("index", index); r.put("pos", Math.max(0, pos)); r.put("dur", dur == C.TIME_UNSET ? 0 : Math.max(0, dur));
+            if (marked.length() > 0) r.put("intro", marked);
             setResult(RESULT_OK, new Intent().putExtra("result", r.toString()));
         } catch (Exception e) { setResult(RESULT_OK); }
         release();

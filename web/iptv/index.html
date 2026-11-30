@@ -404,6 +404,9 @@ body.names .card:not(.noimg) .nm{display:-webkit-box}
 .pl-load .sp{width:3rem;height:3rem;border-radius:50%;border:.3rem solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin 1s linear infinite}
 .pl-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center;padding:2rem;background:rgba(0,0,0,.7)}
 .pl-err b{font-size:1.4rem}
+.pl-skip{position:absolute;right:var(--pad);bottom:6.5rem;z-index:5;height:3rem;padding:0 1.6rem;border-radius:.8rem;background:rgba(255,255,255,.92);color:#000;font:700 1rem var(--ui);box-shadow:0 .6rem 2rem rgba(0,0,0,.5)}
+.pl-skip:active{transform:scale(.96)}
+.pl-mk{height:2.4rem;padding:0 1rem;border-radius:2rem;background:rgba(255,255,255,.14);color:#fff;font:600 .85rem var(--ui);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pl-err span{color:var(--mute);max-width:36rem;line-height:1.5}
 .zap{position:absolute;left:var(--pad);bottom:2.4rem;display:flex;align-items:center;gap:1.1rem;background:rgba(17,17,22,.92);border:1px solid var(--line);border-radius:1rem;padding:1rem 1.4rem;min-width:26rem;max-width:60vw}
 .zap .lg{width:4.4rem;height:2.9rem;border-radius:.5rem;background:var(--s2);display:grid;place-items:center;flex:none}
@@ -686,6 +689,7 @@ body.lite .card.on{transform:scale(1.06)}
     <div class="pl-top">
       <button class="pl-b" id="pl-close" aria-label="Fermer"></button>
       <div class="t"><h3 id="pl-t"></h3><span id="pl-s"></span></div>
+      <button class="pl-mk" id="pl-mk" hidden>Fin de l'intro ici</button>
       <span class="live-pill" id="pl-live" hidden><svg viewBox="0 0 10 10" width="8" height="8"><circle cx="5" cy="5" r="5" fill="#fff"/></svg>EN DIRECT</span>
     </div>
     <div class="pl-mid">
@@ -699,6 +703,7 @@ body.lite .card.on{transform:scale(1.06)}
       <div class="pl-row"><span id="pl-cur">0:00</span><div class="pl-bar" id="pl-bar"><i id="pl-bi"></i><b id="pl-bb"></b></div><span id="pl-dur"></span></div>
     </div>
   </div>
+  <button class="pl-skip" id="pl-skip" hidden>Passer l'intro ⏭</button>
   <div class="zap" id="zap" hidden></div>
   <div class="pl-err" id="pl-err" hidden></div>
 </div>
@@ -2168,7 +2173,7 @@ async function startDodo() {
         let last = -1; eps.forEach((e, j) => { const p = PROG[ikey("e", e.id)]; if (p && (p.done || p.pos > 30)) last = Math.max(last, p.done ? j : j - 1); });
         const st = last + 1 >= eps.length ? 0 : last + 1; pick = eps.slice(st, st + n);
       } else { const pool = eps.slice(); pick = []; while (pick.length < n && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); }
-      pick.forEach(e => list.push({ url: urlEp(e), title: clean(x0.n), sub: `Dodo · Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: x0.id, img: e.img || x0.img, bd: e.img || inf.bd }));
+      pick.forEach(e => list.push({ url: urlEp(e), title: clean(x0.n), sub: `Dodo · Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: x0.id, img: e.img || x0.img, bd: e.img || inf.bd, ib: introOf(x0.id) }));
     } catch (e) { }
   }
   if (!list.length) return toast("Impossible de préparer le Dodo (source injoignable ?)");
@@ -2567,6 +2572,15 @@ function saveProg(it, pos, dur) {
   SYNC.push();
 }
 let DIRTY = false;
+// « Passer l'intro » : fin du générique enregistrée une fois par série (synchronisée avec le profil)
+const introOf = sid => sid == null ? 0 : ((UI().intro || {})[S.id + "|" + sid] || 0);
+function setIntro(sid, sec) {
+  const u = UI(); if (!u.intro || typeof u.intro !== "object") u.intro = {};
+  const key = S.id + "|" + sid;
+  if (sec < 10) delete u.intro[key]; else u.intro[key] = Math.round(sec);
+  P.u = Date.now(); LS.set("profiles", PROFILES); SYNC.push();
+  if (PL) PL.list.forEach(it => { if (String(it.sid) === String(sid)) it.ib = sec < 10 ? 0 : Math.round(sec); });
+}
 function refreshHome(fallback) {
   if ((TAB === "movies" || TAB === "series") && DIRTY) {
     DIRTY = false; go(TAB, true);
@@ -2581,7 +2595,7 @@ function playMovie(x, at) {
   start({ list: [{ url: urlMovie(x), title: clean(x.n), sub: [inf.y || x.y, inf.genre].filter(Boolean).join(" · "), key: ikey("m", x.id), k: "m", id: x.id, img: x.img, bd: inf.bd }], i: 0, at: at || 0 });
 }
 function playEpisodes(s, inf, i, at) {
-  const list = inf.eps.map(e => ({ url: urlEp(e), title: clean(s.n), sub: `Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: s.id, img: e.img || s.img, bd: e.img || inf.bd }));
+  const list = inf.eps.map(e => ({ url: urlEp(e), title: clean(s.n), sub: `Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: s.id, img: e.img || s.img, bd: e.img || inf.bd, ib: introOf(s.id) }));
   start({ list, i, at: at || 0 });
 }
 function playLive(ch, list) {
@@ -2602,7 +2616,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }
@@ -2612,6 +2626,7 @@ function start(o) {
 window.iptvClosed = function (j) {
   try { j = typeof j === "string" ? JSON.parse(j) : j; } catch (e) { j = {}; }
   if (!PL) return;
+  if (j.intro && typeof j.intro === "object") Object.keys(j.intro).forEach(sid => setIntro(sid, (j.intro[sid] || 0) / 1000));
   const it = PL.list[j.index || 0];
   if (PL.live) { if (it && it.ch) LV.ch = it.ch.id; }
   else {
@@ -2708,7 +2723,7 @@ function plClose() {
   if (it && !it.live) saveProg(it, v.currentTime, v.duration);
   if (it && it.ch) LV.ch = it.ch.id;
   plStop();
-  $("#player").hidden = true; $("#zap").hidden = true;
+  $("#player").hidden = true; $("#zap").hidden = true; $("#pl-skip").hidden = true;
   PL = null;
   afterPlay();
 }
@@ -2742,9 +2757,15 @@ function plStep(d) {
     const pct = 100 * v.currentTime / v.duration;
     $("#pl-bi").style.width = pct + "%"; $("#pl-bb").style.left = pct + "%";
     $("#pl-cur").textContent = hms(v.currentTime); $("#pl-dur").textContent = "-" + hms(v.duration - v.currentTime);
+    const ib = it.ib || 0, inIntro = ib && v.currentTime < ib - 2 && v.currentTime > 1;
+    if (inIntro && UI().autoskip && !it._skipped) { it._skipped = 1; v.currentTime = ib; toast("Intro passée"); }
+    $("#pl-skip").hidden = !inIntro;
+    $("#pl-mk").hidden = it.k !== "e" || v.currentTime > 900;
     if (Date.now() - failT > 15000) { failT = Date.now(); saveProg(it, v.currentTime, v.duration); }
   });
   $("#pl-close").onclick = plClose;
+  $("#pl-skip").onclick = () => { const it = PL && PL.list[PL.i]; if (it && it.ib) { v.currentTime = it.ib; $("#pl-skip").hidden = true; } };
+  $("#pl-mk").onclick = () => { const it = PL && PL.list[PL.i]; if (!it || it.sid == null) return; setIntro(it.sid, v.currentTime); toast(v.currentTime < 10 ? "Intro effacée pour cette série" : "Fin de l'intro enregistrée à " + hms(v.currentTime) + " : « Passer l'intro » apparaîtra sur tous les épisodes", 4500); plUi(); };
   $("#pl-pp").onclick = () => v.paused ? v.play() : v.pause();
   $("#pl-prev").onclick = () => plStep(-1);
   $("#pl-rw").onclick = () => { v.currentTime = Math.max(0, v.currentTime - 10); plUi(); };
@@ -2758,6 +2779,7 @@ function plKey(k) {
   const v = $("#vid"), it = PL && PL.list[PL.i];
   if (!it) return;
   if (k === "Escape") return plClose();
+  if ((k === "ArrowUp" || k === "Enter") && !$("#pl-skip").hidden && it.ib) { v.currentTime = it.ib; $("#pl-skip").hidden = true; return; }
   if (k === "Enter" || k === "MediaPlayPause" || k === " ") { if (!$("#pl-err").hidden) return plLoad(); v.paused ? v.play() : v.pause(); return plUi(); }
   if (it.live) {
     if (k === "ArrowUp" || k === "ChannelUp") return plStep(-1);
@@ -2886,6 +2908,7 @@ function openSettings(ret, tab, kind) {
     tg("Seulement les catégories françaises", () => frOnly(), v => { u.fronly = v; FRCHANGED = true; });
     tg("Cacher les catégories pour adultes", () => !P.adult, v => P.adult = !v);
     tg("Regrouper les doublons (4K, Full HD, HD…)", () => u.dup !== false, v => u.dup = v);
+    tg("Passer l'intro des séries automatiquement", () => !!u.autoskip, v => u.autoskip = v);
     const qL = { fhd: "Full HD", "4k": "4K", hd: "HD" };
     const qb = h(`<button class="mi"><span>Qualité préférée</span><small>${qL[u.q || "fhd"]}</small></button>`);
     f(qb, () => { const o = ["fhd", "4k", "hd"], n = o[(o.indexOf(u.q || "fhd") + 1) % o.length]; u.q = n; save(); $("small", qb).textContent = qL[n]; });
