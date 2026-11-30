@@ -2786,7 +2786,8 @@ function openMenu() {
   const item = (ic, label, small, fn) => { const b = h(`<button class="mi">${ic}<span>${label}</span>${small || ""}</button>`); f(b, fn); mn.appendChild(b); return b; };
   if (P.sources.length > 1) P.sources.forEach(s => item(I.src, "Source : " + esc(s.name), s.id === S.id ? `<small>${I.check}</small>` : "", () => { if (s.id === S.id) return; P.src = s.id; P.u = Date.now(); saveProfiles(); L.hidden = true; enterProfile(P); }));
   item(I.ref, "Actualiser la liste", "<small>nouveautés du fournisseur</small>", () => { L.hidden = true; focus(ret); refreshQuiet(true); });
-  item(I.edit, "Réglages de l'affichage", "<small>accueil, catégories, tri</small>", () => openSettings(ret));
+  item(I.edit, "Couleur de l'appli", `<small>${esc((THEMES[UI().theme || "violet"] || THEMES.violet)[0])}</small>`, () => openSettings(ret, "color"));
+  item(I.edit, "Réglages de l'affichage", "<small>catégories, affichage</small>", () => openSettings(ret));
   item(I.edit, "Modifier le profil et les sources", "", () => { L.hidden = true; editProfile(P); });
   const sy = item(I.user, "Profils sur tous tes appareils", `<small>${SYNC.state() === "ok" ? "synchronisés ✓" : "Studio pas joignable"}</small>`, () => {
     if (VIA) { $("small", sy).textContent = "vérification…"; SYNC.now().then(() => $("small", sy).textContent = SYNC.state() === "ok" ? "synchronisés ✓" : "Studio pas joignable"); return; }
