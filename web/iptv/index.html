@@ -649,6 +649,35 @@ body.lite .card.on{transform:scale(1.06)}
 .dl .dx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dl .dx small{color:var(--faint)}
 @media (max-width:760px){.dodo-h{flex-direction:column;align-items:flex-start;padding:1.2rem}.dodo-moon{width:3.6rem;height:3.6rem}.dl{flex-wrap:wrap}.dl .chip{order:5}.lgrid{grid-template-columns:repeat(auto-fill,minmax(7rem,1fr));gap:1rem .7rem}}
+.sph{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap;margin:0 var(--pad) 1.4rem}
+.sph .ptitle{margin:0}
+.spf{display:flex;gap:.5rem;flex-wrap:wrap}
+.spf .chip.moon small{margin-left:.3rem;color:var(--faint)}
+.spf .chip.sel{background:#fff;color:#000}
+.sportp .row h3 small{margin-left:.5rem}
+.ev{flex:none;width:17rem;min-height:8.6rem;display:flex;flex-direction:column;gap:.55rem;padding:1rem 1.1rem;border-radius:1rem;background:linear-gradient(150deg,var(--s2),var(--s1));border:1px solid var(--line);cursor:pointer;position:relative;overflow:hidden}
+.ev.big{width:21rem;min-height:10rem;background:linear-gradient(150deg,rgba(var(--accent-rgb),.32),var(--s1) 70%);border-color:rgba(var(--accent-rgb),.35)}
+.ev.on{box-shadow:0 0 0 .2rem #fff,0 .8rem 1.8rem rgba(0,0,0,.55);transform:scale(1.04)}
+.ev-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.75rem;font-weight:700}
+.ev-sp{color:var(--mute);letter-spacing:.02em}
+.ev-when{color:var(--accent-t)}
+.ev-live{background:#E5484D;color:#fff;padding:.15rem .5rem;border-radius:.4rem;letter-spacing:.08em;font-size:.65rem}
+.ev-t{font:700 1.05rem/1.25 var(--head);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ev.big .ev-t{font-size:1.25rem}
+.ev-ch{margin-top:auto;display:flex;align-items:center;gap:.5rem;color:var(--mute);font-size:.8rem;font-weight:600;min-width:0}
+.ev-ch img{width:2rem;height:1.3rem;object-fit:contain}
+.ev-ch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-pg{height:.22rem;border-radius:1rem;background:rgba(255,255,255,.15);overflow:hidden}
+.ev-pg i{display:block;height:100%;background:#E5484D}
+.sp-wait{display:flex;align-items:center;gap:.8rem;margin:0 var(--pad) 1.2rem;color:var(--mute);font-size:.9rem}
+.sp-wait .sp{width:1.3rem;height:1.3rem;border-radius:50%;border:.18rem solid var(--s3);border-top-color:var(--accent);animation:spin 1s linear infinite}
+.sp-empty{margin:0 var(--pad)}
+.panel.sheet.wide2{max-width:50rem}
+.tmh{margin:1.2rem 0 .6rem;font:700 1.05rem var(--head)}
+.tmg{display:flex;flex-wrap:wrap;gap:.5rem}
+.tmc.sel{background:var(--accent);color:#fff}
+.tmc.sel.on{background:#fff;color:#000}
+@media (max-width:760px){.ev{width:14rem}.ev.big{width:16rem}}
 </style>
 </head>
 <body>
@@ -731,6 +760,7 @@ document.addEventListener("DOMContentLoaded", () => { if (document.documentEleme
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const I = {
+  ball: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 3v4.5M16.3 10.6l4.3-1.4M14.7 15.6l2.6 3.7M9.3 15.6l-2.6 3.7M7.7 10.6L3.4 9.2"/></svg>',
   moon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   heart:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>',
@@ -1507,13 +1537,13 @@ async function refreshQuiet(loud) {
 }
 
 /* ---------------- barre du haut ---------------- */
-const TABS = [["live", "Direct", I.tv], ["movies", "Films", I.film], ["series", "Séries", I.ser]];
+const TABS = [["live", "Direct", I.tv], ["sport", "Sport", I.ball], ["movies", "Films", I.film], ["series", "Séries", I.ser]];
 let TAB = "live";
 const firstTab = () => VIEW.l.length ? "live" : VIEW.m.length ? "movies" : VIEW.s.length ? "series" : "search";
 function drawTop() {
   const t = $("#tabs"); t.innerHTML = "";
   TABS.forEach(([id, label, ic]) => {
-    if (id === "live" && !VIEW.l.length) return;
+    if ((id === "live" || id === "sport") && !VIEW.l.length) return;
     if (id === "movies" && !VIEW.m.length) return;
     if (id === "series" && !VIEW.s.length) return;
     const b = h(`<button class="tab" data-t="${id}">${ic}<span>${label}</span></button>`);
@@ -1530,7 +1560,7 @@ function go(tab, keep) {
   $("#t-search").classList.toggle("sel", tab === "search");
   const v = $("#view"); v.scrollTop = 0; v.innerHTML = ""; v.className = "view"; v.style.overflow = "";
   clearInterval(heroT);
-  ({ home: drawHome, live: drawLive, movies: () => drawBrowse("m"), series: () => drawBrowse("s"), mylist: drawMyList, search: drawSearch })[tab]();
+  ({ home: drawHome, live: drawLive, movies: () => drawBrowse("m"), series: () => drawBrowse("s"), mylist: drawMyList, search: drawSearch, sport: drawSport })[tab]();
   if (!keep) setTimeout(() => { const t = $(`.tab[data-t="${tab}"]`); if (tab === "search") firstIn(v); else if (tab === "home") { const b = $(".hero .btn", v); b ? focus(b) : firstIn(v); } else firstIn(v); }, 0);
 }
 
@@ -2178,6 +2208,211 @@ async function startDodo() {
   }
   if (!list.length) return toast("Impossible de préparer le Dodo (source injoignable ?)");
   start({ list, i: 0, at: 0, sleep: d.sleep || 0 });
+}
+
+/* ---------------- Sport : chaînes, matchs en direct, programme, équipes suivies ---------------- */
+const SPORTS = { foot: "Foot", rugby: "Rugby", combat: "Catch & UFC" };
+const SP_KW = {
+  foot: ["football", "ligue 1", "ligue 2", "ligue des champions", "champions league", "europa league", "conference league", "premier league", "liga", "serie a", "bundesliga", "coupe de france", "coupe du monde de la fifa", "uefa", "fifa", "d1 arkema", "trophee des champions", "foot"],
+  rugby: ["rugby", "top 14", "pro d2", "six nations", "6 nations", "champions cup", "challenge cup", "xv de france"],
+  combat: ["wwe", "raw", "smackdown", "nxt", "catch", "ufc", "mma", "boxe", "boxing", "pfl", "aew", "wrestlemania", "royal rumble", "summerslam", "survivor series", "bellator"]
+};
+const TEAMS = [
+  ["foot", "psg", "Paris SG", ["psg", "paris saint-germain", "paris saint germain", "paris-sg", "paris sg"]],
+  ["foot", "om", "Marseille", ["marseille", "olympique de marseille", "om"]],
+  ["foot", "ol", "Lyon", ["lyon", "olympique lyonnais"]],
+  ["foot", "asm", "Monaco", ["monaco"]],
+  ["foot", "losc", "Lille", ["lille", "losc"]],
+  ["foot", "rcl", "Lens", ["lens"]],
+  ["foot", "srfc", "Rennes", ["rennes"]],
+  ["foot", "ogcn", "Nice", ["nice", "ogc nice"]],
+  ["foot", "rcsa", "Strasbourg", ["strasbourg"]],
+  ["foot", "fcn", "Nantes", ["nantes"]],
+  ["foot", "tfc", "Toulouse FC", ["toulouse", "tfc"]],
+  ["foot", "sb29", "Brest", ["brest"]],
+  ["foot", "sdr", "Reims", ["reims"]],
+  ["foot", "mhsc", "Montpellier", ["montpellier"]],
+  ["foot", "aja", "Auxerre", ["auxerre"]],
+  ["foot", "sco", "Angers", ["angers"]],
+  ["foot", "hac", "Le Havre", ["le havre", "havre"]],
+  ["foot", "asse", "Saint-Étienne", ["saint-etienne", "saint etienne", "st-etienne", "st etienne", "asse"]],
+  ["foot", "fcl", "Lorient", ["lorient"]],
+  ["foot", "fcm", "Metz", ["metz"]],
+  ["foot", "pfc", "Paris FC", ["paris fc"]],
+  ["foot", "fcgb", "Bordeaux", ["bordeaux", "girondins"]],
+  ["foot", "edf", "Équipe de France", ["equipe de france", "les bleus", " france - ", " - france", " france / ", " / france", "france vs", "vs france"]],
+  ["foot", "rma", "Real Madrid", ["real madrid"]],
+  ["foot", "fcb", "FC Barcelone", ["barcelone", "barcelona", "barca"]],
+  ["foot", "atm", "Atlético Madrid", ["atletico"]],
+  ["foot", "mci", "Manchester City", ["manchester city", "man city"]],
+  ["foot", "mun", "Manchester United", ["manchester united", "man united", "man utd"]],
+  ["foot", "liv", "Liverpool", ["liverpool"]],
+  ["foot", "ars", "Arsenal", ["arsenal"]],
+  ["foot", "che", "Chelsea", ["chelsea"]],
+  ["foot", "bay", "Bayern Munich", ["bayern"]],
+  ["foot", "bvb", "Dortmund", ["dortmund"]],
+  ["foot", "juv", "Juventus", ["juventus", "juve"]],
+  ["foot", "int", "Inter Milan", ["inter milan", "inter"]],
+  ["foot", "acm", "AC Milan", ["ac milan", "milan ac"]],
+  ["foot", "nap", "Naples", ["naples", "napoli"]],
+  ["rugby", "st", "Stade Toulousain", ["toulouse", "stade toulousain"]],
+  ["rugby", "slr", "La Rochelle", ["la rochelle", "rochelle"]],
+  ["rugby", "ubb", "Bordeaux-Bègles", ["bordeaux", "begles", "ubb"]],
+  ["rugby", "r92", "Racing 92", ["racing 92", "racing"]],
+  ["rugby", "sf", "Stade Français", ["stade francais"]],
+  ["rugby", "rct", "Toulon", ["toulon", "rct"]],
+  ["rugby", "asmc", "Clermont", ["clermont", "asm"]],
+  ["rugby", "co", "Castres", ["castres"]],
+  ["rugby", "mhr", "Montpellier", ["montpellier", "mhr"]],
+  ["rugby", "pau", "Pau", ["pau", "section paloise"]],
+  ["rugby", "ab", "Bayonne", ["bayonne", "aviron"]],
+  ["rugby", "usap", "Perpignan", ["perpignan", "usap"]],
+  ["rugby", "lou", "Lyon (LOU)", ["lyon", "lou"]],
+  ["rugby", "rcv", "Vannes", ["vannes"]],
+  ["rugby", "usm", "Montauban", ["montauban"]],
+  ["rugby", "cab", "Brive", ["brive"]],
+  ["rugby", "xv", "XV de France", ["xv de france", " france - ", " - france", " france / ", " / france"]],
+  ["combat", "raw", "WWE Raw", ["raw"]],
+  ["combat", "sd", "WWE SmackDown", ["smackdown"]],
+  ["combat", "nxt", "WWE NXT", ["nxt"]],
+  ["combat", "wwe", "Grands shows WWE", ["wrestlemania", "royal rumble", "summerslam", "survivor series", "money in the bank", "elimination chamber", "wwe"]],
+  ["combat", "aew", "AEW", ["aew", "dynamite", "collision"]],
+  ["combat", "ufc", "UFC", ["ufc"]],
+  ["combat", "pfl", "PFL", ["pfl"]],
+  ["combat", "boxe", "Boxe", ["boxe", "boxing"]]
+];
+const SP_CH = /bein|canal\+? ?(sport|foot|premier)|rmc ?sport|eurosport|l'?\s?[eé]quipe|dazn|foot\+|infosport|sport en france|ligue ?1|prime.*(ligue|sport)|wwe|ufc|fight|rugby|multisport|sky ?sport|tnt ?sport|automoto|\bsport/i;
+const spNorm = t => " " + norm(String(t || "")).replace(/[^a-z0-9+/\-]+/g, " ").replace(/\s+/g, " ") + " ";
+const hasW = (txt, w) => w.startsWith(" ") || w.endsWith(" ") ? txt.indexOf(norm(w)) >= 0 : new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z0-9]|$)").test(txt);
+function spTeams(txt) { return TEAMS.filter(t => t[3].some(a => hasW(txt, a))); }
+function classify(title, desc, chName) {
+  const txt = spNorm(title + " " + (desc || "").slice(0, 200)), tt = spNorm(title);
+  const score = { foot: 0, rugby: 0, combat: 0 };
+  Object.keys(SP_KW).forEach(k => SP_KW[k].forEach(w => { if (hasW(txt, w)) score[k] += 2; }));
+  const ch = spNorm(chName);
+  if (/rugby/.test(ch)) score.rugby += 1; if (/wwe|ufc|fight|combat/.test(ch)) score.combat += 1; if (/foot|ligue 1/.test(ch)) score.foot += 1;
+  const teams = spTeams(tt);
+  teams.forEach(t => score[t[0]] += 1);
+  const best = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+  if (!score[best]) return null;
+  const mine = teams.filter(t => t[0] === best);
+  const match = mine.length >= 2 || / - | \/ | vs | v | contre /.test(" " + norm(title) + " ") && mine.length >= 1;
+  const mag = /magazine|club|debrief|avant-match|apres-match|late|journal|resume|best of|le mag|talk|replay|rediffusion|highlights/i.test(norm(title));
+  return { sp: best, teams: mine.map(t => t[1]), match: match && !mag, mag };
+}
+function sportChannels() {
+  const seen = new Set(), out = [];
+  VIEW.l.forEach(x => {
+    const cat = CATNAME.l[x.c] || "";
+    if (!SP_CH.test(x.n) && !/sport|foot|rugby|bein|dazn|rmc|eurosport|wwe|ufc/i.test(cat)) return;
+    const base = norm(clean(x.n)).replace(/\b(fhd|uhd|4k|hd|sd|hevc|h265|backup|\d{3,4}p)\b/g, "").replace(/[^a-z0-9+]+/g, " ").trim();
+    if (seen.has(base)) return; seen.add(base); out.push(x);
+  });
+  return out;
+}
+const SPEPG = new Map();
+async function sportEpg(ch) {
+  const c = SPEPG.get(ch.id);
+  if (c && Date.now() - c.t < 10 * 60e3) return c.v;
+  try {
+    const j = await req(xtApi(srcKind(S)) + "&action=get_short_epg&stream_id=" + ch.id + "&limit=30", "json", 15000);
+    const v = ((j && j.epg_listings) || []).map(e => ({ t: b64(e.title), d: b64(e.description), a: num(e.start_timestamp) || ts(e.start), b: num(e.stop_timestamp) || ts(e.end) || ts(e.stop) }))
+      .filter(e => e.b * 1000 > Date.now() && e.a * 1000 < Date.now() + 7 * 864e5).sort((a, b) => a.a - b.a);
+    SPEPG.set(ch.id, { t: Date.now(), v }); return v;
+  } catch (e) { return []; }
+}
+function whenTxt(a) {
+  const d = new Date(a * 1000), now = new Date(), hm = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+  const day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  if (day === 0) return (d.getHours() >= 18 ? "Ce soir " : "Aujourd'hui ") + hm;
+  if (day === 1) return "Demain " + hm;
+  return ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()] + " " + d.getDate() + " · " + hm;
+}
+const SPICO = { foot: "⚽", rugby: "🏉", combat: "🥊" };
+function evCard(e, chans, big) {
+  const now = Date.now() / 1000, live = e.a <= now && e.b > now;
+  const el = h(`<div class="ev${big ? " big" : ""}${live ? " live" : ""}" role="button" tabindex="-1">
+    <div class="ev-top"><span class="ev-sp">${SPICO[e.c.sp] || ""} ${SPORTS[e.c.sp] || "Sport"}</span>${live ? '<span class="ev-live">EN DIRECT</span>' : `<span class="ev-when">${esc(whenTxt(e.a))}</span>`}</div>
+    <b class="ev-t">${esc(e.t)}</b>
+    <div class="ev-ch">${e.ch.img ? `<img referrerpolicy="no-referrer" src="${esc(e.ch.img)}" alt="" onerror="this.remove()">` : ""}<span>${esc(clean(e.ch.n))}</span></div>
+    ${live ? `<div class="ev-pg"><i style="width:${Math.max(3, Math.min(100, 100 * (now - e.a) / ((e.b - e.a) || 1)))}%"></i></div>` : ""}</div>`);
+  f(el, () => { if (live || e.a - now < 600) playLive(e.ch, chans); else { toast(`${e.t} : ${whenTxt(e.a).toLowerCase()} sur ${clean(e.ch.n)}. Je mets la chaîne.`, 3500); playLive(e.ch, chans); } });
+  return el;
+}
+let SPF = "all";
+function myTeams() { const u = UI(); if (!Array.isArray(u.teams)) u.teams = []; return u.teams; }
+function teamsSheet(ret) {
+  const L = $("#menu"); L.hidden = false; L.scrollTop = 0;
+  const mine = myTeams();
+  L.innerHTML = `<div class="panel sheet wide2"><h2>Mes équipes</h2><p class="sub">Choisis qui tu suis : leurs matchs apparaissent en haut de l'onglet Sport, avec la chaîne qui les diffuse.</p><div id="tm"></div></div>`;
+  const tm = $("#tm", L);
+  Object.keys(SPORTS).forEach(sp => {
+    tm.insertAdjacentHTML("beforeend", `<h3 class="tmh">${SPICO[sp]} ${SPORTS[sp]}</h3>`);
+    const g = h('<div class="tmg" data-z></div>');
+    TEAMS.filter(t => t[0] === sp).forEach(t => {
+      const id = t[0] + ":" + t[1];
+      const b = h(`<button class="chip tmc${mine.indexOf(id) >= 0 ? " sel" : ""}">${esc(t[2])}</button>`);
+      f(b, () => { const i = mine.indexOf(id); i >= 0 ? mine.splice(i, 1) : mine.push(id); b.classList.toggle("sel", i < 0); P.u = Date.now(); LS.set("profiles", PROFILES); SYNC.push(); });
+      g.appendChild(b);
+    });
+    tm.appendChild(g);
+  });
+  L._close = () => { L.hidden = true; L._close = null; if (TAB === "sport") go("sport"); else if (ret && ret.isConnected) focus(ret); };
+  focus($(".tmc", tm));
+}
+function drawSport() {
+  const v = $("#view");
+  const chans = sportChannels();
+  const page = h(`<div class="bpage sportp"><div class="sph"><h1 class="ptitle">Sport</h1><div class="spf" data-z></div></div><div id="sp-in"></div></div>`);
+  v.appendChild(page);
+  const bar = $(".spf", page), box = $("#sp-in", page);
+  [["all", "Tout"]].concat(Object.entries(SPORTS)).forEach(([id, lab]) => { const c = h(`<button class="chip big${SPF === id ? " sel" : ""}">${id !== "all" ? SPICO[id] + " " : ""}${lab}</button>`); f(c, () => { SPF = id; go("sport", true); setTimeout(() => focus($$(".spf .chip")[Object.keys(SPORTS).indexOf(id) + 1]), 0); }); bar.appendChild(c); });
+  const nt = myTeams().length;
+  const bt = h(`<button class="chip big moon">★ Mes équipes${nt ? `<small>${nt}</small>` : ""}</button>`); f(bt, () => teamsSheet(bt)); bar.appendChild(bt);
+  if (!chans.length) { box.innerHTML = `<div class="empty"><b>Aucune chaîne de sport trouvée</b>Ta source n'a pas de chaînes sport reconnues (beIN, Canal+ Sport, RMC Sport, Eurosport…), ou elles sont masquées dans tes réglages.</div>`; return; }
+  const slots = { live: h('<div></div>'), mine: h('<div></div>'), prog: h('<div></div>') };
+  box.append(slots.live, slots.mine, slots.prog);
+  const wait = h(`<div class="sp-wait"><div class="sp"></div><span>Je cherche les matchs dans le guide TV… <b>0/${Math.min(chans.length, 80)}</b></span></div>`);
+  box.appendChild(wait);
+  const grid = h(`<section class="row"><h3>Chaînes sport<small>${chans.length}</small></h3><div class="grid mgrid" data-z></div></section>`);
+  chans.forEach(x => $(".grid", grid).appendChild(chCard(x, chans)));
+  box.appendChild(grid);
+  if (C.kind !== "xt") { wait.innerHTML = '<span>Le programme des matchs a besoin d\'une source Xtream (serveur + identifiants) avec guide TV.</span>'; return; }
+  const evs = []; let done = 0; const todo = chans.slice(0, 80); const stamp = page;
+  const paint = final => {
+    if (!stamp.isConnected) return;
+    const now = Date.now() / 1000, keep = e => SPF === "all" || e.c.sp === SPF;
+    const all = evs.filter(keep);
+    const live = all.filter(e => e.a <= now && e.b > now && !e.c.mag).sort((a, b) => (b.c.match - a.c.match) || (b.c.teams.length - a.c.teams.length));
+    const tm = new Set(myTeams());
+    const mineE = all.filter(e => e.c.teams.some(t => tm.has(e.c.sp + ":" + t)) && !e.c.mag).sort((a, b) => a.a - b.a);
+    const up = all.filter(e => e.a > now && e.a < now + 36 * 3600 && e.c.match).sort((a, b) => a.a - b.a);
+    const dedup = arr => { const s = new Set(); return arr.filter(e => { const k = norm(e.t) + "|" + Math.round(e.a / 600); if (s.has(k)) return false; s.add(k); return true; }); };
+    const keepF = CUR && stamp.contains(CUR) && CUR.closest(".ev") ? null : 1;
+    const mk = (slot, title, arr, big, emptyTxt) => {
+      slot.innerHTML = ""; arr = dedup(arr).slice(0, 30);
+      if (!arr.length && !emptyTxt) return;
+      const r = h(`<section class="row"><h3>${title}${arr.length ? `<small>${arr.length}</small>` : ""}</h3><div class="strip" data-z></div></section>`);
+      if (!arr.length) $(".strip", r).outerHTML = `<p class="hint2 sp-empty">${emptyTxt}</p>`;
+      else arr.forEach(e => $(".strip", r).appendChild(evCard(e, chans, big)));
+      slot.appendChild(r);
+    };
+    if (!keepF && !final) return;
+    mk(slots.live, "🔴 En direct maintenant", live, true, final ? "Pas de match en direct pour l'instant." : "");
+    mk(slots.mine, "★ Tes équipes", mineE, false, !tm.size ? "Choisis tes équipes avec « ★ Mes équipes » pour voir ici leurs prochains matchs." : final ? "Pas de match de tes équipes trouvé dans le guide TV des 7 prochains jours." : "");
+    mk(slots.prog, "Au programme", up, false, final ? "Rien de trouvé dans le guide TV pour les prochaines 36 h." : "");
+  };
+  let i = 0;
+  const worker = async () => {
+    while (i < todo.length && stamp.isConnected) {
+      const ch = todo[i++];
+      const ep = await sportEpg(ch);
+      ep.forEach(e => { const c = classify(e.t, e.d, ch.n); if (c) evs.push(Object.assign({}, e, { ch, c })); });
+      done++; const b = $("b", wait); if (b) b.textContent = done + "/" + todo.length;
+      if (done % 8 === 0) paint(false);
+    }
+  };
+  Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]).then(() => { if (!stamp.isConnected) return; wait.remove(); paint(true); });
 }
 
 /* ---------------- genres ---------------- */
