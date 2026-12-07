@@ -2168,7 +2168,10 @@ def sub_list_ids(url, n=15):
     for e in d.get("entries") or []:
         if not e.get("id") or e.get("live_status") in ("is_upcoming", "is_live"):
             continue
-        ents.append({"id": e["id"], "title": e.get("title") or "", "url": e.get("url") if (e.get("url") or "").startswith("http") else "https://www.youtube.com/watch?v=" + e["id"]})
+        t = e.get("title") or ""
+        # vidéo privée / supprimée : pas encore téléchargeable, on la retentera quand elle deviendra publique
+        priv = (not t) or t in ("[Private video]", "[Deleted video]", "[Vidéo privée]", "[Vidéo supprimée]") or e.get("availability") in ("private", "needs_auth", "subscriber_only", "premium_only")
+        ents.append({"id": e["id"], "title": t, "private": bool(priv), "url": e.get("url") if (e.get("url") or "").startswith("http") else "https://www.youtube.com/watch?v=" + e["id"]})
     return name, ents
 
 
@@ -2181,7 +2184,9 @@ def _have_titles(dest):
     try:
         for root, _d, files in os.walk(dest):
             for f in files:
-                have.add(_fz(os.path.splitext(f)[0]))
+                stem = os.path.splitext(f)[0]
+                have.add(_fz(stem))
+                have.add(_fz(re.sub(r"^\s*\d{1,4}\s*[-._ ]\s*", "", stem)))  # « 01 - Titre » (playlist numérotée)
     except Exception:
         pass
     return have
@@ -2204,6 +2209,8 @@ def sub_all(sb):
     for e in ents:
         if e["id"] in ids:
             continue
+        if e.get("private"):
+            continue
         ids.add(e["id"])
         if e["id"] in got or (e["title"] and _fz(safe_name(e["title"])) in have) or (e["title"] and _fz(e["title"]) in have):
             continue
@@ -2222,12 +2229,15 @@ def sub_all(sb):
 def check_sub(sb, first_take=None):
     if first_take is not None and first_take < 0:
         return sub_all(sb)[0]
-    name, ents = sub_list_ids(sb["url"])
+    # une playlist se remplit n'importe où (épisodes rendus publics petit à petit) : on la lit en entier
+    name, ents = sub_list_ids(sb["url"], None if "list=" in sb["url"] else 15)
     if name and not sb.get("name"):
         sb["name"] = name
     seen = set(sb.get("seen") or [])
     uniq, ids = [], set()
     for e in ents:
+        if e.get("private"):
+            continue
         if e["id"] not in ids:
             ids.add(e["id"])
             uniq.append(e)
@@ -2239,6 +2249,11 @@ def check_sub(sb, first_take=None):
             seen.add(e["id"])
     else:
         fresh = [e for e in ents if e["id"] not in seen]
+        if fresh:
+            have = _have_titles(sb["dest"])
+            for e in [e for e in fresh if e["title"] and (_fz(e["title"]) in have or _fz(safe_name(e["title"])) in have)]:
+                fresh.remove(e)
+                seen.add(e["id"])
     for e in reversed(fresh):
         _queue_sub(sb, e)
         seen.add(e["id"])
