@@ -2149,7 +2149,7 @@ def pc_state():
 
 # ---------------------------------------------------------------- abonnements YouTube
 def sub_list_ids(url, n=15):
-    """Dernières vidéos d'une chaîne ou d'une playlist YouTube (sans les télécharger)."""
+    """Dernières vidéos d'une chaîne ou d'une playlist YouTube (sans les télécharger). n=None : toutes."""
     if os.environ.get("FRS_FAKE_SUBS"):
         with open(os.environ["FRS_FAKE_SUBS"], encoding="utf-8") as f:
             d = json.load(f).get(url) or {}
@@ -2157,8 +2157,8 @@ def sub_list_ids(url, n=15):
     u = url.rstrip("/")
     if re.search(r"youtube\.com/(@|channel/|c/|user/)", u) and not re.search(r"/(videos|streams|shorts|playlists|featured)$", u):
         u += "/videos"
-    r = subprocess.run([tool("yt-dlp"), "--flat-playlist", "-J", "--no-warnings", "--encoding", "utf-8", "--playlist-end", str(n), u],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, creationflags=NOWIN, env=run_env())
+    r = subprocess.run([tool("yt-dlp"), "--flat-playlist", "-J", "--no-warnings", "--encoding", "utf-8"] + (["--playlist-end", str(n)] if n else []) + [u],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120 if n else 600, creationflags=NOWIN, env=run_env())
     if r.returncode != 0:
         err = [l for l in r.stderr.splitlines() if l.startswith("ERROR")]
         raise RuntimeError(nice_ytdlp_error(err[-1][6:] if err else ""))
@@ -2175,7 +2175,53 @@ def sub_list_ids(url, n=15):
 _subs_lock = threading.Lock()
 
 
+def _have_titles(dest):
+    """Titres (simplifiés) des vidéos déjà présentes dans la médiathèque, pour ne rien retélécharger."""
+    have = set()
+    try:
+        for root, _d, files in os.walk(dest):
+            for f in files:
+                have.add(_fz(os.path.splitext(f)[0]))
+    except Exception:
+        pass
+    return have
+
+
+def _queue_sub(sb, e):
+    new_job("dl", url=e["url"], dest=sb["dest"], quality=sb.get("quality") or "1080", sub=sb.get("sub") or "", playlist=False, thumb=True,
+            title=e["title"] or e["url"], req="", req_title="", from_sub=sb.get("name") or "", tchan=sb.get("tchan") or "")
+    got = sb.setdefault("got", [])
+    if e["id"] not in got:
+        got.append(e["id"])
+
+
+def sub_all(sb):
+    """Télécharge toutes les vidéos de la chaîne qui ne sont pas encore dans la médiathèque."""
+    name, ents = sub_list_ids(sb["url"], None)
+    if name and not sb.get("name"):
+        sb["name"] = name
+    got, have, ids, todo = set(sb.get("got") or []), _have_titles(sb["dest"]), set(), []
+    for e in ents:
+        if e["id"] in ids:
+            continue
+        ids.add(e["id"])
+        if e["id"] in got or (e["title"] and _fz(safe_name(e["title"])) in have) or (e["title"] and _fz(e["title"]) in have):
+            continue
+        todo.append(e)
+    for e in reversed(todo):
+        _queue_sub(sb, e)
+    seen = set(sb.get("seen") or []) | ids
+    sb["seen"] = list(seen)[-5000:]
+    sb["got"] = (sb.get("got") or [])[-5000:]
+    sb["last"] = time.time()
+    sb["last_new"] = len(todo)
+    sb["error"] = ""
+    return len(todo), len(ids)
+
+
 def check_sub(sb, first_take=None):
+    if first_take is not None and first_take < 0:
+        return sub_all(sb)[0]
     name, ents = sub_list_ids(sb["url"])
     if name and not sb.get("name"):
         sb["name"] = name
@@ -2194,10 +2240,9 @@ def check_sub(sb, first_take=None):
     else:
         fresh = [e for e in ents if e["id"] not in seen]
     for e in reversed(fresh):
-        new_job("dl", url=e["url"], dest=sb["dest"], quality=sb.get("quality") or "1080", sub=sb.get("sub") or "", playlist=False, thumb=True,
-                title=e["title"] or e["url"], req="", req_title="", from_sub=sb.get("name") or "", tchan=sb.get("tchan") or "")
+        _queue_sub(sb, e)
         seen.add(e["id"])
-    sb["seen"] = list(seen)[-400:]
+    sb["seen"] = list(seen)[-5000:]
     sb["last"] = time.time()
     sb["last_new"] = len(fresh)
     sb["error"] = ""
@@ -5326,7 +5371,7 @@ class H(BaseHTTPRequestHandler):
             c["watch_msg"] = _watch["msg"]
             c.pop("pin_hash", None); c.pop("secret", None)
             c["has_pin"] = bool(conf.get("pin_hash"))
-            c["subs"] = [{k: v for k, v in x.items() if k != "seen"} for x in conf.get("subs") or []]
+            c["subs"] = [{k: v for k, v in x.items() if k not in ("seen", "got")} for x in conf.get("subs") or []]
             c.pop("tunarr_cmd", None); c.pop("jellyfin_cmd", None)
             c["tunarr"] = tunarr_status()
             return self.send(200, {"setup": setup, "jobs": js, "conf": c, "libs": libs["libs"], "jf_error": libs["error"], "version": VERSION, "update": {"latest": upd["latest"], "available": bool(update_available()), "state": upd["state"], "pct": upd["pct"], "error": upd["error"],
@@ -5730,7 +5775,7 @@ class H(BaseHTTPRequestHandler):
                     sb = {"id": uuid.uuid4().hex[:8], "url": url, "dest": b["dest"], "sub": b.get("sub") or "", "quality": b.get("quality") or "1080", "name": "", "seen": [], "last": 0,
                           "tchan": b.get("tchan") or ""}
                     try:
-                        n = check_sub(sb, first_take=max(0, min(20, int(b.get("take") or 0))))
+                        n = check_sub(sb, first_take=max(-1, min(20, int(b.get("take") or 0))))
                     except Exception as e:
                         return self.send(400, {"error": str(e), "trace": _trace()})
                     subs.append(sb)
@@ -5743,6 +5788,15 @@ class H(BaseHTTPRequestHandler):
                     subs.remove(sb)
                     save_conf(conf)
                     return self.send(200, {"ok": True})
+                if act == "all":
+                    try:
+                        n, total = sub_all(sb)
+                    except Exception as e:
+                        sb["error"] = str(e)
+                        save_conf(conf)
+                        return self.send(400, {"error": str(e), "trace": _trace()})
+                    save_conf(conf)
+                    return self.send(200, {"ok": True, "queued": n, "total": total})
                 if act == "check":
                     try:
                         n = check_sub(sb)

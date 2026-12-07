@@ -396,7 +396,7 @@ html,body{overflow-x:hidden}
       </div>
       <label class="l">Mettre les nouvelles vidéos sur la chaîne</label><select class="inp tchan" id="sb-tchan"></select>
       <label class="l">Au départ, prendre</label>
-      <div class="seg" id="sb-take" style="max-width:460px"><button data-n="0">Rien, juste les prochaines</button><button data-n="3" class="on">Les 3 dernières</button><button data-n="10">Les 10 dernières</button></div>
+      <div class="seg" id="sb-take" style="max-width:460px"><button data-n="0">Rien, juste les prochaines</button><button data-n="3" class="on">Les 3 dernières</button><button data-n="10">Les 10 dernières</button><button data-n="-1">Toutes les vidéos</button></div>
       <div class="err" id="sb-err"></div>
       <div class="acts"><button class="btn pri" id="sb-add">S'abonner</button></div>
       <div id="sb-list"></div>
@@ -964,8 +964,10 @@ function renderSubs(){const L=$("sb-list"),subs=S.conf.subs||[];$("subs-every").
     d.querySelector("b").textContent=(x.name||x.url)+" → "+lib(x.dest);
     const sm=d.querySelector("small");sm.textContent=x.error?x.error:"Vérifié "+ago(x.last)+(x.last_new?" · "+x.last_new+" nouvelle"+(x.last_new>1?"s":""):"");if(x.error)sm.classList.add("e");
     const c=btn("Vérifier",async e=>{e.target.disabled=true;e.target.textContent="…";try{const r=await api("/api/subs",{action:"check",id:x.id});e.target.textContent=r.queued?r.queued+" nouvelle"+(r.queued>1?"s":""):"Rien de neuf"}catch(er){e.target.textContent="Erreur"}setTimeout(refresh,500)});
+    const all=btn("Tout télécharger",async e=>{if(!confirm("Télécharger toutes les vidéos de « "+(x.name||x.url)+" » qui ne sont pas encore dans ta médiathèque ? Ça peut faire beaucoup de vidéos et de place."))return;
+      e.target.disabled=true;e.target.textContent="Je liste la chaîne…";try{const r=await api("/api/subs",{action:"all",id:x.id});e.target.textContent=r.queued?r.queued+" vidéo"+(r.queued>1?"s":"")+" en route":"Tu as déjà tout"}catch(er){e.target.textContent="Erreur";sm.textContent=er.message;sm.classList.add("e")}setTimeout(refresh,500)});all.classList.add("ghost");
     const rm=btn("Retirer",async()=>{if(!confirm("Arrêter l'abonnement à « "+(x.name||x.url)+" » ? Les vidéos déjà téléchargées restent."))return;await api("/api/subs",{action:"remove",id:x.id});refresh()});rm.classList.add("ghost");
-    d.append(c,rm);L.append(d)});}
+    d.append(c,all,rm);L.append(d)});}
 
 /* onglet PC */
 let PC=null,pcT=0;
