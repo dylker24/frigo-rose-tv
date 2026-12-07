@@ -378,6 +378,10 @@ def public_job(j):
     return {k: v for k, v in j.items() if k not in ("proc",)}
 
 
+_dl_pause = {"until": 0}
+BLOCKED_MSG = "YouTube bloque temporairement"
+
+
 def worker(kind):
     while True:
         wake.wait(2)
@@ -388,7 +392,10 @@ def worker(kind):
                 busy = sum(1 for x in jobs if x["status"] == "en cours" and x["kind"] == kind)
                 lim = 1 if kind == "dl" else max(1, min(4, int(conf.get("parallel") or 2)))
                 night_busy = any(x["status"] == "en cours" and x.get("night") for x in jobs)
-                j = None if busy >= lim else next((x for x in jobs if x["status"] == "attente" and x["kind"] == kind
+                now = time.time()
+                paused = kind == "dl" and now < _dl_pause["until"]
+                j = None if busy >= lim or paused else next((x for x in jobs if x["status"] == "attente" and x["kind"] == kind
+                                                   and (x.get("wait_until") or 0) <= now
                                                    and (not x.get("night") or (is_night() and not night_busy))), None)
                 if j:
                     j["status"] = "en cours"
@@ -406,6 +413,13 @@ def worker(kind):
             except Exception as e:
                 if j["cancel"]:
                     j.update(status="annulé", msg="Annulé")
+                elif j["kind"] == "dl" and BLOCKED_MSG in str(e) and (j.get("tries") or 0) < 12:
+                    # YouTube nous prend pour un robot : on met tous les téléchargements en pause, puis on réessaie tout seul
+                    n = (j.get("tries") or 0) + 1
+                    wait = min(30 * 60 * n, 3 * 3600)
+                    _dl_pause["until"] = time.time() + wait
+                    j.update(status="attente", tries=n, wait_until=time.time() + wait, error="",
+                             msg="YouTube bloque pour l'instant : nouvel essai tout seul vers %s" % time.strftime("%Hh%M", time.localtime(time.time() + wait)))
                 else:
                     j.update(status="erreur", error=str(e), msg=str(e))
             j["proc"] = None
@@ -5523,7 +5537,8 @@ class H(BaseHTTPRequestHandler):
             with jobs_lock:
                 for j in jobs:
                     if j["id"] == b.get("id") and j["status"] in ("erreur", "annulé"):
-                        j.update(status="attente", pct=0, msg="En attente", error="", cancel=False, _lastfrac=0)
+                        j.update(status="attente", pct=0, msg="En attente", error="", cancel=False, _lastfrac=0, wait_until=0, tries=0)
+                        _dl_pause["until"] = 0
             wake.set()
             return self.send(200, {"ok": True})
         if u.path == "/api/clear":
