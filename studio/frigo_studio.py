@@ -4381,6 +4381,28 @@ def _photo_date(x):
         return (x.get("DateCreated") or "")[:19]
 
 
+_EVT = re.compile(r"^\s*((?:19|20)\d\d)[\s._-]+(\d{1,2})(?:[\s._-]+(\d{1,2}))?(?!\d)\s*(.*)$")
+_YEAR = re.compile(r"(?<!\d)((?:19|20)\d\d)(?!\d)")
+
+
+def _folder_date(rel_dirs):
+    """Date donnée par les dossiers : « Année 2009 / 2009 02 17 Balade… » → 17/02/2009 (le plus précis gagne)."""
+    best = None
+    for part in rel_dirs:
+        m = _EVT.match(part)
+        if m:
+            y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+            if mo > 12 and 1 <= d <= 12:
+                mo, d = d, mo  # « 2009 24 12 » : jour et mois inversés
+            if 1 <= mo <= 12:
+                best = (y, mo, d if 1 <= d <= 31 else 0)
+                continue
+        m = _YEAR.search(part)
+        if m and not best:
+            best = (int(m.group(1)), 0, 0)
+    return best
+
+
 def tv_photos(force=False):
     lib = photos_lib()
     if not lib:
@@ -4390,12 +4412,27 @@ def tv_photos(force=False):
     roots = [_norm_p(l["path"]) for l in jf_libraries()["libs"] if l["name"] == lib["name"]]
     items = _jf_items(urlencode({"ParentId": lib["item"], "Recursive": "true", "IncludeItemTypes": "Photo",
                                  "Fields": "PremiereDate,DateCreated,Path,Width,Height", "EnableImages": "false"})) if lib.get("item") else []
+    if not items and lib.get("item"):
+        items = [x for x in _jf_items(urlencode({"ParentId": lib["item"], "Recursive": "true", "Fields": "PremiereDate,DateCreated,Path,Width,Height,MediaType",
+                                                 "EnableImages": "false"})) if (x.get("MediaType") == "Photo" or x.get("Type") == "Photo")]
     out = []
     for x in items:
         pth = x.get("Path") or ""
         par = os.path.dirname(pth)
-        album = "" if _norm_p(par) in roots else os.path.basename(par)
-        out.append({"id": x["Id"], "d": _photo_date(x), "a": album, "w": x.get("Width") or 0, "h": x.get("Height") or 0})
+        rel = []
+        for r in roots:
+            if _norm_p(par).startswith(r):
+                rel = [p for p in os.path.relpath(par, r).replace("\\", "/").split("/") if p and p != "."]
+                break
+        album = rel[-1] if rel else ""
+        d, yo = _photo_date(x), 0
+        fd = _folder_date(rel)
+        if fd and not d.startswith(str(fd[0])):
+            # la date de l'appareil ne colle pas avec le dossier (photo scannée, appareil mal réglé…) : le dossier a raison
+            y, mo, dd = fd
+            d = "%04d-%02d-%02dT12:00:00" % (y, mo or 7, dd or (15 if mo else 1))
+            yo = 0 if dd else (2 if mo else 1)
+        out.append({"id": x["Id"], "d": d, "a": album, "yo": yo, "w": x.get("Width") or 0, "h": x.get("Height") or 0})
     out.sort(key=lambda o: o["d"])
     data = {"ready": True, "folder": lib["path"], "items": out}
     _photos.update(t=time.time(), data=data)

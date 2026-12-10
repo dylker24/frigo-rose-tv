@@ -1671,8 +1671,7 @@ function renderSv(){
   L.slice(SOUV.top*SOUV.cols,(SOUV.top+SOUV.rows+1)*SOUV.cols).forEach((x,k)=>{const j=SOUV.top*SOUV.cols+k,d=svDate(x.d),m=d.getFullYear()*12+d.getMonth();
     const b=el("button","svp"+(zone==="content"&&SOUV.zone==="grid"&&j===SOUV.i?" f":""));b.type="button";
     const im=el("img");im.alt="";im.loading="lazy";im.decoding="async";im.onerror=()=>im.remove();im.src=svImg(x.id,480);b.append(im);
-    if(m!==lastM)b.append(el("span","mo",grp.today?String(d.getFullYear()):MOIS[d.getMonth()]+(grp.today?"":"")));lastM=m;
-    if(x.a)b.append(el("span","al",x.a));
+    if(m!==lastM&&(grp.today||x.yo!==1))b.append(el("span","mo",grp.today?String(d.getFullYear()):MOIS[d.getMonth()]));lastM=m;
     b.onclick=()=>{SOUV.i=j;SOUV.zone="grid";svOpen(L,j,false)};g.append(b)});
   const fx=SOUV.zone==="grid"?L[SOUV.i]:L[0],bg=$("sv-bg");
   if(fx){const u="url('"+svImg(fx.id,320)+"')";if(bg._u!==u){bg._u=u;bg.style.backgroundImage=u}bg.classList.add("on")}
@@ -1714,8 +1713,8 @@ function svShowAt(i,first){
     im.style.setProperty("--ox",(30+Math.random()*40)+"%");im.style.setProperty("--oy",(30+Math.random()*40)+"%");
     im.src=svImg(x.id,1600);on.querySelector(".blur").style.backgroundImage=slow?"none":"url('"+svImg(x.id,320)+"')";
     on.style.setProperty("--kbd",(dur/1000+2)+"s");if(!slow)on.classList.add("kb");on.classList.add("on");off.classList.remove("on");
-    $("svs-d").textContent=JOURS[d.getDay()].replace(/^./,c=>c.toUpperCase())+" "+d.getDate()+" "+MOIS[d.getMonth()]+" "+y;
-    $("svs-a2").innerHTML="";$("svs-a2").append(document.createTextNode(svAgo(d)),...(x.a?[document.createTextNode(" · "),el("span",null,x.a)]:[]));
+    $("svs-d").textContent=x.yo===1?String(y):x.yo===2?MOIS[d.getMonth()].replace(/^./,c=>c.toUpperCase())+" "+y:JOURS[d.getDay()].replace(/^./,c=>c.toUpperCase())+" "+d.getDate()+" "+MOIS[d.getMonth()]+" "+y;
+    $("svs-a2").textContent=svAgo(d);
     $("svs-n").textContent=(i+1)+" / "+L.length;
     const bar=$("svs-bar");bar.classList.remove("run");void bar.offsetWidth;bar.style.setProperty("--kbd",dur/1000+"s");if(!sh.paused)bar.classList.add("run");
     svPreload(L[i+1]);if(!sh.paused)sh.t=setTimeout(()=>svShowAt(sh.i+1),dur)};
