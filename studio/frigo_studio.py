@@ -4435,6 +4435,16 @@ def tv_photos(force=False):
         out.append({"id": x["Id"], "d": d, "a": album, "yo": yo, "w": x.get("Width") or 0, "h": x.get("Height") or 0})
     out.sort(key=lambda o: o["d"])
     data = {"ready": True, "folder": lib["path"], "items": out}
+    try:
+        # Jellyfin est-il encore en train de ranger les photos ? (pour l'afficher sur la télé)
+        t = next((t for t in (jf("/ScheduledTasks?isHidden=false", timeout=8) or []) if t.get("Key") == "RefreshLibrary"), None)
+        if t and t.get("State") == "Running":
+            data["scan"] = round(t.get("CurrentProgressPercentage") or 0)
+        if not out and lib.get("item"):
+            r = jf("/Items?" + urlencode({"ParentId": lib["item"], "Recursive": "true", "Limit": "0"}), timeout=15) or {}
+            data["raw"] = r.get("TotalRecordCount")
+    except Exception as e:
+        data["dbg"] = str(e)[:200]
     _photos.update(t=time.time(), data=data)
     return data
 

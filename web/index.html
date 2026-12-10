@@ -1631,7 +1631,7 @@ async function loadSv(force){
   if(SOUV.busy||(!force&&SOUV.t&&Date.now()-SOUV.t<3*60000))return;SOUV.busy=true;SOUV.err="";
   try{const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),30000);const res=await fetch(studioBase()+"/tv/photos",{signal:ac.signal});clearTimeout(tt);
     if(res.status===404)throw new Error("Mets Frigo Rosé Studio à jour sur le PC pour voir tes souvenirs");
-    const r=await res.json();if(r.error)throw new Error(r.error);SOUV.ready=r.ready!==false;SOUV.folder=r.folder||"";SOUV.items=(r.items||[]).filter(x=>svDate(x.d));SOUV.t=Date.now()}
+    const r=await res.json();if(r.error)throw new Error(r.error);SOUV.ready=r.ready!==false;SOUV.folder=r.folder||"";SOUV.scan=r.scan;SOUV.items=(r.items||[]).filter(x=>svDate(x.d));SOUV.t=Date.now()}
   catch(e){SOUV.err=e&&e.message&&!/abort|fetch/i.test(e.message)?e.message:"Pour les souvenirs, Frigo Rosé Studio doit être ouvert sur le PC"}
   SOUV.busy=false;if(screen==="souvenirs")renderSv()}
 /* les années de la frise, plus « Ce jour-là » quand on a des photos d'un même jour les années d'avant */
@@ -1652,6 +1652,7 @@ function renderSv(){
   if(!SOUV.items.length){sub.textContent="";const e=el("div","sv-empty");
     if(SOUV.busy||(!SOUV.t&&!SOUV.err))e.append(el("b",null,"J'ouvre l'album…"));
     else if(SOUV.err)e.append(el("b",null,"Souvenirs indisponibles"),document.createTextNode(SOUV.err));
+    else if(SOUV.scan!=null)e.append(el("b",null,"Je range tes photos…"),document.createTextNode("Jellyfin les analyse ("+SOUV.scan+" %). Reviens dans quelques minutes."));
     else{e.append(el("b",null,SOUV.ready?"L'album est encore vide":"Pas encore d'album photo"),document.createTextNode(SOUV.ready?"Mets tes photos dans ce dossier sur le PC (des sous-dossiers par voyage ou fête, c'est encore mieux) :":"Sur le PC, ouvre Frigo Rosé Studio → Médiathèque → « 📷 Souvenirs photos »."));if(SOUV.ready&&SOUV.folder)e.append(el("code",null,SOUV.folder))}
     g.append(e);SOUV.zone="go";return}
   const first=svDate(SOUV.items[0].d).getFullYear(),last=svDate(SOUV.items[SOUV.items.length-1].d).getFullYear();
