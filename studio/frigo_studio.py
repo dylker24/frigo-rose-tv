@@ -4337,7 +4337,7 @@ _photos = {"t": 0, "data": None}
 
 def photos_lib():
     libs = jf_libraries()["libs"]
-    return next((l for l in libs if l["type"] == "photos" or same_name(l["name"], PHOTO_LIB)), None)
+    return next((l for l in libs if same_name(l["name"], PHOTO_LIB)), None)
 
 
 def photos_setup(drive=""):
@@ -4355,7 +4355,8 @@ def photos_setup(drive=""):
         base = os.path.join(dv["path"], os.path.basename(base) or "TV 2424")
     folder = os.path.join(base, PHOTO_LIB)
     os.makedirs(folder, exist_ok=True)
-    jf("/Library/VirtualFolders?" + urlencode({"name": PHOTO_LIB, "collectionType": "photos", "paths": folder, "refreshLibrary": "true"}),
+    # Jellyfin range les photos dans « Vidéos personnelles et photos »
+    jf("/Library/VirtualFolders?" + urlencode({"name": PHOTO_LIB, "collectionType": "homevideos", "paths": folder, "refreshLibrary": "true"}),
        "POST", {"LibraryOptions": {"EnableRealtimeMonitor": True, "PathInfos": [{"Path": folder}]}}, timeout=30)
     jf_libraries(force=True)
     _photos["t"] = 0
@@ -4455,7 +4456,7 @@ def media_scan(name, fill=False):
 
 def media_pending():
     """Ce qui est dans Jellyfin mais pas encore passé sur Tunarr : vidéos pas sur leur chaîne, médiathèques sans chaîne ou pas encore lues par Tunarr."""
-    libs = [l for l in media_libs() if l.get("type") != "photos"]
+    libs = [l for l in media_libs() if not same_name(l["name"], PHOTO_LIB)]
     tl = tn_libraries_all()
     from concurrent.futures import ThreadPoolExecutor
 

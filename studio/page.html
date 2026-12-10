@@ -1035,7 +1035,7 @@ let MED={libs:null,cur:null,path:null,data:null,sel:new Set()};
 const kindName=t=>({movies:"Films",homevideos:"Séries / vidéos",tvshows:"Séries",mixed:"Mélangé",music:"Musique"}[t]||t||"Vidéos");
 async function loadMed(){if(MED.cur)return medOpen(MED.cur,MED.path);$("med-list-v").hidden=false;$("med-one-v").hidden=true;
   try{MED.libs=(await api("/api/media/libs")).libs;$("med-err").textContent=""}catch(e){$("med-err").textContent=e.message;$("med-libs").innerHTML="";return}renderMedLibs();loadPending(false)}
-function renderMedLibs(){const L=$("med-libs");L.innerHTML="";const libs=(MED.libs||[]).filter(l=>l.type!=="photos");
+function renderMedLibs(){const L=$("med-libs");L.innerHTML="";const libs=(MED.libs||[]).filter(l=>!/^souvenirs photos$/i.test(l.name));
   const tot=libs.reduce((a,l)=>a+l.count,0),sz=libs.reduce((a,l)=>a+l.size,0);$("med-sum").textContent=libs.length+" médiathèques · "+tot+" vidéos · "+size(sz);
   libs.forEach(l=>{const b=document.createElement("div");b.className="mlib";b.tabIndex=0;b.innerHTML='<b></b><small></small><div class="tags"></div>';
     b.querySelector("b").textContent=l.name;b.querySelector("small").textContent=l.count+" vidéo"+(l.count>1?"s":"")+" · "+size(l.size)+(l.last?" · dernier ajout "+ago(l.last):"");
