@@ -4241,6 +4241,15 @@ def tn_create_channel(name, number=None):
     return {"id": ch["id"], "name": name, "number": number}
 
 
+def _usage_quick(m, timeout=4):
+    """Place sur un disque, sans rester bloqué si le disque ne répond plus (carte SD qui décroche…)."""
+    box = {}
+    t = threading.Thread(target=lambda: box.update(u=shutil.disk_usage(m)), daemon=True)
+    t.start()
+    t.join(timeout)
+    return box.get("u")
+
+
 def media_drives():
     """Les disques du PC (et un disque dur branché) où on peut ranger une médiathèque."""
     libs = jf_libraries()["libs"]
@@ -4257,9 +4266,8 @@ def media_drives():
     if not WIN and not parts:
         parts = ["/"]
     for m in parts:
-        try:
-            u = shutil.disk_usage(m)
-        except Exception:
+        u = _usage_quick(m)
+        if not u:
             continue
         d = os.path.splitdrive(m)[0].upper() if WIN else m
         if (WIN and d in ("A:", "B:")) or u.total < 8e9:
@@ -4300,6 +4308,97 @@ def media_newlib(name, kind, make_channel=True, number=None, drive=""):
     if make_channel:
         res["channel"] = tn_create_channel(name, number)
     return res
+
+
+def media_addpath(name, drive):
+    """Ajoute à une médiathèque un dossier sur un autre disque : pour la chaîne, ça reste une seule médiathèque."""
+    _need_key()
+    libs = [l for l in jf_libraries(force=True)["libs"] if l["name"] == name]
+    if not libs:
+        raise RuntimeError("Médiathèque introuvable")
+    dv = next((d for d in media_drives()["drives"] if d["drive"].upper() == str(drive or "").upper()), None)
+    if not dv:
+        raise RuntimeError("Ce disque n'est pas branché")
+    first = os.path.abspath(libs[0]["path"])
+    top = os.path.basename(os.path.dirname(first)) or "TV 2424"
+    folder = os.path.join(dv["path"], top, os.path.basename(first))
+    if any(_norm_p(l["path"]) == _norm_p(folder) for l in libs):
+        raise RuntimeError("Cette médiathèque a déjà un dossier sur %s" % dv["drive"])
+    os.makedirs(folder, exist_ok=True)
+    jf("/Library/VirtualFolders/Paths?refreshLibrary=true", "POST", {"Name": name, "PathInfo": {"Path": folder}}, timeout=30)
+    jf_libraries(force=True)
+    return {"path": folder}
+
+
+# ---------- Souvenirs photos (onglet de l'appli télé) ----------
+PHOTO_LIB = "Souvenirs photos"
+_photos = {"t": 0, "data": None}
+
+
+def photos_lib():
+    libs = jf_libraries()["libs"]
+    return next((l for l in libs if l["type"] == "photos" or same_name(l["name"], PHOTO_LIB)), None)
+
+
+def photos_setup(drive=""):
+    """Crée (une seule fois) le dossier Souvenirs photos et sa médiathèque photos dans Jellyfin."""
+    _need_key()
+    lib = photos_lib()
+    if lib:
+        return {"path": lib["path"], "created": False}
+    libs = jf_libraries(force=True)["libs"]
+    base = os.path.dirname(os.path.abspath(libs[0]["path"])) if libs else os.path.join(os.path.expanduser("~"), "Pictures")
+    if drive:
+        dv = next((d for d in media_drives()["drives"] if d["drive"].upper() == str(drive).upper()), None)
+        if not dv:
+            raise RuntimeError("Ce disque n'est pas branché")
+        base = os.path.join(dv["path"], os.path.basename(base) or "TV 2424")
+    folder = os.path.join(base, PHOTO_LIB)
+    os.makedirs(folder, exist_ok=True)
+    jf("/Library/VirtualFolders?" + urlencode({"name": PHOTO_LIB, "collectionType": "photos", "paths": folder, "refreshLibrary": "true"}),
+       "POST", {"LibraryOptions": {"EnableRealtimeMonitor": True, "PathInfos": [{"Path": folder}]}}, timeout=30)
+    jf_libraries(force=True)
+    _photos["t"] = 0
+    return {"path": folder, "created": True}
+
+
+_DATE_IN_NAME = re.compile(r"(?<!\d)(19[89]\d|20[0-4]\d)[-_. ]?(0[1-9]|1[0-2])[-_. ]?(0[1-9]|[12]\d|3[01])(?!\d)")
+
+
+def _photo_date(x):
+    """Date de la photo : celle de l'appareil (EXIF), sinon celle écrite dans le nom du fichier, sinon celle du fichier."""
+    d = (x.get("PremiereDate") or "")[:19]
+    if d and not d.startswith("0001"):
+        return d
+    pth = x.get("Path") or ""
+    m = _DATE_IN_NAME.search(os.path.basename(pth))
+    if m:
+        return "%s-%s-%sT12:00:00" % m.groups()
+    try:
+        return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(os.path.getmtime(pth)))
+    except Exception:
+        return (x.get("DateCreated") or "")[:19]
+
+
+def tv_photos(force=False):
+    lib = photos_lib()
+    if not lib:
+        return {"ready": False, "items": []}
+    if not force and _photos["data"] and time.time() - _photos["t"] < 120:
+        return _photos["data"]
+    roots = [_norm_p(l["path"]) for l in jf_libraries()["libs"] if l["name"] == lib["name"]]
+    items = _jf_items(urlencode({"ParentId": lib["item"], "Recursive": "true", "IncludeItemTypes": "Photo",
+                                 "Fields": "PremiereDate,DateCreated,Path,Width,Height", "EnableImages": "false"})) if lib.get("item") else []
+    out = []
+    for x in items:
+        pth = x.get("Path") or ""
+        par = os.path.dirname(pth)
+        album = "" if _norm_p(par) in roots else os.path.basename(par)
+        out.append({"id": x["Id"], "d": _photo_date(x), "a": album, "w": x.get("Width") or 0, "h": x.get("Height") or 0})
+    out.sort(key=lambda o: o["d"])
+    data = {"ready": True, "folder": lib["path"], "items": out}
+    _photos.update(t=time.time(), data=data)
+    return data
 
 
 def media_renamelib(old, new):
@@ -4356,7 +4455,7 @@ def media_scan(name, fill=False):
 
 def media_pending():
     """Ce qui est dans Jellyfin mais pas encore passé sur Tunarr : vidéos pas sur leur chaîne, médiathèques sans chaîne ou pas encore lues par Tunarr."""
-    libs = media_libs()
+    libs = [l for l in media_libs() if l.get("type") != "photos"]
     tl = tn_libraries_all()
     from concurrent.futures import ThreadPoolExecutor
 
@@ -5276,6 +5375,12 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 return self.send(404, {"error": "pas d'image"}, headers=cors)
             return self.send(200, data, ct, headers=cors)
+        if u.path == "/tv/photos":
+            cors = {"Access-Control-Allow-Origin": "*"}
+            try:
+                return self.send(200, tv_photos(bool(parse_qs(u.query).get("force"))), headers=cors)
+            except Exception as e:
+                return self.send(400, {"error": str(e)}, headers=cors)
         if u.path == "/tv/startover":
             cors = {"Access-Control-Allow-Origin": "*"}
             try:
@@ -5644,6 +5749,13 @@ class H(BaseHTTPRequestHandler):
                     return self.send(200, {"n": trash_empty(set(b["ids"]) if b.get("ids") else None)})
                 if act == "newlib":
                     return self.send(200, media_newlib(b.get("name") or "", b.get("kind") or "videos", b.get("channel", True) is not False, int(b["number"]) if str(b.get("number") or "").isdigit() else None, b.get("drive") or ""))
+                if act == "addpath":
+                    return self.send(200, media_addpath(b.get("name") or "", b.get("drive") or ""))
+                if act == "photos":
+                    r = photos_setup(b.get("drive") or "")
+                    if b.get("open") and WIN:
+                        subprocess.Popen(["explorer", r["path"]])
+                    return self.send(200, r)
                 if act == "renamelib":
                     return self.send(200, {"name": media_renamelib(b.get("name") or "", b.get("new") or "")})
                 if act == "removelib":
