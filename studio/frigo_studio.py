@@ -4412,9 +4412,14 @@ def tv_photos(force=False):
     roots = [_norm_p(l["path"]) for l in jf_libraries()["libs"] if l["name"] == lib["name"]]
     items = _jf_items(urlencode({"ParentId": lib["item"], "Recursive": "true", "IncludeItemTypes": "Photo",
                                  "Fields": "PremiereDate,DateCreated,Path,Width,Height", "EnableImages": "false"})) if lib.get("item") else []
-    if not items and lib.get("item"):
-        items = [x for x in _jf_items(urlencode({"ParentId": lib["item"], "Recursive": "true", "Fields": "PremiereDate,DateCreated,Path,Width,Height,MediaType",
-                                                 "EnableImages": "false"})) if (x.get("MediaType") == "Photo" or x.get("Type") == "Photo")]
+    if not items:
+        # sans passer par la médiathèque : toutes les photos de Jellyfin rangées dans le dossier Souvenirs
+        allp = _jf_items(urlencode({"Recursive": "true", "IncludeItemTypes": "Photo", "Fields": "PremiereDate,DateCreated,Path,Width,Height", "EnableImages": "false"}))
+        items = [x for x in allp if any(_norm_p(x.get("Path") or "").startswith(r) for r in roots)]
+    if not items and time.time() - _photos.get("kick", 0) > 900:
+        # Jellyfin n'a encore rien rangé : on lui demande de relire toutes les médiathèques (une fois par quart d'heure maximum)
+        _photos["kick"] = time.time()
+        threading.Thread(target=jf_refresh, daemon=True).start()
     out = []
     for x in items:
         pth = x.get("Path") or ""
