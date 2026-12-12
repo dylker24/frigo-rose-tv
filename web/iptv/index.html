@@ -802,6 +802,25 @@ body.lite .hero .bd{transition:none}
 .home.lum .mylb-empty{margin:0 var(--pad)}
 .home.lum .card{width:10.6rem;border-radius:.75rem}
 .home.lum .card.on{transform:scale(1.06);box-shadow:0 0 0 .25rem #fff,0 1rem 2rem rgba(0,0,0,.6)}
+body.noanim *,body.noanim *::before,body.noanim *::after{transition:none!important;animation:none!important}
+.replay{height:100%;display:flex;flex-direction:column}
+.rpdays{display:flex;gap:.5rem;margin:0 var(--pad) 1rem;overflow-x:auto;scrollbar-width:none}
+.rpdays .chip.sel{background:#fff;color:#000}
+.rpbody{flex:1;min-height:0;display:flex;gap:1.2rem;margin:0 var(--pad)}
+.rpch{flex:none;width:17rem;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:.35rem;padding:.3rem}
+.rpc{display:flex;align-items:center;gap:.7rem;padding:.55rem .8rem;border-radius:.7rem;background:var(--s1);color:#eee;font:600 .85rem var(--ui);text-align:left}
+.rpc img{width:2.6rem;height:1.7rem;object-fit:contain;flex:none}
+.rpc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpc.sel{background:var(--s3);box-shadow:inset .25rem 0 0 var(--accent)}
+.rpc.on{background:#fff;color:#000}
+.rplist{flex:1;min-width:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:.5rem;padding:.3rem}
+.rpi{display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:.8rem;background:var(--s1)}
+.rpt{flex:none;width:4.4rem;display:flex;flex-direction:column}
+.rpt b{font-size:1.1rem}.rpt small{color:var(--faint)}
+.rpx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2rem;align-items:flex-start}
+.rpx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rpx small{color:var(--mute);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:760px){.rpbody{flex-direction:column}.rpch{width:auto;flex-direction:row;overflow-x:auto}.rpc{flex:none}.rpi{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -1103,7 +1122,7 @@ async function loadXt(k, step) {
     v: 2, t: Date.now(), kind: "xt", fr,
     acc: { exp: num(ui.exp_date), max: num(ui.max_connections), act: num(ui.active_cons), st: ui.status || "", fmt: arr(ui.allowed_output_formats) },
     cats: { l: cats(lc), m: cats(mc), s: cats(sc) },
-    l: arr(ls).map(x => ({ id: x.stream_id, n: (x.name || "").trim(), img: x.stream_icon || "", c: String(x.category_id), num: num(x.num), epg: x.epg_channel_id || "", arc: num(x.tv_archive) })),
+    l: arr(ls).map(x => ({ id: x.stream_id, n: (x.name || "").trim(), img: x.stream_icon || "", c: String(x.category_id), num: num(x.num), epg: x.epg_channel_id || "", arc: num(x.tv_archive), arcd: num(x.tv_archive_duration) })),
     m: arr(ms).map(x => ({ id: x.stream_id, n: (x.name || "").trim(), img: x.stream_icon || "", c: String(x.category_id), add: ts(x.added), r: num(x.rating_5based) || num(x.rating) / 2, ext: x.container_extension || "mp4", y: year(x.year || x.releaseDate || x.name), g: x.genre || "" })),
     s: arr(ss).map(x => ({ id: x.series_id, n: (x.name || "").trim(), img: x.cover || "", c: String(x.category_id), add: ts(x.last_modified), r: num(x.rating_5based) || num(x.rating) / 2, y: year(x.releaseDate || x.release_date || x.year), plot: x.plot || "", bd: arr(x.backdrop_path)[0] || "", g: x.genre || "" })),
   };
@@ -1251,6 +1270,11 @@ const THEMES = {
   or: ["Doré", "#E6B84E", "#F2D48C", "230,184,78", "#13110B", "#1B1810", "#242017", "#322C1F", "#383122"],
   cyan: ["Turquoise", "#22C3D6", "#7EE0EB", "34,195,214", "#0A1416", "#101C1F", "#17272B", "#21363B", "#243B40"]
 };
+function applyFx() {
+  const u = P ? UI() : {};
+  document.body.classList.toggle("lite", u.lowfx === true || (u.lowfx !== false && document.documentElement.classList.contains("tv")));
+  document.body.classList.toggle("noanim", !!u.noanim);
+}
 function applyTheme(id) {
   const t = THEMES[id] || THEMES.noir, r = document.documentElement.style;
   [["--accent", 1], ["--accent-t", 2], ["--accent-rgb", 3], ["--bg", 4], ["--s1", 5], ["--s2", 6], ["--s3", 7], ["--line", 8]].forEach(([v, i]) => r.setProperty(v, t[i]));
@@ -1613,7 +1637,7 @@ function editSource(d, s, back) {
 
 /* ---------------- entrer dans un profil ---------------- */
 async function enterProfile(p, force) {
-  P = p; LS.set("last", p.id); applyTheme((p.ui && p.ui.theme) || "noir");
+  P = p; LS.set("last", p.id); applyTheme((p.ui && p.ui.theme) || "noir"); try { applyFx(); } catch (e) { }
   PROG = LS.get(progKey(), {}) || {}; FAV = LS.get(favKey(), {}) || {};
   $("#who").hidden = true; $("#app").hidden = true;
   if (!p.sources.length) { editProfile(p); toast("Ajoute d'abord une source IPTV"); return; }
@@ -2088,6 +2112,7 @@ function closeCat() {
   const c = CATV; CATV = null;
   go(c.tab, true);
   if (c.id === "lists") { setTimeout(() => focus($(".mylb .chip") || $(".mylb .card")), 300); return; }
+  if (c.id === "replay") return;
   if (c.id === "saga") { setTimeout(() => focus($$(".card.wide2").find(e => e.textContent.indexOf(c.saga.n) >= 0) || $(".row.chips .chip")), 600); return; }
   setTimeout(() => { const chip = $$(".row.chips .chip").find(b => b._ok && b.textContent.indexOf(c.id === "all" ? "Tout voir" : clean(CATNAME[c.k][c.id] || "§")) >= 0); focus(chip || $(".row.chips .chip") || $(".hero .btn")); }, 0);
 }
@@ -2761,7 +2786,7 @@ const hm = s => { const d = new Date(s * 1000); return d.getHours() + ":" + Stri
 const hmLong = s => { const d = new Date(s * 1000); return d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
 // groupes automatiques
 const GROUPS = [
-  ["fav", "★ Mes chaînes"], ["all", "Toutes"],
+  ["fav", "★ Mes chaînes"], ["all", "Toutes"], ["arc", "↺ Avec replay"],
   ["tnt", "TNT", /\b(tf1|france ?[2345]|m6|arte|c8|w9|tmc|tfx|nrj ?12|lcp|bfm ?tv|cnews|cstar|gulli|6ter|rmc (story|decouverte)|cherie 25|lci|franceinfo|l'?equipe)\b|tnt|generalist/i],
   ["sport", "Sport", null], ["cine", "Cinéma", /cin[eé]|film|movie|ocs|tcm|paramount|action|polar|novelas/i],
   ["kids", "Jeunesse", /kid|enfant|jeunesse|gulli|disney|cartoon|nickelodeon|boomerang|tiji|piwi|canal ?j|teletoon|mangas/i],
@@ -2773,6 +2798,7 @@ function groupChannels(g) {
   if (g === "fav") return VIEW.l.filter(x => fi.has(String(x.id)));
   if (g === "all") return VIEW.l;
   if (g === "sport") return sportChannels();
+  if (g === "arc") return VIEW.l.filter(x => x.arc);
   if (g.startsWith("c:")) return VIEW.l.filter(x => x.c === g.slice(2));
   const G = GROUPS.find(z => z[0] === g); if (!G) return VIEW.l;
   return VIEW.l.filter(x => G[2].test(x.n) || G[2].test(CATNAME.l[x.c] || ""));
@@ -2867,6 +2893,7 @@ function drawGuide() {
   v.appendChild(page);
   const bar = $(".gbar", page), grid = $(".ggrid", page);
   const wn = h(`<button class="chip big moon">✨ Que regarder maintenant ?</button>`); f(wn, () => { window._wnRet = wn; whatNow(groupChannels(GG)); }); bar.appendChild(wn);
+  if (VIEW.l.some(c => c.arc)) { const rp = h(`<button class="chip big">↺ Espace replay</button>`); f(rp, () => openReplay()); bar.appendChild(rp); }
   const groups = GROUPS.map(g => [g[0], g[1]]).filter(([id]) => id === "all" || id === "fav" ? true : groupChannels(id).length >= 2);
   const gl = new Set(groups.map(g => norm(g[1].replace(/^★\s*/, ""))));
   groups.concat(visibleCats("l").map(c => ["c:" + c[0], clean(c[1])]).filter(c => !gl.has(norm(c[1]))).slice(0, 12)).forEach(([id, lab]) => {
@@ -2878,7 +2905,7 @@ function drawGuide() {
   if (!chans.length) { grid.innerHTML = '<div class="empty"><b>Aucune chaîne ici</b>Choisis un autre groupe.</div>'; return; }
   if (C.kind !== "xt") grid.insertAdjacentHTML("beforebegin", '<p class="hint2">Le guide des programmes a besoin d\'une source Xtream (serveur + identifiants).</p>');
   const now = Date.now() / 1000;
-  const T0 = Math.floor((now - 3 * 3600) / 1800) * 1800, T1 = now + 30 * 3600;
+  const T0 = Math.floor((now - (GG === "arc" ? 24 : 3) * 3600) / 1800) * 1800, T1 = now + 30 * 3600;
   const W = (T1 - T0) / 60 * PPM; // en rem/10
   let X = ((now - 1800) - T0) / 60 * PPM;
   if (phone) return drawGuidePhone(grid, chans);
@@ -2903,7 +2930,8 @@ function drawGuide() {
     $("p", info).textContent = (e && e.d) || "";
     pbox.style.backgroundImage = ch.img ? `url('${ch.img}')` : "none";
     clearTimeout(pvT);
-    if (!PREV || PREV.ch !== ch) { prevStop(); pbox.classList.remove("vid"); pvT = setTimeout(() => { if (page.isConnected && CUR && CUR._gch === ch) prevStart(pbox, ch); }, 1400); }
+    if ((!PREV || PREV.ch !== ch) && !UI().gprevok) { prevStop(); pbox.classList.remove("vid"); pvT = setTimeout(() => { if (page.isConnected && CUR && CUR._gch === ch) prevStart(pbox, ch); }, 1400); }
+    else if (PREV && PREV.ch !== ch) { prevStop(); pbox.classList.remove("vid"); }
   };
   const ensureVisible = el => {
     const l = el._l, r = el._l + el._w, vw = (grid.querySelector(".gtrk").clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize)) * 10;
@@ -2958,13 +2986,12 @@ function drawGuide() {
       c._focus = () => { showInfo(ch, e); ensureVisible(c); };
       f(c, () => {
         const t = Date.now() / 1000;
+        // « Aperçu seulement avec OK » : 1er OK = aperçu, 2e OK = plein écran
+        if (e.a <= t && e.b > t && UI().gprevok && UI().gprev !== false && (!PREV || PREV.ch !== ch)) { prevStart(pbox, ch); toast("OK encore pour regarder en grand", 1800); return; }
         if (e.a <= t && e.b > t) return playLive(ch, chans);
         if (e.b <= t) {
           if (!(ch.arc || e.arc) || C.kind !== "xt") return toast("Pas de replay pour cette chaîne chez ton fournisseur");
-          const k = srcKind(S), st = String(e.s || "").replace(" ", ":").replace(/:(\d\d):\d\d$/, "-$1").replace(/(\d\d):(\d\d)-/, "$1-$2-");
-          const sv = /^\d{4}-\d\d-\d\d:\d\d-\d\d$/.test(st) ? st : (() => { const d = new Date(e.a * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}:${String(d.getHours()).padStart(2, "0")}-${String(d.getMinutes()).padStart(2, "0")}`; })();
-          const dur = Math.ceil((e.b - e.a) / 60) + 5;
-          return start({ list: [{ url: `${k.base}/timeshift/${enc(k.user)}/${enc(k.pass)}/${dur}/${sv}/${ch.id}.ts`, title: e.t, sub: "Replay · " + clean(ch.n), img: ch.img }], i: 0, at: 0 });
+          return sheet(e.t, `Replay · ${clean(ch.n)} · ${hm(e.a)} – ${hm(e.b)}`, [{ label: "Regarder", ic: I.play, ok: () => playReplay(ch, e) }].concat(CAN_DL ? [{ label: "Enregistrer sur la télé", ic: I.dl, ok: () => recReplay(ch, e) }] : []), c);
         }
         const on = REM().some(r => r.k === remKey(ch, e));
         sheet(e.t, `${clean(ch.n)} · ${hm(e.a)} – ${hm(e.b)}`, [{ label: on ? "Ne plus me prévenir" : "Me prévenir quand ça commence", ic: on ? I.x : I.check, ok: () => { const y = toggleRem(ch, e); toast(y ? "Je te préviens à " + hm(e.a) : "Rappel retiré"); row._ld = 0; fillRow(row).then(() => { const cc = cellAt(row, e.a + 1); if (cc) focus(cc); }); } }, { label: "Regarder la chaîne maintenant", ic: I.play, ok: () => playLive(ch, chans) }], c);
@@ -2998,6 +3025,68 @@ function drawGuidePhone(grid, chans) {
   more();
   const s = h('<div style="height:1px"></div>'); grid.appendChild(s);
   if ("IntersectionObserver" in window) new IntersectionObserver(es => { if (es[0].isIntersecting && shown < chans.length) { s.remove(); more(); grid.appendChild(s); } }).observe(s);
+}
+
+/* ---------------- Espace Replay : jour par jour, lecture, enregistrement ---------------- */
+function tsUrl(ch, e) {
+  const k = srcKind(S);
+  const st = String(e.s || "").replace(" ", ":").replace(/:(\d\d):\d\d$/, "-$1").replace(/(\d\d):(\d\d)-/, "$1-$2-");
+  const sv = /^\d{4}-\d\d-\d\d:\d\d-\d\d$/.test(st) ? st : (() => { const d = new Date(e.a * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}:${String(d.getHours()).padStart(2, "0")}-${String(d.getMinutes()).padStart(2, "0")}`; })();
+  return `${k.base}/timeshift/${enc(k.user)}/${enc(k.pass)}/${Math.ceil((e.b - e.a) / 60) + 5}/${sv}/${ch.id}.ts`;
+}
+function playReplay(ch, e) { start({ list: [{ url: tsUrl(ch, e), title: e.t, sub: "Replay · " + clean(ch.n) + " · " + hm(e.a), img: ch.img, key: "r|" + ch.id + "|" + e.a, k: "r" }], i: 0, at: 0 }); }
+function recReplay(ch, e) {
+  if (!CAN_DL) return toast("L'enregistrement se fait sur la télé (box, Fire Stick)");
+  dlStart({ key: "r|" + S.id + "|" + ch.id + "|" + e.a, url: tsUrl(ch, e), title: e.t, sub: clean(ch.n) + " · " + new Date(e.a * 1000).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " " + hm(e.a), img: ch.img || "", k: "r", id: String(ch.id) });
+}
+let RPCH = null, RPDAY = 0;
+function openReplay(chId) {
+  if (!CATV || CATV.id !== "replay") CATV = { k: "x", id: "replay", tab: TAB };
+  prevStop();
+  const v = $("#view"); v.innerHTML = ""; v.scrollTop = 0; v.style.overflow = innerWidth > 760 ? "hidden" : "";
+  const fi = new Set(Object.values(FAV).filter(x => x.src === S.id && x.k === "l").map(x => String(x.id)));
+  const chans = VIEW.l.filter(c => c.arc).sort((a, b) => fi.has(String(b.id)) - fi.has(String(a.id)));
+  const page = h(`<div class="bpage replay"><div class="mlhead" data-z><button class="chip back">${I.back}Retour</button><h1 class="ptitle">↺ Replay</h1></div><div class="rpdays" data-z></div><div class="rpbody"><div class="rpch" data-z></div><div class="rplist" data-z></div></div></div>`);
+  v.appendChild(page);
+  f($(".back", page), () => closeCat());
+  if (!chans.length) { $(".rpbody", page).innerHTML = '<div class="empty"><b>Pas de replay chez ton fournisseur</b>Aucune chaîne de ta source n\'a de replay (« catch-up »).</div>'; return focus($(".back", page)); }
+  if (chId != null) RPCH = String(chId);
+  if (!RPCH || !chans.some(c => String(c.id) === RPCH)) RPCH = String(chans[0].id);
+  const ch = chans.find(c => String(c.id) === RPCH);
+  const maxD = Math.min(7, Math.max(1, ch.arcd || 3));
+  if (RPDAY >= maxD) RPDAY = 0;
+  const days = $(".rpdays", page);
+  for (let d = 0; d < maxD; d++) {
+    const dt = new Date(Date.now() - d * 864e5);
+    const lab = d === 0 ? "Aujourd'hui" : d === 1 ? "Hier" : dt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" });
+    const c = h(`<button class="chip big${d === RPDAY ? " sel" : ""}">${esc(lab.charAt(0).toUpperCase() + lab.slice(1))}</button>`);
+    f(c, () => { RPDAY = d; openReplay(); setTimeout(() => focus($$(".rpdays .chip")[d]), 0); });
+    days.appendChild(c);
+  }
+  const lc = $(".rpch", page);
+  chans.slice(0, 300).forEach(c => {
+    const b = h(`<button class="rpc${String(c.id) === RPCH ? " sel" : ""}">${c.img ? `<img referrerpolicy="no-referrer" src="${esc(c.img)}" alt="" onerror="this.remove()">` : ""}<span>${esc(clean(c.n))}</span></button>`);
+    f(b, () => { RPCH = String(c.id); openReplay(); setTimeout(() => { const z = $(".rpc.sel"); if (z) focus(z); }, 0); });
+    lc.appendChild(b);
+  });
+  const box = $(".rplist", page);
+  box.innerHTML = '<p class="hint2">Chargement du programme…</p>';
+  guideEpg(ch).then(all => {
+    if (!page.isConnected) return;
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const from = d0.getTime() / 1000 - RPDAY * 86400, to = from + 86400, now = Date.now() / 1000;
+    const arr = all.filter(e => e.a >= from && e.a < to && e.b <= now + 60).sort((a, b) => b.a - a.a);
+    box.innerHTML = "";
+    if (!arr.length) { box.innerHTML = '<div class="empty"><b>Rien pour ce jour</b>Le guide de ton fournisseur n\'a pas d\'émission passée ce jour-là sur cette chaîne.</div>'; return; }
+    arr.forEach(e => {
+      const ty = progType(e);
+      const r = h(`<div class="rpi"><div class="rpt"><b>${hm(e.a)}</b><small>${Math.round((e.b - e.a) / 60)} min</small></div><div class="rpx">${ty ? `<span class="gty" style="background:${PTYPE[ty][1]}">${PTYPE[ty][0]}</span>` : ""}<b>${esc(e.t)}</b><small>${esc((e.d || "").slice(0, 160))}</small></div></div>`);
+      const pl = h(`<button class="chip">${I.play}Regarder</button>`); f(pl, () => playReplay(ch, e));
+      r.appendChild(pl);
+      if (CAN_DL) { const rc = h(`<button class="chip">${I.dl}Enregistrer</button>`); f(rc, () => recReplay(ch, e)); r.appendChild(rc); }
+      box.appendChild(r);
+    });
+  });
+  setTimeout(() => focus($(".rpdays .chip.sel") || $(".back", page)), 0);
 }
 
 /* ---------------- genres ---------------- */
@@ -3419,11 +3508,24 @@ function playEpisodes(s, inf, i, at) {
   const list = inf.eps.map(e => ({ url: urlEp(e), title: clean(s.n), sub: `Saison ${e.se} · Épisode ${e.ep}${e.t && !/^Épisode \d+$/.test(e.t) ? " · " + e.t : ""}`, lbl: `S${e.se} · É${e.ep}`, key: ikey("e", e.id), k: "e", id: e.id, sid: s.id, img: e.img || s.img, bd: e.img || inf.bd, ib: introOf(s.id) }));
   start({ list, i, at: at || 0 });
 }
+// versions de la même chaîne, de la meilleure à la plus légère (pour la qualité automatique)
+function liveAlts(c) {
+  if (!c.alts || c.alts.length < 2) return [];
+  const RQ = { "4K": 0, "Full HD": 1, "HD": 2, "": 3, "SD": 4 };
+  const me = c.alts.find(a => String(a.x.id) === String(c.id)) || c.alts[0];
+  const ql = a => ({ q: qOf(a.x.n), l: lgOf(a.x.n) });
+  const rq = a => { const v = RQ[ql(a).q]; return v != null ? v : 3; };
+  const m = ql(me), r0 = RQ[m.q] != null ? RQ[m.q] : 3;
+  const list = c.alts.filter(a => { const z = ql(a); return z.l === m.l && (RQ[z.q] != null ? RQ[z.q] : 3) >= r0; }).sort((a, b) => rq(a) - rq(b));
+  const uniq = []; const seenQ = new Set(); list.forEach(a => { const q = ql(a).q; if (!seenQ.has(q)) { seenQ.add(q); uniq.push(a); } });
+  if (uniq[0] !== me) { uniq.splice(uniq.indexOf(me), 1); uniq.unshift(me); }
+  return uniq.length > 1 ? uniq.map(a => [urlLive(a.x), ql(a).q || "standard"]) : [];
+}
 function playLive(ch, list) {
   list = (list && list.length ? list : VIEW.l).slice(0, 3000);
   let i = list.indexOf(ch); if (i < 0) { list = [ch].concat(list); i = 0; }
   LV.ch = ch.id; LS.set("lastlive." + P.id + "." + S.id, ch.id);
-  start({ list: list.map(c => ({ url: urlLive(c), title: c.n, sub: CATNAME.l[c.c] ? clean(CATNAME.l[c.c]) : "", live: true, img: c.img, ch: c, cid: String(c.id), arc: c.arc || 0 })), i, at: 0, live: true });
+  start({ list: list.map(c => ({ url: urlLive(c), title: c.n, sub: CATNAME.l[c.c] ? clean(CATNAME.l[c.c]) : "", live: true, img: c.img, ch: c, cid: String(c.id), arc: c.arc || 0, alts: liveAlts(c) })), i, at: 0, live: true });
 }
 async function resume(key, p) {
   if (p.k === "m") { const x = variant(byId("m", p.id), p.id); if (x) return playMovie(x, p.pos); }
@@ -3438,7 +3540,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, rem: REM().filter(r => r.src === S.id && !r.done).map(r => ({ at: r.a * 1000, t: r.t, chn: r.chn, cid: r.cid })), xt: (() => { const kk = srcKind(S); return kk.t === "xt" ? { base: kk.base, user: kk.user, pass: kk.pass } : null; })(), list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "", cid: it.cid || "", arc: it.arc || 0 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, autoq: UI().autoq !== false, rem: REM().filter(r => r.src === S.id && !r.done).map(r => ({ at: r.a * 1000, t: r.t, chn: r.chn, cid: r.cid })), xt: (() => { const kk = srcKind(S); return kk.t === "xt" ? { base: kk.base, user: kk.user, pass: kk.pass } : null; })(), list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "", cid: it.cid || "", arc: it.arc || 0, alts: it.alts || [] })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }
@@ -3734,6 +3836,10 @@ function openSettings(ret, tab, kind) {
     tg("Passer l'intro des séries automatiquement", () => !!u.autoskip, v => u.autoskip = v);
     tg("Reprendre sur la dernière chaîne au démarrage", () => u.resumeLive !== false, v => u.resumeLive = v);
     tg("Aperçu vidéo dans le guide TV", () => u.gprev !== false, v => u.gprev = v);
+    tg("Aperçu seulement avec OK (plus fluide)", () => !!u.gprevok, v => u.gprevok = v);
+    tg("Qualité automatique sur le direct", () => u.autoq !== false, v => u.autoq = v);
+    tg("Réduire la transparence (plus fluide)", () => u.lowfx === true || (u.lowfx !== false && document.documentElement.classList.contains("tv")), v => { u.lowfx = v; applyFx(); });
+    tg("Réduire les animations (plus fluide)", () => !!u.noanim, v => { u.noanim = v; applyFx(); });
     const qL = { fhd: "Full HD", "4k": "4K", hd: "HD" };
     const qb = h(`<button class="mi"><span>Qualité préférée</span><small>${qL[u.q || "fhd"]}</small></button>`);
     f(qb, () => { const o = ["fhd", "4k", "hd"], n = o[(o.indexOf(u.q || "fhd") + 1) % o.length]; u.q = n; save(); $("small", qb).textContent = qL[n]; });

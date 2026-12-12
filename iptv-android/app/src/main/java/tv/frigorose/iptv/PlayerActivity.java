@@ -86,6 +86,36 @@ public class PlayerActivity extends Activity {
     private final List<String> logos = new ArrayList<>();
     // ---------- direct : pause / différé / depuis le début (replay du fournisseur) ----------
     private final List<String> cids = new ArrayList<>();
+    // ---------- qualité automatique (direct) : FHD → HD → SD si ça charge, puis on remonte ----------
+    private final List<List<String>> altUrls = new ArrayList<>();
+    private final List<Integer> altCur = new ArrayList<>();
+    private boolean autoQ = true;
+    private long bufSince = 0, readySince = 0, downAt = 0;
+    private void setAlt(int i, int a, String why) {
+        List<String> al = altUrls.get(i); if (a < 0 || a >= al.size()) return;
+        altCur.set(i, a);
+        String[] u = al.get(a).split("\u0001", 2);
+        MediaItem m = new MediaItem.Builder().setUri(Uri.parse(u[0])).setMediaMetadata(new MediaMetadata.Builder().setTitle(items.get(i)[1]).setSubtitle(items.get(i)[2]).build())
+                .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8000).build()).build();
+        player.replaceMediaItem(i, m); player.seekToDefaultPosition(i); player.prepare(); player.play();
+        android.widget.Toast.makeText(this, "Qualité " + (u.length > 1 ? u[1] : "") + why, android.widget.Toast.LENGTH_SHORT).show();
+    }
+    private final Runnable qTick = new Runnable() {
+        @Override public void run() {
+            if (player == null || asleep) return;
+            ui.postDelayed(this, 1000);
+            if (!live || !autoQ || shifted()) return;
+            int i = player.getCurrentMediaItemIndex(); if (i < 0 || i >= altUrls.size()) return;
+            List<String> al = altUrls.get(i); if (al.size() < 2) return;
+            long now = System.currentTimeMillis(); int st = player.getPlaybackState(); int a = altCur.get(i);
+            if (st == Player.STATE_BUFFERING && player.getPlayWhenReady()) { if (bufSince == 0) bufSince = now; readySince = 0; }
+            else if (st == Player.STATE_READY) { bufSince = 0; if (readySince == 0) readySince = now; }
+            // ça charge depuis plus de 4 s : un cran plus bas
+            if (bufSince > 0 && now - bufSince > 4000 && a < al.size() - 1) { bufSince = 0; downAt = now; setAlt(i, a + 1, " (connexion juste)"); return; }
+            // stable depuis 2 min (et pas de baisse il y a moins de 10 min) : on retente un cran plus haut
+            if (a > 0 && readySince > 0 && now - readySince > 120000 && now - downAt > 600000) { readySince = 0; setAlt(i, a - 1, " (la connexion va mieux)"); }
+        }
+    };
     // ---------- état de la connexion (affiché quand on met en pause) ----------
     private androidx.media3.exoplayer.upstream.DefaultBandwidthMeter bwm;
     private LinearLayout netPanel; private TextView[] nWifi, nNet, nFlux; private TextView nAll;
@@ -330,6 +360,7 @@ public class PlayerActivity extends Activity {
             start = d.optLong("start");
             sleepMs = d.optLong("sleep");
             autoSkip = d.optBoolean("autoskip");
+            autoQ = d.optBoolean("autoq", true);
             org.json.JSONArray ra = d.optJSONArray("rem");
             for (int j = 0; ra != null && j < ra.length(); j++) rems.add(ra.getJSONObject(j));
             JSONObject xt = d.optJSONObject("xt");
@@ -340,6 +371,9 @@ public class PlayerActivity extends Activity {
                 items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub")});
                 sids.add(o.optString("sid")); intros.add(o.optLong("ib")); logos.add(o.optString("logo"));
                 cids.add(o.optString("cid")); arcs.add(o.optInt("arc") > 0);
+                List<String> al = new ArrayList<>(); org.json.JSONArray aa = o.optJSONArray("alts");
+                for (int z = 0; aa != null && z < aa.length(); z++) al.add(aa.getJSONArray(z).getString(0) + "\u0001" + aa.getJSONArray(z).getString(1));
+                altUrls.add(al); altCur.add(0);
             }
         } catch (Exception e) { finishWith(0, 0, 0); return; }
         if (items.isEmpty()) { finishWith(0, 0, 0); return; }
@@ -515,6 +549,7 @@ public class PlayerActivity extends Activity {
         ui.postDelayed(watch, 3000);
         if (sleepMs > 0) ui.postDelayed(fade, Math.max(1000, sleepMs - 60000));
         ui.postDelayed(introTick, 1000);
+        if (live) ui.postDelayed(qTick, 3000);
         if (!rems.isEmpty()) ui.postDelayed(remTick, 3000);
     }
 
