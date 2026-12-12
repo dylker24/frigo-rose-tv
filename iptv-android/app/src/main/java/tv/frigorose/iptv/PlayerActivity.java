@@ -108,7 +108,7 @@ public class PlayerActivity extends Activity {
             // réseau local : Wi-Fi (signal, vitesse) ou câble
             try {
                 android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                android.net.NetworkCapabilities nc = android.os.Build.VERSION.SDK_INT >= 23 ? cm.getNetworkCapabilities(cm.getActiveNetwork()) : null;
                 if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) { nWifi[1].setText("Réseau"); netSet(nWifi, 2, "Câble Ethernet"); }
                 else {
                     android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
@@ -118,7 +118,7 @@ public class PlayerActivity extends Activity {
                     netSet(nWifi, lv, (lv == 2 ? "Excellent signal" : lv == 1 ? "Signal moyen" : "Signal faible") + (sp > 0 ? " · " + sp + " Mb/s" : ""));
                     score = Math.min(score, lv);
                 }
-            } catch (Exception e) { netSet(nWifi, 1, "Inconnu"); }
+            } catch (Throwable e) { netSet(nWifi, 1, "Inconnu"); }
             // internet : temps de réponse du serveur de la vidéo
             if (!pinging) {
                 pinging = true;
