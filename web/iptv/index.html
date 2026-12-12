@@ -771,6 +771,20 @@ body.lite .card.on{transform:scale(1.06)}
 .gnext{color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gp2{height:.2rem;border-radius:1rem;background:rgba(255,255,255,.12);overflow:hidden;margin-top:.2rem}
 .gp2 i{display:block;height:100%;width:0;background:var(--accent)}
+.home.lum.tvl .hero .hp:not([hidden]){display:block!important;top:6.8rem;right:calc(var(--pad) + 2rem);width:12rem;border-radius:.9rem;background-size:cover;box-shadow:0 1.5rem 3rem rgba(0,0,0,.6)}
+.home.lum .hero .bd{background-position:center 22%}
+.home.lum .hero .bd.blur{opacity:.35}
+.gtile.noart .gbd{background-size:auto 100%;background-position:right center;background-color:var(--s3);left:40%}
+.gtile.noart::after{background:linear-gradient(to right,var(--s2) 40%,rgba(0,0,0,.2) 75%),linear-gradient(to top,rgba(0,0,0,.6),transparent 60%)}
+#fiche .fbd{background-position:center 22%}
+/* télé : pas d'effets de flou (trop lourd pour les box), animations plus courtes */
+body.lite .tcap,body.lite .btn.glass,body.lite .home.lum .btn,body.lite .card .lng,body.lite .card .ago,body.lite .pl-mk,body.lite .card.lc .seen{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.lite .tcap,body.lite .btn.glass,body.lite .home.lum .btn{background:rgba(70,70,82,.88)}
+body.lite .gin{transition:none}
+body.lite .card,body.lite .gtile,body.lite .ev{transition-duration:.12s}
+body.lite .card.on,body.lite .gtile.on,body.lite .ev.on{box-shadow:0 0 0 .22rem #fff}
+body.lite .gtile.on .gbd{transform:none}
+body.lite .hero .bd{transition:none}
 </style>
 </head>
 <body>
@@ -1371,6 +1385,7 @@ function focus(el, opts) {
 }
 let FOLLOW = null;
 function reveal(el) {
+  const fi = el.closest && el.closest("#fiche .ftop"); if (fi) { const L = $("#fiche"); if (L.scrollTop) L.scrollTo({ top: 0, behavior: "smooth" }); return; }
   let p = el.parentElement;
   while (p && p !== document.body) {
     if (p.classList.contains("hrows") && el.closest(".row")) {
@@ -1784,7 +1799,7 @@ function rowsPage(cfg) {
     $("h2", hero).textContent = clean(x.n); $("h2", hero).classList.remove("haslogo");
     meta.innerHTML = metaHtml(x, {});
     pp.textContent = x.plot || "";
-    const img = extra && extra.bd || x.bd;
+    const img = hd(extra && extra.bd || x.bd || BDV.get(k + (x._rep || x).id));
     bd.className = "bd" + (img ? "" : " blur");
     bd.style.backgroundImage = img ? `url("${img}")` : (x.img ? `url("${x.img}")` : "none");
     hp.style.backgroundImage = x.img ? `url("${x.img}")` : "none"; hp.hidden = !!img || !x.img;
@@ -1793,8 +1808,11 @@ function rowsPage(cfg) {
     if (my !== tok || !inf) return;
     meta.innerHTML = metaHtml(x, inf);
     pp.textContent = inf.plot || x.plot || "";
-    if (inf.bd) { bd.style.backgroundImage = `url("${inf.bd}")`; bd.classList.remove("blur"); hp.hidden = true; }
+    if (inf.bd) { bd.style.backgroundImage = `url("${hd(inf.bd)}")`; bd.classList.remove("blur"); hp.hidden = true; }
+    else if (cfg.cls === "lum" && x.img) { hp.style.backgroundImage = `url("${hd(x.img, "w500")}")`; hp.hidden = false; }
     if (cfg.cls === "lum") titleLogo(x, k, inf).then(src => {
+      const tb = BDV.get(k + (x._rep || x).id);
+      if (my === tok && tb) { const im2 = new Image(); im2.onload = () => { if (my !== tok) return; bd.style.backgroundImage = `url("${tb}")`; bd.classList.remove("blur"); hp.hidden = true; }; im2.src = tb; }
       if (my !== tok || !src) return;
       const im = new Image(); im.onload = () => { if (my !== tok) return; const t = $("h2", hero); t.textContent = ""; t.appendChild(im); t.classList.add("haslogo"); }; im.alt = clean(x.n); im.src = src;
     });
@@ -1957,7 +1975,7 @@ function myListBlock(mine, k) {
 // grande carte 16:9 avec l'image de fond du film (chargée seulement quand elle arrive à l'écran)
 function wideCard(x, k, opts) {
   opts = opts || {};
-  const el = card(x, k, { wide: true, img: opts.bd || x.bd || x.img, label: opts.label || clean(x.n), pct: opts.pct, ok: opts.ok });
+  const el = card(x, k, { wide: true, img: hd(opts.bd || x.bd, "w780") || x.img, label: opts.label || clean(x.n), pct: opts.pct, ok: opts.ok });
   el.classList.add("wide2");
   if (!(opts.bd || x.bd) && x.id != null && "IntersectionObserver" in window) {
     const io = new IntersectionObserver(es => {
@@ -2496,9 +2514,11 @@ function drawSport() {
 }
 
 /* ---------------- Films / Séries, look « grand écran » : image de fond qui suit la sélection ---------------- */
+// les images TMDB arrivent souvent en petite taille (w185, w300…) : on demande la bonne taille
+const hd = (u, w) => !u ? u : String(u).replace(/(image\.tmdb\.org\/t\/p\/)(w\d+|original)\//, "$1" + (w || "w1280") + "/");
 const langOf = n => { const m = String(n || "").match(/^\s*(?:\[([A-Z]{2,3})\]|\|([A-Z]{2,4})\||([A-Z]{2,4})\s*[-:|•])/); const l = m && (m[1] || m[2] || m[3]); return l && l !== "VOD" && l !== "TOP" && l !== "NEW" ? l : ""; };
 // logo du film (TMDB), si une clé TMDB est réglée ; sinon on garde le titre écrit en gros
-const LOGO = new Map(), LOGOV = new Map();
+const LOGO = new Map(), LOGOV = new Map(), BDV = new Map();
 const tmdbKey = () => { try { return localStorage.getItem("frs.tmdb") || ""; } catch (e) { return ""; } };
 async function titleLogo(x, k, inf) {
   const key = tmdbKey(); if (!key) return "";
@@ -2514,6 +2534,8 @@ async function titleLogo(x, k, inf) {
     }
     if (!tid) return "";
     const im = await (await fetch(`${api}${t}/${tid}/images?api_key=${key}&include_image_language=fr,en,null`)).json();
+    const bk = (im.backdrops || []).filter(b => b.width >= 1280).sort((a, b) => (a.iso_639_1 == null ? 0 : 1) - (b.iso_639_1 == null ? 0 : 1) || b.vote_average - a.vote_average)[0];
+    if (bk) BDV.set(id0, "https://image.tmdb.org/t/p/w1280" + bk.file_path);
     const lg = (im.logos || []).sort((a, b) => (b.iso_639_1 === "fr") - (a.iso_639_1 === "fr") || (b.iso_639_1 === "en") - (a.iso_639_1 === "en") || b.vote_average - a.vote_average)[0];
     const u2 = lg ? "https://image.tmdb.org/t/p/w500" + lg.file_path : "";
     LOGOV.set(id0, u2); return u2;
@@ -2531,10 +2553,10 @@ function tmdbSheet(ret) {
 }
 function genreTile(c, k, n, pick) {
   const x = pick || sortItems(VIEW[k].filter(x => x.c === c[0]), "best")[0];
-  const el = h(`<div class="gtile" role="button" tabindex="-1"><div class="gbd"${x && x.img ? ` style="background-image:url('${esc(x.img)}')"` : ""}></div><div class="gt"><b>${esc(clean(c[1]))}</b><small>${n} ${k === "m" ? "film" : "série"}${n > 1 ? "s" : ""}</small></div></div>`);
+  const el = h(`<div class="gtile noart" role="button" tabindex="-1"><div class="gbd"${x && x.img ? ` style="background-image:url('${esc(hd(x.img, "w342"))}')"` : ""}></div><div class="gt"><b>${esc(clean(c[1]))}</b><small>${n} ${k === "m" ? "film" : "série"}${n > 1 ? "s" : ""}</small></div></div>`);
   f(el, () => c[0] === "all" ? openCat(k, "all") : openCat(k, c[0]));
   if (x && x.id != null && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); (k === "m" ? vodInfo(x) : C.kind === "xt" ? seriesInfo(x) : Promise.resolve(null)).then(inf => { if (inf && inf.bd) $(".gbd", el).style.backgroundImage = `url('${inf.bd}')`; }).catch(() => { }); }, { rootMargin: "600px" });
+    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); (k === "m" ? vodInfo(x) : C.kind === "xt" ? seriesInfo(x) : Promise.resolve(null)).then(inf => { const b = (inf && inf.bd) ? hd(inf.bd, "w780") : null; if (b) { const im = new Image(); im.onload = () => { $(".gbd", el).style.backgroundImage = `url('${b}')`; el.classList.remove("noart"); }; im.src = b; } }).catch(() => { }); }, { rootMargin: "600px" });
     io.observe(el);
   }
   return el;
@@ -2580,6 +2602,10 @@ function drawBrowse(k) {
       const out = [];
       const gr = genresRow(k); if (gr) out.push(gr);
       if (!window._gcrawl && C.kind === "xt") { window._gcrawl = 1; genreIndex().then(() => genreCrawl()); }
+      // comédies françaises mises en avant
+      const isFr = x => langOf(x.n) === "FR" || /\bfr(ance|ancais|ançais)?\b|vf\b/i.test(norm(CATNAME[k][x.c] || ""));
+      const cf = VIEW[k].filter(x => isFr(x) && (itemGenres(x, k).some(g => /com[eé]die/i.test(g)) || /com[eé]die|humour/i.test(CATNAME[k][x.c] || ""))).sort((a, b) => (b.add || 0) - (a.add || 0)).slice(0, 40);
+      if (cf.length >= 4) out.push(badgeAgo(H.crow(k === "m" ? "Comédies françaises" : "Séries comiques françaises", cf, k)));
       const fy = forYou(k);
       if (fy) { const r = H.crow("Pour toi", fy.items, k); if (r) { $("h3", r).insertAdjacentHTML("beforeend", `<span class="why"> · parce que tu as regardé ${esc(clean(fy.x.n))}</span>`); out.push(r); } }
       const seenC = new Set();
@@ -3227,7 +3253,7 @@ async function openFiche(x, k, autoplay, nav) {
   catch (e) { if (k === "s") $("#fi-eps", L).innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; return; }
   if (!FI || FI.x !== x) return;
   // image, résumé, genres
-  if (inf.bd) { const b = $(".fbd", L); b.style.backgroundImage = `url('${inf.bd}')`; b.classList.remove("blur"); $(".fpo", L).hidden = true; }
+  if (inf.bd) { const b = $(".fbd", L); b.style.backgroundImage = `url('${hd(inf.bd)}')`; b.classList.remove("blur"); $(".fpo", L).hidden = true; }
   if (inf.img && !x.img) $(".fpo", L).style.backgroundImage = `url('${inf.img}')`;
   $(".fmeta", L).innerHTML = metaHtml(x, inf) + (inf.age ? `<span class="pill">${esc(inf.age)}</span>` : "");
   $(".fgen", L).innerHTML = String(inf.genre || "").split(/\s*[,/]\s*/).filter(Boolean).slice(0, 4).map(g => `<span>${esc(g)}</span>`).join("");
