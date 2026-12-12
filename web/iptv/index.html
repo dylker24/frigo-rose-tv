@@ -2436,7 +2436,7 @@ function drawSport() {
 /* ---------------- Films / Séries, look « grand écran » : image de fond qui suit la sélection ---------------- */
 const langOf = n => { const m = String(n || "").match(/^\s*(?:\[([A-Z]{2,3})\]|\|([A-Z]{2,4})\||([A-Z]{2,4})\s*[-:|•])/); const l = m && (m[1] || m[2] || m[3]); return l && l !== "VOD" && l !== "TOP" && l !== "NEW" ? l : ""; };
 // logo du film (TMDB), si une clé TMDB est réglée ; sinon on garde le titre écrit en gros
-const LOGO = new Map();
+const LOGO = new Map(), LOGOV = new Map();
 const tmdbKey = () => { try { return localStorage.getItem("frs.tmdb") || ""; } catch (e) { return ""; } };
 async function titleLogo(x, k, inf) {
   const key = tmdbKey(); if (!key) return "";
@@ -2453,7 +2453,8 @@ async function titleLogo(x, k, inf) {
     if (!tid) return "";
     const im = await (await fetch(`${api}${t}/${tid}/images?api_key=${key}&include_image_language=fr,en,null`)).json();
     const lg = (im.logos || []).sort((a, b) => (b.iso_639_1 === "fr") - (a.iso_639_1 === "fr") || (b.iso_639_1 === "en") - (a.iso_639_1 === "en") || b.vote_average - a.vote_average)[0];
-    return lg ? "https://image.tmdb.org/t/p/w500" + lg.file_path : "";
+    const u2 = lg ? "https://image.tmdb.org/t/p/w500" + lg.file_path : "";
+    LOGOV.set(id0, u2); return u2;
   })().catch(() => "");
   LOGO.set(id0, p); return p;
 }
@@ -2967,7 +2968,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }

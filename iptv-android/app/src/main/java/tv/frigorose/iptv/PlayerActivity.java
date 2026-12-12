@@ -83,6 +83,9 @@ public class PlayerActivity extends Activity {
     // « Passer l'intro » : fin du générique par série (en ms), marquée depuis le bouton Intro du lecteur
     private final List<String> sids = new ArrayList<>();
     private final List<Long> intros = new ArrayList<>();
+    private final List<String> logos = new ArrayList<>();
+    private final java.util.Map<String, android.graphics.Bitmap> logoBmp = new java.util.HashMap<>();
+    private android.widget.ImageView logoView;
     private final JSONObject marked = new JSONObject();
     private boolean autoSkip = false;
     private android.widget.Button skipBtn;
@@ -163,7 +166,7 @@ public class PlayerActivity extends Activity {
             for (int i = 0; i < l.length(); i++) {
                 JSONObject o = l.getJSONObject(i);
                 items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub")});
-                sids.add(o.optString("sid")); intros.add(o.optLong("ib"));
+                sids.add(o.optString("sid")); intros.add(o.optLong("ib")); logos.add(o.optString("logo"));
             }
         } catch (Exception e) { finishWith(0, 0, 0); return; }
         if (items.isEmpty()) { finishWith(0, 0, 0); return; }
@@ -196,7 +199,11 @@ public class PlayerActivity extends Activity {
         info.setPadding(dp(20), dp(14), dp(24), dp(14));
         infoTitle = new TextView(this); infoTitle.setTextColor(Color.WHITE); infoTitle.setTextSize(20); infoTitle.setTypeface(Typeface.DEFAULT_BOLD);
         infoSub = new TextView(this); infoSub.setTextColor(Color.parseColor("#A3A3B2")); infoSub.setTextSize(14);
-        info.addView(infoTitle); info.addView(infoSub);
+        logoView = new android.widget.ImageView(this);
+        logoView.setAdjustViewBounds(true); logoView.setMaxHeight(dp(110)); logoView.setMaxWidth(dp(360));
+        logoView.setScaleType(android.widget.ImageView.ScaleType.FIT_START);
+        logoView.setVisibility(View.GONE);
+        info.addView(logoView); info.addView(infoTitle); info.addView(infoSub);
         FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         ip.setMargins(dp(40), 0, dp(40), dp(36));
         root.addView(info, ip);
@@ -254,10 +261,10 @@ public class PlayerActivity extends Activity {
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http, ex))
                 .build();
         view.setPlayer(player);
-        cc = view.findViewById(R.id.frs_cc);
-        if (cc != null) { cc.setOnClickListener(v -> toggleSubs()); cc.setAlpha(subsOn ? 1f : .45f); }
-        View ibtn = view.findViewById(R.id.frs_intro);
-        if (ibtn != null) { boolean anySeries = false; for (String x : sids) if (!x.isEmpty()) anySeries = true; ibtn.setVisibility(anySeries ? View.VISIBLE : View.GONE); ibtn.setOnClickListener(v -> markIntro()); }
+        leftText = view.findViewById(R.id.frs_left);
+        hintText = view.findViewById(R.id.frs_hint);
+        if (hintText != null && live) hintText.setText("▲ ▼  changer de chaîne     OK  pause");
+        ui.post(leftTick);
 
         List<MediaItem> mi = new ArrayList<>();
         for (String[] it : items) {
@@ -314,6 +321,12 @@ public class PlayerActivity extends Activity {
         int i = player.getCurrentMediaItemIndex();
         if (i < 0 || i >= items.size()) return;
         infoTitle.setText(items.get(i)[1]);
+        final String lg = i < logos.size() ? logos.get(i) : "";
+        if (lg != null && !lg.isEmpty()) {
+            android.graphics.Bitmap bm = logoBmp.get(lg);
+            if (bm != null) { logoView.setImageBitmap(bm); logoView.setVisibility(View.VISIBLE); infoTitle.setVisibility(View.GONE); info.setBackground(null); }
+            else new Thread(() -> { try { java.io.InputStream in = new java.net.URL(lg).openStream(); android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in); in.close(); if (b != null) { logoBmp.put(lg, b); ui.post(this::showInfo); } } catch (Exception ex) { } }).start();
+        } else { logoView.setVisibility(View.GONE); infoTitle.setVisibility(View.VISIBLE); }
         String sub = items.get(i)[2];
         infoSub.setText(sub);
         infoSub.setVisibility(sub == null || sub.isEmpty() ? View.GONE : View.VISIBLE);
@@ -324,6 +337,114 @@ public class PlayerActivity extends Activity {
 
     private boolean subsOn = false;
     private View cc;
+    private TextView leftText, hintText;
+    private float speed = 1f;
+    // temps restant, à droite de la barre
+    private final Runnable leftTick = new Runnable() {
+        @Override public void run() {
+            if (player == null) return;
+            long d = player.getDuration(), p2 = player.getCurrentPosition();
+            if (leftText != null) leftText.setText(live || d == C.TIME_UNSET || d <= 0 ? "EN DIRECT" : "-" + fmt(d - p2));
+            ui.postDelayed(this, 500);
+        }
+    };
+    private static String fmt(long ms) {
+        long s2 = Math.max(0, ms / 1000), h = s2 / 3600, m = (s2 / 60) % 60, sec = s2 % 60;
+        return h > 0 ? h + ":" + String.format(java.util.Locale.FRANCE, "%02d:%02d", m, sec) : m + ":" + String.format(java.util.Locale.FRANCE, "%02d", sec);
+    }
+    // ---------- panneau Options (▼) : audio, sous-titres, vitesse, intro ----------
+    private android.widget.ScrollView opts;
+    private boolean optsOpen() { return opts != null && opts.getVisibility() == View.VISIBLE; }
+    private void closeOpts() { if (opts != null) opts.setVisibility(View.GONE); }
+    private TextView optRow(LinearLayout box, String txt, boolean check, View.OnClickListener ok) {
+        TextView t = new TextView(this);
+        t.setText((check ? "✓   " : "      ") + txt);
+        t.setTextColor(Color.WHITE); t.setTextSize(18); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(20), dp(12), dp(20), dp(12));
+        t.setFocusable(true); t.setClickable(true);
+        GradientDrawable on = new GradientDrawable(); on.setColor(Color.parseColor("#F2FFFFFF")); on.setCornerRadius(dp(18));
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_focused}, on); sl.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        t.setBackground(sl);
+        t.setOnFocusChangeListener((v, f) -> t.setTextColor(f ? Color.parseColor("#111111") : Color.WHITE));
+        t.setOnClickListener(ok);
+        box.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        return t;
+    }
+    private void optHead(LinearLayout box, String txt) {
+        TextView h = new TextView(this); h.setText(txt); h.setTextColor(Color.parseColor("#E6FFFFFF")); h.setTextSize(15); h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setPadding(dp(20), dp(16), dp(20), dp(6));
+        box.addView(h);
+    }
+    private String langName(String l) {
+        if (l == null || l.isEmpty() || "und".equals(l)) return "";
+        try { String n = new java.util.Locale(l).getDisplayLanguage(java.util.Locale.FRANCE); return n.isEmpty() ? l : n.substring(0, 1).toUpperCase(java.util.Locale.FRANCE) + n.substring(1); } catch (Exception e) { return l; }
+    }
+    private void openOpts() {
+        if (player == null) return;
+        view.hideController();
+        FrameLayout root = (FrameLayout) view.getParent();
+        if (opts == null) {
+            opts = new android.widget.ScrollView(this);
+            opts.setBackgroundResource(R.drawable.frs_glass);
+            opts.setPadding(dp(16), dp(14), dp(16), dp(14));
+            opts.setClipToPadding(false);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(520), -1, Gravity.CENTER);
+            lp.setMargins(0, dp(40), 0, dp(40));
+            root.addView(opts, lp);
+        }
+        opts.removeAllViews();
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        opts.addView(box);
+        TextView first = null;
+        androidx.media3.common.Tracks tr = player.getCurrentTracks();
+        // audio
+        java.util.List<androidx.media3.common.Tracks.Group> au = new ArrayList<>(), tx = new ArrayList<>();
+        for (androidx.media3.common.Tracks.Group g : tr.getGroups()) { if (g.getType() == C.TRACK_TYPE_AUDIO) au.add(g); else if (g.getType() == C.TRACK_TYPE_TEXT) tx.add(g); }
+        if (!au.isEmpty()) {
+            optHead(box, "Audio");
+            int n = 1;
+            for (androidx.media3.common.Tracks.Group g : au) for (int j = 0; j < g.length; j++) {
+                androidx.media3.common.Format f = g.getTrackFormat(j);
+                String nm = f.label != null ? f.label : langName(f.language);
+                if (nm.isEmpty()) nm = "Piste " + n;
+                if (f.channelCount >= 6) nm += " · 5.1";
+                n++;
+                final androidx.media3.common.Tracks.Group gg = g; final int jj = j;
+                TextView t = optRow(box, nm, g.isTrackSelected(j), v -> { player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setOverrideForType(new androidx.media3.common.TrackSelectionOverride(gg.getMediaTrackGroup(), jj)).build()); closeOpts(); });
+                if (first == null) first = t;
+            }
+        }
+        // sous-titres
+        optHead(box, "Sous-titres");
+        TextView off = optRow(box, "Désactivés", !subsOn, v -> { if (subsOn) toggleSubs(); closeOpts(); });
+        if (first == null) first = off;
+        for (androidx.media3.common.Tracks.Group g : tx) for (int j = 0; j < g.length; j++) {
+            androidx.media3.common.Format f = g.getTrackFormat(j);
+            String nm = f.label != null ? f.label : langName(f.language);
+            if (nm.isEmpty()) nm = "Sous-titres " + (j + 1);
+            if ((f.selectionFlags & C.SELECTION_FLAG_FORCED) != 0) nm += " (forcés)";
+            final androidx.media3.common.Tracks.Group gg = g; final int jj = j;
+            optRow(box, nm, subsOn && g.isTrackSelected(j), v -> {
+                subsOn = true; getSharedPreferences("frs", MODE_PRIVATE).edit().putBoolean("subs", true).apply();
+                player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(new androidx.media3.common.TrackSelectionOverride(gg.getMediaTrackGroup(), jj)).build());
+                closeOpts();
+            });
+        }
+        if (!live) {
+            optHead(box, "Vitesse");
+            float[] sp = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
+            for (float v0 : sp) { final float vv = v0; optRow(box, (v0 == 1f ? "Normale" : String.valueOf(v0).replace(".0", "").replace(".", ",") + "×"), Math.abs(speed - v0) < .01f, v -> { speed = vv; player.setPlaybackSpeed(vv); closeOpts(); }); }
+            int i = player.getCurrentMediaItemIndex();
+            if (i >= 0 && i < sids.size() && !sids.get(i).isEmpty()) {
+                optHead(box, "Série");
+                optRow(box, "Fin de l'intro ici (" + fmt(player.getCurrentPosition()) + ")", false, v -> { markIntro(); closeOpts(); });
+            }
+        }
+        opts.setVisibility(View.VISIBLE);
+        opts.scrollTo(0, 0);
+        if (first != null) first.requestFocus();
+    }
 
     private void toggleSubs() {
         if (player == null) return;
@@ -358,13 +479,16 @@ public class PlayerActivity extends Activity {
         if (asleep) { if (e.getAction() == KeyEvent.ACTION_UP) finishWith(player.getCurrentMediaItemIndex(), player.getCurrentPosition(), player.getDuration()); return true; }
         if (k == KeyEvent.KEYCODE_BACK) {
             if (e.getAction() == KeyEvent.ACTION_UP) {
-                if (view.isControllerFullyVisible()) view.hideController();
+                if (optsOpen()) closeOpts();
+                else if (view.isControllerFullyVisible()) view.hideController();
                 else finishWith(player.getCurrentMediaItemIndex(), player.getCurrentPosition(), player.getDuration());
             }
             return true;
         }
+        if (optsOpen()) return super.dispatchKeyEvent(e);
         if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
         if (k == KeyEvent.KEYCODE_CAPTIONS) { toggleSubs(); return true; }
+        if (k == KeyEvent.KEYCODE_MENU || (k == KeyEvent.KEYCODE_DPAD_DOWN && !live && view.isControllerFullyVisible())) { openOpts(); return true; }
         boolean err = errText.getVisibility() == View.VISIBLE;
         if (!live && skipVisible() && !view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { doSkip(); return true; }
         if (live) {
@@ -400,11 +524,12 @@ public class PlayerActivity extends Activity {
             case KeyEvent.KEYCODE_CHANNEL_DOWN: case KeyEvent.KEYCODE_MEDIA_NEXT: if (player.hasNextMediaItem()) player.seekToNextMediaItem(); return true;
             case KeyEvent.KEYCODE_CHANNEL_UP: case KeyEvent.KEYCODE_MEDIA_PREVIOUS: if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem(); return true;
         }
-        if (!view.isControllerFullyVisible()) {
-            // barre cachée : ⬅ ➡ avancent ou reculent directement, OK met en pause
+        {
+            // ⬅ ➡ : 10 s (1 min en restant appuyé), OK : pause, ⬇ : Options
+            boolean held = e.getRepeatCount() > 0;
             switch (k) {
-                case KeyEvent.KEYCODE_DPAD_LEFT: seek(-10000); return true;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: seek(10000); return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT: seek(held ? -60000 : -10000); view.showController(); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: seek(held ? 60000 : 10000); view.showController(); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                     if (player.isPlaying()) player.pause(); else player.play();
                     view.showController(); return true;
