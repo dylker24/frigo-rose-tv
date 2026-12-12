@@ -1552,6 +1552,8 @@ async function enterProfile(p, force) {
   boot.hidden = true; $("#app").hidden = false;
   drawTop();
   go(firstTab());
+  // reprendre automatiquement sur la dernière chaîne regardée (réglable)
+  if (NATIVE && UI().resumeLive !== false && !force && !window._resumed) { window._resumed = 1; const lid = LS.get("lastlive." + P.id + "." + S.id); const ch = lid != null && VIEW.l.find(c => String(c.id) === String(lid)); if (ch) setTimeout(() => { if (!PL) { toast("Reprise sur " + clean(ch.n), 2500); playLive(ch, VIEW.l); } }, 600); }
   if (NATIVE && APP_V < 2 && !window._updTold) { window._updTold = 1; setTimeout(() => toast("Nouveau lecteur dispo : réinstalle l'appli avec is.gd/frigoiptv", 9000), 1500); }
 }
 function showError(m) {
@@ -3023,8 +3025,8 @@ function playEpisodes(s, inf, i, at) {
 function playLive(ch, list) {
   list = (list && list.length ? list : VIEW.l).slice(0, 3000);
   let i = list.indexOf(ch); if (i < 0) { list = [ch].concat(list); i = 0; }
-  LV.ch = ch.id;
-  start({ list: list.map(c => ({ url: urlLive(c), title: c.n, sub: CATNAME.l[c.c] ? clean(CATNAME.l[c.c]) : "", live: true, img: c.img, ch: c })), i, at: 0, live: true });
+  LV.ch = ch.id; LS.set("lastlive." + P.id + "." + S.id, ch.id);
+  start({ list: list.map(c => ({ url: urlLive(c), title: c.n, sub: CATNAME.l[c.c] ? clean(CATNAME.l[c.c]) : "", live: true, img: c.img, ch: c, cid: String(c.id), arc: c.arc || 0 })), i, at: 0, live: true });
 }
 async function resume(key, p) {
   if (p.k === "m") { const x = variant(byId("m", p.id), p.id); if (x) return playMovie(x, p.pos); }
@@ -3038,7 +3040,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, xt: (() => { const kk = srcKind(S); return kk.t === "xt" ? { base: kk.base, user: kk.user, pass: kk.pass } : null; })(), list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "", cid: it.cid || "", arc: it.arc || 0 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }
@@ -3332,6 +3334,7 @@ function openSettings(ret, tab, kind) {
     tg("Cacher les catégories pour adultes", () => !P.adult, v => P.adult = !v);
     tg("Regrouper les doublons (4K, Full HD, HD…)", () => u.dup !== false, v => u.dup = v);
     tg("Passer l'intro des séries automatiquement", () => !!u.autoskip, v => u.autoskip = v);
+    tg("Reprendre sur la dernière chaîne au démarrage", () => u.resumeLive !== false, v => u.resumeLive = v);
     const qL = { fhd: "Full HD", "4k": "4K", hd: "HD" };
     const qb = h(`<button class="mi"><span>Qualité préférée</span><small>${qL[u.q || "fhd"]}</small></button>`);
     f(qb, () => { const o = ["fhd", "4k", "hd"], n = o[(o.indexOf(u.q || "fhd") + 1) % o.length]; u.q = n; save(); $("small", qb).textContent = qL[n]; });

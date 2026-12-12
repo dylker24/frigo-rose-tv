@@ -84,6 +84,93 @@ public class PlayerActivity extends Activity {
     private final List<String> sids = new ArrayList<>();
     private final List<Long> intros = new ArrayList<>();
     private final List<String> logos = new ArrayList<>();
+    // ---------- direct : pause / différé / depuis le début (replay du fournisseur) ----------
+    private final List<String> cids = new ArrayList<>();
+    private final List<Boolean> arcs = new ArrayList<>();
+    private String xtBase = "", xtUser = "", xtPass = "";
+    private final java.util.Map<Integer, MediaItem> liveOrig = new java.util.HashMap<>();
+    private long pausedAt = 0;
+    private boolean canShift(int i) { return !xtBase.isEmpty() && i >= 0 && i < arcs.size() && arcs.get(i) && !cids.get(i).isEmpty(); }
+    private boolean shifted() { return player != null && liveOrig.containsKey(player.getCurrentMediaItemIndex()); }
+    private static String enc(String v) { try { return java.net.URLEncoder.encode(v, "UTF-8"); } catch (Exception e) { return v; } }
+    // programme en cours (guide du fournisseur) : début à l'heure du serveur, début en temps universel, fin, titre
+    private JSONObject nowProg(String cid) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(xtBase + "/player_api.php?username=" + enc(xtUser) + "&password=" + enc(xtPass) + "&action=get_short_epg&stream_id=" + cid + "&limit=2").openConnection();
+            c.setConnectTimeout(6000); c.setReadTimeout(8000); c.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20");
+            java.io.InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int r; while ((r = in.read(buf)) > 0) bo.write(buf, 0, r); in.close();
+            org.json.JSONArray a = new JSONObject(bo.toString("UTF-8")).optJSONArray("epg_listings");
+            long now = System.currentTimeMillis() / 1000;
+            for (int j = 0; a != null && j < a.length(); j++) {
+                JSONObject e = a.getJSONObject(j);
+                long st = e.optLong("start_timestamp"), en = e.optLong("stop_timestamp");
+                if (st <= now && en > now) {
+                    String t = e.optString("title");
+                    try { t = new String(android.util.Base64.decode(t, android.util.Base64.DEFAULT), "UTF-8"); } catch (Exception x) { }
+                    e.put("t", t); return e;
+                }
+            }
+        } catch (Exception e) { }
+        return null;
+    }
+    private long serverOffset = Long.MIN_VALUE; // heure du serveur - temps universel, en ms
+    private String serverTime(long utcMs) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd:HH-mm", java.util.Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return f.format(new java.util.Date(utcMs + (serverOffset == Long.MIN_VALUE ? 0 : serverOffset)));
+    }
+    private void learnOffset(JSONObject e) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            long naive = f.parse(e.optString("start")).getTime();
+            serverOffset = naive - e.optLong("start_timestamp") * 1000;
+        } catch (Exception x) { }
+    }
+    // rejoue la chaîne i en différé, à partir de l'heure startUtc (ms), et place la lecture à offMs
+    private void playShift(int i, long startUtcMs, long offMs, String label) {
+        long floor = startUtcMs - (startUtcMs % 60000);
+        long mins = Math.max(10, (System.currentTimeMillis() - floor) / 60000 + 240);
+        String url = xtBase + "/timeshift/" + enc(xtUser) + "/" + enc(xtPass) + "/" + mins + "/" + serverTime(floor) + "/" + cids.get(i) + ".ts";
+        if (!liveOrig.containsKey(i)) liveOrig.put(i, player.getMediaItemAt(i));
+        MediaItem m = new MediaItem.Builder().setUri(Uri.parse(url)).setMediaMetadata(new MediaMetadata.Builder().setTitle(items.get(i)[1]).setSubtitle(label).build()).build();
+        player.replaceMediaItem(i, m);
+        player.seekTo(i, Math.max(0, offMs + (startUtcMs - floor)));
+        player.prepare(); player.play();
+        if (hintText != null) hintText.setText("EN DIFFÉRÉ     ◀ ▶  10 s     ▼  Options (revenir au direct)");
+        android.widget.Toast.makeText(this, label, android.widget.Toast.LENGTH_SHORT).show();
+    }
+    private void backToLive() {
+        if (player == null) return;
+        int i = player.getCurrentMediaItemIndex();
+        MediaItem o = liveOrig.remove(i);
+        if (o != null) { player.replaceMediaItem(i, o); player.seekToDefaultPosition(i); player.prepare(); player.play(); }
+        if (hintText != null) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
+        android.widget.Toast.makeText(this, "Retour au direct", android.widget.Toast.LENGTH_SHORT).show();
+    }
+    private void restoreAll() { for (java.util.Map.Entry<Integer, MediaItem> en : liveOrig.entrySet()) player.replaceMediaItem(en.getKey(), en.getValue()); liveOrig.clear(); }
+    private void fromStart() {
+        final int i = player.getCurrentMediaItemIndex();
+        if (!canShift(i)) { android.widget.Toast.makeText(this, "Pas de replay pour cette chaîne chez ton fournisseur", android.widget.Toast.LENGTH_LONG).show(); return; }
+        new Thread(() -> {
+            JSONObject e = nowProg(cids.get(i));
+            ui.post(() -> {
+                if (e == null) { android.widget.Toast.makeText(this, "Programme introuvable dans le guide", android.widget.Toast.LENGTH_LONG).show(); return; }
+                learnOffset(e);
+                playShift(i, e.optLong("start_timestamp") * 1000, 0, "Depuis le début : " + e.optString("t"));
+            });
+        }).start();
+    }
+    // reprise après une pause sur le direct : si la chaîne a le replay, on repart de l'endroit exact de la pause
+    private void resumeLive() {
+        final int i = player.getCurrentMediaItemIndex();
+        final long at = pausedAt; pausedAt = 0;
+        if (at == 0 || shifted() || !canShift(i) || System.currentTimeMillis() - at < 15000) { player.play(); return; }
+        new Thread(() -> {
+            JSONObject e = serverOffset == Long.MIN_VALUE ? nowProg(cids.get(i)) : null;
+            ui.post(() -> { if (e != null) learnOffset(e); playShift(i, at, 0, "En différé de " + fmt(System.currentTimeMillis() - at)); });
+        }).start();
+    }
     private final java.util.Map<String, android.graphics.Bitmap> logoBmp = new java.util.HashMap<>();
     private android.widget.ImageView logoView;
     private final JSONObject marked = new JSONObject();
@@ -162,11 +249,14 @@ public class PlayerActivity extends Activity {
             start = d.optLong("start");
             sleepMs = d.optLong("sleep");
             autoSkip = d.optBoolean("autoskip");
+            JSONObject xt = d.optJSONObject("xt");
+            if (xt != null) { xtBase = xt.optString("base"); xtUser = xt.optString("user"); xtPass = xt.optString("pass"); }
             JSONArray l = d.getJSONArray("list");
             for (int i = 0; i < l.length(); i++) {
                 JSONObject o = l.getJSONObject(i);
                 items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub")});
                 sids.add(o.optString("sid")); intros.add(o.optLong("ib")); logos.add(o.optString("logo"));
+                cids.add(o.optString("cid")); arcs.add(o.optInt("arc") > 0);
             }
         } catch (Exception e) { finishWith(0, 0, 0); return; }
         if (items.isEmpty()) { finishWith(0, 0, 0); return; }
@@ -263,7 +353,7 @@ public class PlayerActivity extends Activity {
         view.setPlayer(player);
         leftText = view.findViewById(R.id.frs_left);
         hintText = view.findViewById(R.id.frs_hint);
-        if (hintText != null && live) hintText.setText("▲ ▼  changer de chaîne     OK  pause");
+        if (hintText != null && live) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
         ui.post(leftTick);
 
         List<MediaItem> mi = new ArrayList<>();
@@ -344,7 +434,7 @@ public class PlayerActivity extends Activity {
         @Override public void run() {
             if (player == null) return;
             long d = player.getDuration(), p2 = player.getCurrentPosition();
-            if (leftText != null) leftText.setText(live || d == C.TIME_UNSET || d <= 0 ? "EN DIRECT" : "-" + fmt(d - p2));
+            if (leftText != null) leftText.setText(shifted() ? "EN DIFFÉRÉ" : live || d == C.TIME_UNSET || d <= 0 ? "EN DIRECT" : "-" + fmt(d - p2));
             ui.postDelayed(this, 500);
         }
     };
@@ -431,6 +521,13 @@ public class PlayerActivity extends Activity {
                 closeOpts();
             });
         }
+        if (live) {
+            int ci = player.getCurrentMediaItemIndex();
+            optHead(box, "Direct");
+            if (shifted()) optRow(box, "Revenir au direct", false, v -> { closeOpts(); backToLive(); });
+            if (canShift(ci)) optRow(box, "Regarder depuis le début de l'émission", false, v -> { closeOpts(); fromStart(); });
+            else optRow(box, "Pas de replay pour cette chaîne", false, v -> closeOpts());
+        }
         if (!live) {
             optHead(box, "Vitesse");
             float[] sp = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
@@ -459,6 +556,9 @@ public class PlayerActivity extends Activity {
     private void zap(int d) {
         if (player == null) return;
         int n = items.size(), i = (player.getCurrentMediaItemIndex() + d + n) % n;
+        if (!liveOrig.isEmpty()) restoreAll();
+        pausedAt = 0;
+        if (hintText != null) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
         player.seekToDefaultPosition(i);
         player.prepare();
         player.play();
@@ -488,7 +588,7 @@ public class PlayerActivity extends Activity {
         if (optsOpen()) return super.dispatchKeyEvent(e);
         if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
         if (k == KeyEvent.KEYCODE_CAPTIONS) { toggleSubs(); return true; }
-        if (k == KeyEvent.KEYCODE_MENU || (k == KeyEvent.KEYCODE_DPAD_DOWN && !live && view.isControllerFullyVisible())) { openOpts(); return true; }
+        if (k == KeyEvent.KEYCODE_MENU || (k == KeyEvent.KEYCODE_DPAD_DOWN && view.isControllerFullyVisible())) { openOpts(); return true; }
         boolean err = errText.getVisibility() == View.VISIBLE;
         if (!live && skipVisible() && !view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { doSkip(); return true; }
         if (live) {
@@ -496,8 +596,15 @@ public class PlayerActivity extends Activity {
                 case KeyEvent.KEYCODE_CHANNEL_UP: zap(-1); return true;
                 case KeyEvent.KEYCODE_CHANNEL_DOWN: zap(1); return true;
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    if (player.isPlaying()) player.pause(); else player.play();
+                    if (player.isPlaying()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
                     view.showController(); return true;
+                case KeyEvent.KEYCODE_MEDIA_REWIND: if (shifted()) seek(-10000); else fromStart(); return true;
+            }
+            if (k == KeyEvent.KEYCODE_DPAD_DOWN && view.isControllerFullyVisible()) { openOpts(); return true; }
+            if (shifted() && (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)) { boolean held = e.getRepeatCount() > 0; seek((k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1) * (held ? 60000 : 10000)); return true; }
+            if (view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && !err) {
+                if (player.isPlaying()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
+                view.showController(); return true;
             }
             if (err && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { retries = 0; errText.setVisibility(View.GONE); player.prepare(); player.play(); return true; }
             if (!view.isControllerFullyVisible()) {
@@ -505,7 +612,10 @@ public class PlayerActivity extends Activity {
                 switch (k) {
                     case KeyEvent.KEYCODE_DPAD_UP: zap(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zap(1); return true;
-                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_INFO: case KeyEvent.KEYCODE_MENU:
+                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                        if (!player.isPlaying() && !err) { if (shifted()) player.play(); else resumeLive(); }
+                        view.showController(); return true;
+                    case KeyEvent.KEYCODE_INFO: case KeyEvent.KEYCODE_MENU:
                         view.showController(); return true;
                     case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT:
                         showInfo(); return true;
