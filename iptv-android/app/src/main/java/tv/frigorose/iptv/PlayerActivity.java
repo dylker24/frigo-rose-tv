@@ -86,6 +86,65 @@ public class PlayerActivity extends Activity {
     private final List<String> logos = new ArrayList<>();
     // ---------- direct : pause / différé / depuis le début (replay du fournisseur) ----------
     private final List<String> cids = new ArrayList<>();
+    // ---------- état de la connexion (affiché quand on met en pause) ----------
+    private androidx.media3.exoplayer.upstream.DefaultBandwidthMeter bwm;
+    private LinearLayout netPanel; private TextView[] nWifi, nNet, nFlux; private TextView nAll;
+    private long pingMs = -1; private long peakBps = 0; private boolean pinging = false;
+    private TextView[] netLine(LinearLayout box, String label) {
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setPadding(0, dp(3), 0, dp(3));
+        TextView dot = new TextView(this); dot.setText("●"); dot.setTextSize(13); dot.setPadding(0, dp(2), dp(10), 0);
+        TextView k = new TextView(this); k.setText(label); k.setTextColor(Color.WHITE); k.setTextSize(16); k.setTypeface(Typeface.DEFAULT_BOLD); k.setMinWidth(dp(96));
+        TextView v = new TextView(this); v.setTextColor(Color.parseColor("#EEFFFFFF")); v.setTextSize(15);
+        row.addView(dot); row.addView(k); row.addView(v, new LinearLayout.LayoutParams(0, -2, 1f));
+        box.addView(row);
+        return new TextView[]{dot, k, v};
+    }
+    private void netSet(TextView[] l, int lvl, String txt) { l[0].setTextColor(lvl == 2 ? Color.parseColor("#4ADE80") : lvl == 1 ? Color.parseColor("#FBBF24") : Color.parseColor("#F87171")); l[2].setText(txt); }
+    private static String mbps(long bps) { return String.format(java.util.Locale.FRANCE, "%.1f Mb/s", bps / 1e6); }
+    private final Runnable netTick = new Runnable() {
+        @Override public void run() {
+            if (player == null || netPanel.getVisibility() != View.VISIBLE) return;
+            int score = 2;
+            // réseau local : Wi-Fi (signal, vitesse) ou câble
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) { nWifi[1].setText("Réseau"); netSet(nWifi, 2, "Câble Ethernet"); }
+                else {
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                    android.net.wifi.WifiInfo wi = wm.getConnectionInfo();
+                    int rssi = wi.getRssi(), sp = wi.getLinkSpeed();
+                    int lv = rssi >= -60 ? 2 : rssi >= -72 ? 1 : 0;
+                    netSet(nWifi, lv, (lv == 2 ? "Excellent signal" : lv == 1 ? "Signal moyen" : "Signal faible") + (sp > 0 ? " · " + sp + " Mb/s" : ""));
+                    score = Math.min(score, lv);
+                }
+            } catch (Exception e) { netSet(nWifi, 1, "Inconnu"); }
+            // internet : temps de réponse du serveur de la vidéo
+            if (!pinging) {
+                pinging = true;
+                final String u = items.get(Math.max(0, Math.min(items.size() - 1, player.getCurrentMediaItemIndex())))[0];
+                new Thread(() -> {
+                    long ms = -1;
+                    try { Uri uu = Uri.parse(u); java.net.Socket so = new java.net.Socket(); long t0 = System.nanoTime(); so.connect(new java.net.InetSocketAddress(uu.getHost(), uu.getPort() > 0 ? uu.getPort() : ("https".equals(uu.getScheme()) ? 443 : 80)), 4000); ms = (System.nanoTime() - t0) / 1000000; so.close(); } catch (Exception e) { }
+                    pingMs = ms; pinging = false;
+                }).start();
+            }
+            if (pingMs < 0) netSet(nNet, 1, "Je mesure…"); else { int lv = pingMs < 80 ? 2 : pingMs < 250 ? 1 : 0; netSet(nNet, lv, "Répond en " + pingMs + " ms"); score = Math.min(score, lv); }
+            // flux : débit demandé par la vidéo, débit mesuré, avance en mémoire
+            long need = 0;
+            androidx.media3.common.Format vf = player.getVideoFormat(), af = player.getAudioFormat();
+            if (vf != null && vf.bitrate > 0) need += vf.bitrate; if (af != null && af.bitrate > 0) need += af.bitrate;
+            long est = bwm != null ? bwm.getBitrateEstimate() : 0; if (est > peakBps) peakBps = est;
+            long ahead = player.getTotalBufferedDuration() / 1000;
+            int lvF = ahead >= 15 ? 2 : ahead >= 5 ? 1 : 0;
+            if (need > 0 && est > 0 && est < need * 1.2) lvF = Math.min(lvF, 0);
+            netSet(nFlux, lvF, (need > 0 ? "besoin " + mbps(need) + " · " : "") + (peakBps > 0 ? "pointes à " + mbps(peakBps) + " · " : "") + ahead + " s d'avance");
+            score = Math.min(score, lvF);
+            nAll.setTextColor(score == 2 ? Color.parseColor("#4ADE80") : score == 1 ? Color.parseColor("#FBBF24") : Color.parseColor("#F87171"));
+            nAll.setText(score == 2 ? "●  Tout va bien" : score == 1 ? "●  Connexion un peu juste" : "●  Ça risque de couper");
+            ui.postDelayed(this, 2000);
+        }
+    };
     // ---------- rappels « Me prévenir » pendant qu'on regarde ----------
     private final List<JSONObject> rems = new ArrayList<>();
     private TextView remBanner; private String remCid = null;
@@ -354,6 +413,18 @@ public class PlayerActivity extends Activity {
         FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
         rp.setMargins(0, dp(36), dp(44), 0);
         root.addView(remBanner, rp);
+
+        netPanel = new LinearLayout(this); netPanel.setOrientation(LinearLayout.VERTICAL);
+        netPanel.setBackgroundResource(R.drawable.frs_glass);
+        netPanel.setPadding(dp(22), dp(14), dp(26), dp(14));
+        netPanel.setVisibility(View.GONE);
+        nWifi = netLine(netPanel, "Wi-Fi"); nNet = netLine(netPanel, "Internet"); nFlux = netLine(netPanel, "Flux");
+        View sep = new View(this); sep.setBackgroundColor(Color.parseColor("#55FFFFFF"));
+        LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, dp(1)); sp2.setMargins(0, dp(10), 0, dp(10)); netPanel.addView(sep, sp2);
+        nAll = new TextView(this); nAll.setTextSize(16); nAll.setTypeface(Typeface.DEFAULT_BOLD); netPanel.addView(nAll);
+        FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(dp(470), -2, Gravity.TOP | Gravity.START);
+        np.setMargins(dp(44), dp(36), 0, 0);
+        root.addView(netPanel, np);
         setContentView(root);
 
         DefaultTrackSelector ts = new DefaultTrackSelector(this);
@@ -376,7 +447,9 @@ public class PlayerActivity extends Activity {
                 .setBackBuffer(live ? 0 : 30000, true)
                 .setTargetBufferBytes(live ? C.LENGTH_UNSET : 200 * 1024 * 1024)
                 .setPrioritizeTimeOverSizeThresholds(true).build();
+        bwm = androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this);
         player = new ExoPlayer.Builder(this, rf)
+                .setBandwidthMeter(bwm)
                 .setLoadControl(lc)
                 .setSeekBackIncrementMs(10000)
                 .setSeekForwardIncrementMs(10000)
@@ -403,6 +476,11 @@ public class PlayerActivity extends Activity {
         player.setRepeatMode(live ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
         player.setMediaItems(mi, Math.max(0, Math.min(index, mi.size() - 1)), live ? C.TIME_UNSET : start);
         player.addListener(new Player.Listener() {
+            @Override
+            public void onIsPlayingChanged(boolean playing) {
+                if (playing || asleep || errText.getVisibility() == View.VISIBLE) { netPanel.setVisibility(View.GONE); ui.removeCallbacks(netTick); }
+                else if (player.getPlaybackState() == Player.STATE_READY) { netPanel.setVisibility(View.VISIBLE); ui.removeCallbacks(netTick); ui.post(netTick); }
+            }
             @Override
             public void onPlaybackStateChanged(int st) {
                 spin.setVisibility(st == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
