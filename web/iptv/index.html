@@ -1741,7 +1741,13 @@ function rowsPage(cfg) {
   };
   let ft = 0;
   const follow = (x, k, extra) => { if (!TVL) return; home.classList.add("browsing"); clearTimeout(ft); ft = setTimeout(() => show(x, k, extra), 160); };
-  if (cfg.cls === "lum") FOLLOW = (x, k) => { if (home.isConnected) follow(x, k); };
+  // on précharge aussi les fiches, images de fond et logos des titres voisins : l'image du haut change sans attendre
+  const pre = new Set();
+  const preload = el => {
+    const sib = [el.nextElementSibling, el.nextElementSibling && el.nextElementSibling.nextElementSibling, el.previousElementSibling].filter(Boolean);
+    sib.forEach(s2 => { const z = s2._x; if (!z || pre.has(z[0])) return; pre.add(z[0]); (z[1] === "m" ? vodInfo(z[0]) : C.kind === "xt" ? seriesInfo(z[0]) : Promise.resolve(null)).then(inf => { if (inf && inf.bd) new Image().src = inf.bd; return titleLogo(z[0], z[1], inf); }).then(src => { if (src) new Image().src = src; }).catch(() => { }); });
+  };
+  if (cfg.cls === "lum") FOLLOW = (x, k) => { if (!home.isConnected) return; follow(x, k); if (CUR) preload(CUR); };
   const picks = (cfg.picks || []).filter(p => p && p[0]);
   let feat = 0;
   if (picks.length) {

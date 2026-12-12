@@ -230,7 +230,8 @@ public class PlayerActivity extends Activity {
         subsOn = getSharedPreferences("frs", MODE_PRIVATE).getBoolean("subs", false);
         // sous-titres coupés par défaut ; le bouton CC (ou la touche sous-titres) les remet
         ts.setParameters(ts.buildUponParameters().setPreferredAudioLanguages("fr", "fra", "fre").setPreferredTextLanguage("fr")
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subsOn));
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subsOn)
+                .setForceHighestSupportedBitrate(true));
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent("VLC/3.0.20 LibVLC/3.0.20")
                 .setAllowCrossProtocolRedirects(true)
@@ -240,7 +241,10 @@ public class PlayerActivity extends Activity {
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this).setEnableDecoderFallback(true)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
         DefaultLoadControl lc = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(live ? 15000 : 30000, live ? 45000 : 90000, 2000, 4000)
+                // films / séries : on garde jusqu'à 3 min d'avance (et 30 s en arrière) pour ne jamais baisser en qualité
+                .setBufferDurationsMs(live ? 20000 : 60000, live ? 60000 : 180000, 2500, 5000)
+                .setBackBuffer(live ? 0 : 30000, true)
+                .setTargetBufferBytes(live ? C.LENGTH_UNSET : 200 * 1024 * 1024)
                 .setPrioritizeTimeOverSizeThresholds(true).build();
         player = new ExoPlayer.Builder(this, rf)
                 .setLoadControl(lc)
