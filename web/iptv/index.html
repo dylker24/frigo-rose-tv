@@ -716,6 +716,7 @@ body.lite .card.on{transform:scale(1.06)}
 @media (max-width:760px){#top{display:flex}.tcap{padding:.2rem .6rem .2rem .2rem}.clk{display:none}.gtile{width:14rem}.home.lum .hero h2{font-size:2rem}}
 .dl .dpg{height:.25rem;border-radius:1rem;background:rgba(255,255,255,.15);overflow:hidden;margin-top:.3rem}
 .dl .dpg i{display:block;height:100%;background:var(--accent)}
+.card .ago{position:absolute;left:.45rem;bottom:.45rem;background:rgba(0,0,0,.6);color:#fff;font-size:.68rem;font-weight:700;padding:.18rem .5rem;border-radius:.4rem;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
@@ -2474,9 +2475,8 @@ function tmdbSheet(ret) {
   f(ok, () => { try { localStorage.setItem("frs.tmdb", u.value.trim()); } catch (e) { } LOGO.clear(); close(); toast(u.value.trim() ? "Clé enregistrée : les logos arrivent" : "Clé retirée"); if (TAB === "movies" || TAB === "series") go(TAB, true); });
   focus(u);
 }
-function genreTile(c, k, n) {
-  const items = sortItems(VIEW[k].filter(x => x.c === c[0]), "best");
-  const x = items[0];
+function genreTile(c, k, n, pick) {
+  const x = pick || sortItems(VIEW[k].filter(x => x.c === c[0]), "best")[0];
   const el = h(`<div class="gtile" role="button" tabindex="-1"><div class="gbd"${x && x.img ? ` style="background-image:url('${esc(x.img)}')"` : ""}></div><div class="gt"><b>${esc(clean(c[1]))}</b><small>${n} ${k === "m" ? "film" : "série"}${n > 1 ? "s" : ""}</small></div></div>`);
   f(el, () => c[0] === "all" ? openCat(k, "all") : openCat(k, c[0]));
   if (x && x.id != null && "IntersectionObserver" in window) {
@@ -2485,6 +2485,25 @@ function genreTile(c, k, n) {
   }
   return el;
 }
+// rangée « Genres · tes genres d'abord » : les genres que tu regardes le plus passent devant
+function genresRow(k) {
+  const cnt = {}, best = {};
+  VIEW[k].forEach(x => itemGenres(x, k).forEach(g => { cnt[g] = (cnt[g] || 0) + 1; if (!best[g] || (x.r || 0) > (best[g].r || 0)) best[g] = x; }));
+  const mine = {};
+  Object.values(PROG).forEach(p => { const x = p.k === "m" ? byId("m", p.id) : p.k === "e" ? byId("s", p.sid) : null; if (x) itemGenres(x, p.k === "m" ? "m" : "s").forEach(g => mine[g] = (mine[g] || 0) + 1); });
+  Object.values(FAV).forEach(f2 => { if (f2.k !== k) return; const x = byId(k, f2.id); if (x) itemGenres(x, k).forEach(g => mine[g] = (mine[g] || 0) + 2); });
+  const gs = Object.keys(cnt).filter(g => cnt[g] >= 3).sort((a, b) => (mine[b] || 0) - (mine[a] || 0) || cnt[b] - cnt[a]);
+  if (gs.length < 3) return null;
+  const r = h(`<section class="row gtiles"><h3>Genres<span class="why"> · ${Object.keys(mine).length ? "tes genres d'abord" : "les plus fournis d'abord"}</span></h3><div class="strip" data-z></div></section>`);
+  gs.slice(0, 24).forEach(g => {
+    const t = genreTile([g, g], k, cnt[g], best[g]);
+    f(t, () => { SQ.k = k; SQ.g = [g]; SQ.q = ""; go("search"); });
+    $(".strip", r).appendChild(t);
+  });
+  return r;
+}
+const agoTxt = a => { const d = (Date.now() / 1000 - a) / 86400; return d < 1 ? "Aujourd'hui" : d < 2 ? "Hier" : d < 7 ? "Cette semaine" : d < 14 ? "Il y a 1 sem." : d < 35 ? "Il y a " + Math.floor(d / 7) + " sem." : ""; };
+function badgeAgo(r) { if (!r) return r; $$(".card", r).forEach(c => { const x = c._x && c._x[0]; const t = x && x.add && agoTxt(x.add); if (t) c.insertAdjacentHTML("beforeend", `<span class="ago">${t}</span>`); }); return r; }
 function forYou(k) {
   // le dernier film / la dernière série regardé(e), puis des titres de la même catégorie, les mieux notés d'abord
   const last = Object.entries(PROG).filter(([key, p]) => key.startsWith(S.id + "|") && (k === "m" ? p.k === "m" : p.k === "e") && !p.hide).sort((a, b) => b[1].t - a[1].t)[0];
@@ -2505,6 +2524,8 @@ function drawBrowse(k) {
     picks: homePicks([k]),
     rows: H => {
       const out = [];
+      const gr = genresRow(k); if (gr) out.push(gr);
+      if (!window._gcrawl && C.kind === "xt") { window._gcrawl = 1; genreIndex().then(() => genreCrawl()); }
       const fy = forYou(k);
       if (fy) { const r = H.crow("Pour toi", fy.items, k); if (r) { $("h3", r).insertAdjacentHTML("beforeend", `<span class="why"> · parce que tu as regardé ${esc(clean(fy.x.n))}</span>`); out.push(r); } }
       const seenC = new Set();
@@ -2520,18 +2541,20 @@ function drawBrowse(k) {
       const ids = Object.values(FAV).filter(x => x.src === S.id && x.k === k).sort((a, b) => b.t - a.t).map(x => String(x.id));
       const mine = ids.map(id => byId(k, id)).filter((x, i, a) => x && a.indexOf(x) === i);
       out.push(myListBlock(mine, k));
+      out.push(badgeAgo(H.crow(k === "m" ? "Récemment ajoutés" : "Nouvelles séries", NEW[k].slice(0, 30), k)));
       const pop = TOP[k].slice(); NEW[k].forEach(x => { if (pop.length < 20 && pop.indexOf(x) < 0) pop.push(x); });
-      if (pop.length) out.push(H.crow(C.kind === "xt" ? (k === "m" ? "Films en tendance" : "Séries en tendance") : "À la une", pop, k));
+      if (pop.length) out.push(H.crow(C.kind === "xt" ? (k === "m" ? "Films en tendance cette semaine" : "Séries en tendance cette semaine") : "À la une", pop, k));
       // catégories en grandes tuiles, les épinglées d'abord
       const pinned = cats.filter(c => u.pin[k].indexOf(c[0]) >= 0), rest = cats.filter(c => u.pin[k].indexOf(c[0]) < 0);
       const g = h(`<section class="row gtiles"><h3>Catégories<span class="why"> · ${pinned.length ? "tes épinglées d'abord" : "toutes tes catégories"}</span></h3><div class="strip" data-z></div></section>`);
       $(".strip", g).appendChild(genreTile(["all", "Tout voir"], k, VIEW[k].length));
       pinned.concat(rest).slice(0, 40).forEach(c => $(".strip", g).appendChild(genreTile(c, k, cnt[c[0]])));
       out.push(g);
-      out.push(H.crow(k === "m" ? "Récemment ajoutés" : "Nouvelles séries", NEW[k].slice(0, 30), k));
-      if (k === "m") out.push(sagaRow());
       const best = VIEW[k].filter(x => x.r >= 3.6).sort((a, b) => b.r - a.r).slice(0, 30);
       if (best.length >= 6) out.push(H.crow("Les mieux notés", best, k));
+      const yr = new Date().getFullYear(), thisY = VIEW[k].filter(x => x.y >= yr - (new Date().getMonth() < 2 ? 1 : 0)).sort((a, b) => (b.add || 0) - (a.add || 0)).slice(0, 30);
+      if (thisY.length >= 4) out.push(badgeAgo(H.crow("Sortis cette année", thisY, k)));
+      if (k === "m") out.push(sagaRow());
       pinned.concat(rest).forEach(c => out.push(H.lazy(clean(c[1]), () => H.cards(sortItems(VIEW[k].filter(x => x.c === c[0]), u.sort[k] || "new").slice(0, 30), k), { count: cnt[c[0]] })));
       return out;
     },
