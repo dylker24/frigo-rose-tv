@@ -86,6 +86,28 @@ public class PlayerActivity extends Activity {
     private final List<String> logos = new ArrayList<>();
     // ---------- direct : pause / différé / depuis le début (replay du fournisseur) ----------
     private final List<String> cids = new ArrayList<>();
+    // ---------- rappels « Me prévenir » pendant qu'on regarde ----------
+    private final List<JSONObject> rems = new ArrayList<>();
+    private TextView remBanner; private String remCid = null;
+    private final Runnable remTick = new Runnable() {
+        @Override public void run() {
+            long now = System.currentTimeMillis();
+            for (JSONObject r : rems) {
+                if (r.optBoolean("shown")) continue;
+                long at = r.optLong("at");
+                if (at - now < 60000 && now - at < 15 * 60000) {
+                    try { r.put("shown", true); } catch (Exception e) { }
+                    remCid = r.optString("cid");
+                    boolean can = live && cids.indexOf(remCid) >= 0;
+                    remBanner.setText("🔔  « " + r.optString("t") + " » commence sur " + r.optString("chn") + (can ? "\nOK pour y aller" : ""));
+                    remBanner.setVisibility(View.VISIBLE);
+                    ui.postDelayed(() -> { remBanner.setVisibility(View.GONE); remCid = null; }, 25000);
+                    break;
+                }
+            }
+            ui.postDelayed(this, 15000);
+        }
+    };
     private final List<Boolean> arcs = new ArrayList<>();
     private String xtBase = "", xtUser = "", xtPass = "";
     private final java.util.Map<Integer, MediaItem> liveOrig = new java.util.HashMap<>();
@@ -249,6 +271,8 @@ public class PlayerActivity extends Activity {
             start = d.optLong("start");
             sleepMs = d.optLong("sleep");
             autoSkip = d.optBoolean("autoskip");
+            org.json.JSONArray ra = d.optJSONArray("rem");
+            for (int j = 0; ra != null && j < ra.length(); j++) rems.add(ra.getJSONObject(j));
             JSONObject xt = d.optJSONObject("xt");
             if (xt != null) { xtBase = xt.optString("base"); xtUser = xt.optString("user"); xtPass = xt.optString("pass"); }
             JSONArray l = d.getJSONArray("list");
@@ -321,6 +345,15 @@ public class PlayerActivity extends Activity {
         FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         kp.setMargins(dp(40), 0, dp(48), dp(96));
         root.addView(skipBtn, kp);
+
+        remBanner = new TextView(this);
+        remBanner.setTextColor(Color.WHITE); remBanner.setTextSize(17); remBanner.setTypeface(Typeface.DEFAULT_BOLD);
+        remBanner.setPadding(dp(22), dp(14), dp(22), dp(14));
+        remBanner.setBackgroundResource(R.drawable.frs_glass);
+        remBanner.setVisibility(View.GONE);
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        rp.setMargins(0, dp(36), dp(44), 0);
+        root.addView(remBanner, rp);
         setContentView(root);
 
         DefaultTrackSelector ts = new DefaultTrackSelector(this);
@@ -404,6 +437,7 @@ public class PlayerActivity extends Activity {
         ui.postDelayed(watch, 3000);
         if (sleepMs > 0) ui.postDelayed(fade, Math.max(1000, sleepMs - 60000));
         ui.postDelayed(introTick, 1000);
+        if (!rems.isEmpty()) ui.postDelayed(remTick, 3000);
     }
 
     private void showInfo() {
@@ -590,6 +624,10 @@ public class PlayerActivity extends Activity {
         if (k == KeyEvent.KEYCODE_CAPTIONS) { toggleSubs(); return true; }
         if (k == KeyEvent.KEYCODE_MENU || (k == KeyEvent.KEYCODE_DPAD_DOWN && view.isControllerFullyVisible())) { openOpts(); return true; }
         boolean err = errText.getVisibility() == View.VISIBLE;
+        if (remCid != null && remBanner.getVisibility() == View.VISIBLE && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) { int ix = cids.indexOf(remCid); if (live && ix >= 0) { if (!liveOrig.isEmpty()) restoreAll(); player.seekToDefaultPosition(ix); player.prepare(); player.play(); } remBanner.setVisibility(View.GONE); remCid = null; }
+            return true;
+        }
         if (!live && skipVisible() && !view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { doSkip(); return true; }
         if (live) {
             switch (k) {

@@ -717,6 +717,60 @@ body.lite .card.on{transform:scale(1.06)}
 .dl .dpg{height:.25rem;border-radius:1rem;background:rgba(255,255,255,.15);overflow:hidden;margin-top:.3rem}
 .dl .dpg i{display:block;height:100%;background:var(--accent)}
 .card .ago{position:absolute;left:.45rem;bottom:.45rem;background:rgba(0,0,0,.6);color:#fff;font-size:.68rem;font-weight:700;padding:.18rem .5rem;border-radius:.4rem;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* ===== guide TV ===== */
+.guide{--gcw:15rem;height:100%;display:flex;flex-direction:column;padding-bottom:0}
+.guide:not(.gphone) .ggrid{flex:1;min-height:0;display:flex;flex-direction:column}
+.guide:not(.gphone) .gbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:1.5rem}
+.guide:not(.gphone) .gbody::-webkit-scrollbar{display:none}
+.ghead{display:flex;gap:1.6rem;margin:0 var(--pad) .8rem;height:11.5rem}
+.gprev{flex:none;width:20.5rem;border-radius:1rem;overflow:hidden;background:var(--s2);position:relative;border:1px solid rgba(255,255,255,.15)}
+.gpl{position:absolute;inset:0;background:var(--s2) center/40% no-repeat}
+.gpl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.gpl.vid video{opacity:1}
+.gpl.vid{background-image:none!important}
+.ginfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45rem;padding-top:.3rem}
+.ginfo small{color:var(--accent-t);font-weight:700}
+.ginfo h2{margin:0;font:800 1.9rem/1.1 var(--head);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gmeta{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;color:#ddd;font-size:.95rem}
+.gty{color:#fff;font-size:.72rem;font-weight:800;padding:.18rem .55rem;border-radius:.4rem}
+.gpg{width:9rem;height:.3rem;border-radius:1rem;background:rgba(255,255,255,.18);overflow:hidden}
+.gpg i{display:block;height:100%;background:var(--accent)}
+.ginfo p{margin:0;color:var(--mute);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:52rem}
+.gbar{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;margin:0 var(--pad) .9rem;padding:.3rem 0}
+.gbar .chip.sel{background:#fff;color:#000}
+.ggrid{position:relative;margin:0 var(--pad);--x:0rem}
+.gtime{display:flex;height:2rem;position:sticky;top:0;z-index:2;background:var(--bg)}
+.gcw{flex:none;width:var(--gcw)}
+.gtrk{flex:1;min-width:0;overflow:hidden;position:relative}
+.gin{position:relative;height:100%;transform:translateX(calc(var(--x) * -1));transition:transform .18s}
+.gtime .gin span{position:absolute;top:.3rem;font-size:.8rem;font-weight:700;color:var(--mute);padding-left:.3rem;border-left:1px solid var(--line)}
+.grow{display:flex;height:3.9rem;margin-bottom:.35rem}
+.gch{flex:none;width:calc(var(--gcw) - .5rem);margin-right:.5rem;display:flex;align-items:center;gap:.6rem;padding:0 .7rem;border-radius:.7rem;background:var(--s1);min-width:0;cursor:pointer}
+.gch .gn{color:var(--faint);font-weight:800;font-size:.8rem;min-width:1.4rem}
+.gch img{width:2.6rem;height:1.8rem;object-fit:contain;flex:none}
+.gch b{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gch.on{background:#fff;color:#000}
+.gcell{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:.15rem;padding:0 .8rem;border-radius:.6rem;background:var(--s2);border-left:.25rem solid var(--ty,transparent);overflow:hidden;cursor:pointer}
+.gcell b{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcell small{font-size:.72rem;color:var(--faint)}
+.gcell.now{background:var(--s3)}
+.gcell.past{opacity:.55}
+.gcell .gp{position:absolute;left:0;bottom:0;height:.2rem;background:var(--accent)}
+.gcell.on{background:#fff;color:#000;opacity:1;z-index:1;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.5)}
+.gcell.on small{color:#444}
+.gload b,.gnone b{color:var(--faint)}
+.gnow{position:absolute;top:0;bottom:0;width:2px;background:#E5484D;z-index:3;pointer-events:none;box-shadow:0 0 .6rem #E5484D}
+.gnow::before{content:"";position:absolute;top:0;left:-.3rem;width:.6rem;height:.6rem;border-radius:50%;background:#E5484D}
+.wnow .row h3 small{margin-left:.5rem}
+.gl{display:flex;flex-direction:column;gap:.5rem}
+.gli{display:flex;gap:.8rem;align-items:center;padding:.7rem .8rem;border-radius:.9rem;background:var(--s1)}
+.gli img{width:3.4rem;height:2.4rem;object-fit:contain;flex:none}
+.glx{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}
+.glx b{font-size:.8rem;color:var(--accent-t)}
+.gnow2{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gnext{color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp2{height:.2rem;border-radius:1rem;background:rgba(255,255,255,.12);overflow:hidden;margin-top:.2rem}
+.gp2 i{display:block;height:100%;width:0;background:var(--accent)}
 </style>
 </head>
 <body>
@@ -1581,13 +1635,13 @@ async function refreshQuiet(loud) {
 }
 
 /* ---------------- barre du haut ---------------- */
-const TABS = [["live", "Direct", I.tv], ["sport", "Sport", I.ball], ["movies", "Films", I.film], ["series", "Séries", I.ser]];
+const TABS = [["live", "Direct", I.tv], ["guide", "Guide", I.list], ["sport", "Sport", I.ball], ["movies", "Films", I.film], ["series", "Séries", I.ser]];
 let TAB = "live";
 const firstTab = () => VIEW.l.length ? "live" : VIEW.m.length ? "movies" : VIEW.s.length ? "series" : "search";
 function drawTop() {
   const t = $("#tabs"); t.innerHTML = "";
   TABS.forEach(([id, label, ic]) => {
-    if ((id === "live" || id === "sport") && !VIEW.l.length) return;
+    if ((id === "live" || id === "sport" || id === "guide") && !VIEW.l.length) return;
     if (id === "movies" && !VIEW.m.length) return;
     if (id === "series" && !VIEW.s.length) return;
     const b = h(`<button class="tab" data-t="${id}">${ic}<span>${label}</span></button>`);
@@ -1600,12 +1654,12 @@ function drawTop() {
 }
 function go(tab, keep) {
   if (tab === "home" || tab === "mylist") tab = firstTab();
-  TAB = tab; LS.set("tab." + P.id, tab); CATV = null; FOLLOW = null;
+  TAB = tab; LS.set("tab." + P.id, tab); CATV = null; FOLLOW = null; if (tab !== "guide") prevStop();
   $$(".tab").forEach(b => b.classList.toggle("sel", b.dataset.t === tab));
   $("#t-search").classList.toggle("sel", tab === "search");
   const v = $("#view"); v.scrollTop = 0; v.innerHTML = ""; v.className = "view"; v.style.overflow = "";
   clearInterval(heroT);
-  ({ home: drawHome, live: drawLive, movies: () => drawBrowse("m"), series: () => drawBrowse("s"), mylist: drawMyList, search: drawSearch, sport: drawSport })[tab]();
+  ({ home: drawHome, live: drawLive, movies: () => drawBrowse("m"), series: () => drawBrowse("s"), mylist: drawMyList, search: drawSearch, sport: drawSport, guide: drawGuide })[tab]();
   if (!keep) setTimeout(() => { const t = $(`.tab[data-t="${tab}"]`); if (tab === "search") firstIn(v); else if (tab === "home") { const b = $(".hero .btn", v); b ? focus(b) : firstIn(v); } else firstIn(v); }, 0);
 }
 
@@ -2626,6 +2680,282 @@ function drawDownloads(ml) {
   if (all.some(d => d.st === "run" || d.st === "pause")) setTimeout(() => { if (CATV && CATV.id === "lists" && MLT === "dl" && !(CUR && CUR.closest && CUR.closest(".dl"))) MLRE(); }, 5000);
 }
 
+/* ---------------- Guide TV : grille chaînes × heures ---------------- */
+const GEPG = new Map();
+const PPM = 4.4; // pixels (rem/10) par minute dans la grille
+async function guideEpg(ch) {
+  if (C.kind !== "xt") return [];
+  const c = GEPG.get(ch.id);
+  if (c && Date.now() - c.t < 20 * 60e3) return c.v;
+  if (c && c.p) return c.p;
+  const p = (async () => {
+    const api = xtApi(srcKind(S));
+    const map = e => ({ t: b64(e.title), d: b64(e.description), a: num(e.start_timestamp) || ts(e.start), b: num(e.stop_timestamp) || ts(e.end) || ts(e.stop), s: e.start || "", arc: num(e.has_archive) });
+    let v = [];
+    try { const j = await req(api + "&action=get_simple_data_table&stream_id=" + ch.id, "json", 15000); v = ((j && j.epg_listings) || []).map(map); } catch (e) { }
+    if (!v.length) { try { const j = await req(api + "&action=get_short_epg&stream_id=" + ch.id + "&limit=40", "json", 15000); v = ((j && j.epg_listings) || []).map(map); } catch (e) { } }
+    const now = Date.now() / 1000;
+    v = v.filter(e => e.b > now - 3 * 86400 && e.a < now + 36 * 3600 && e.b > e.a).sort((x, y) => x.a - y.a);
+    GEPG.set(ch.id, { t: Date.now(), v }); return v;
+  })();
+  GEPG.set(ch.id, Object.assign(c || {}, { p, t: (c && c.t) || 0 }));
+  return p;
+}
+// type d'émission → couleur
+function progType(e) {
+  const t = norm(e.t + " " + (e.d || "").slice(0, 160));
+  if (/\b(film|telefilm|cinema)\b/.test(t)) return "film";
+  if (classify(e.t, e.d, "") || /\b(sport|match|football|rugby|tennis|formule 1|f1|cyclisme|handball|basket|moto ?gp|golf|nba|ligue)\b/.test(t)) return "sport";
+  if (/\b(dessin anime|dessins animes|jeunesse|enfants?|cartoon|anime)\b/.test(t)) return "kids";
+  if (/\b(journal|jt|info|infos|actu\w*|meteo|edition|debat|politique)\b/.test(t)) return "info";
+  if (/\b(documentaire|docu\w*|reportage|enquete|nature|histoire)\b/.test(t)) return "doc";
+  if (/\b(serie|saison|episode|ep\.?\s?\d)\b/.test(t)) return "serie";
+  return "";
+}
+const PTYPE = { film: ["Film", "#3E8BFF"], sport: ["Sport", "#22C55E"], serie: ["Série", "#A78BFA"], kids: ["Jeunesse", "#F59E0B"], info: ["Info", "#EF4444"], doc: ["Docu", "#14B8A6"] };
+const hm = s => { const d = new Date(s * 1000); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const hmLong = s => { const d = new Date(s * 1000); return d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
+// groupes automatiques
+const GROUPS = [
+  ["fav", "★ Mes chaînes"], ["all", "Toutes"],
+  ["tnt", "TNT", /\b(tf1|france ?[2345]|m6|arte|c8|w9|tmc|tfx|nrj ?12|lcp|bfm ?tv|cnews|cstar|gulli|6ter|rmc (story|decouverte)|cherie 25|lci|franceinfo|l'?equipe)\b|tnt|generalist/i],
+  ["sport", "Sport", null], ["cine", "Cinéma", /cin[eé]|film|movie|ocs|tcm|paramount|action|polar|novelas/i],
+  ["kids", "Jeunesse", /kid|enfant|jeunesse|gulli|disney|cartoon|nickelodeon|boomerang|tiji|piwi|canal ?j|teletoon|mangas/i],
+  ["info", "Info", /\binfo|news|bfm|cnews|lci|franceinfo|euronews|i24/i],
+  ["doc", "Docu", /docu|discovery|national geo|nat ?geo|histoire|ushuaia|planete|planète|science|animaux|toute l'histoire|rmc decouverte/i]
+];
+function groupChannels(g) {
+  const fi = new Set(Object.values(FAV).filter(x => x.src === S.id && x.k === "l").map(x => String(x.id)));
+  if (g === "fav") return VIEW.l.filter(x => fi.has(String(x.id)));
+  if (g === "all") return VIEW.l;
+  if (g === "sport") return sportChannels();
+  if (g.startsWith("c:")) return VIEW.l.filter(x => x.c === g.slice(2));
+  const G = GROUPS.find(z => z[0] === g); if (!G) return VIEW.l;
+  return VIEW.l.filter(x => G[2].test(x.n) || G[2].test(CATNAME.l[x.c] || ""));
+}
+// ----- aperçu vidéo (petit, sans le son) -----
+let PREV = null;
+function prevStop() { if (!PREV) return; try { PREV.mp && PREV.mp.destroy(); } catch (e) { } try { PREV.h && PREV.h.destroy(); } catch (e) { } try { PREV.v.pause(); PREV.v.removeAttribute("src"); PREV.v.load(); } catch (e) { } PREV = null; }
+async function prevStart(box, ch) {
+  prevStop();
+  if (UI().gprev === false) return;
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.autoplay = true;
+  box.querySelectorAll("video").forEach(x => x.remove()); box.appendChild(v);
+  const me = PREV = { v, ch };
+  const url = urlLive(ch), low = url.toLowerCase();
+  try {
+    if (/\.m3u8/.test(low)) {
+      if (v.canPlayType("application/vnd.apple.mpegurl")) v.src = url;
+      else { if (!window.Hls) await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"); if (PREV !== me) return; me.h = new Hls({ maxBufferLength: 8 }); me.h.loadSource(px(url)); me.h.attachMedia(v); }
+    } else {
+      if (!window.mpegts) await loadScript("https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"); if (PREV !== me) return;
+      if (!mpegts.getFeatureList().mseLivePlayback) return;
+      me.mp = mpegts.createPlayer({ type: "mpegts", isLive: true, url: px(url) }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+      me.mp.attachMediaElement(v); me.mp.load();
+    }
+    v.play().catch(() => { });
+    v.addEventListener("playing", () => box.classList.add("vid"), { once: true });
+  } catch (e) { }
+}
+// ----- rappels « Me prévenir » -----
+function REM() { const u = UI(); if (!Array.isArray(u.rem)) u.rem = []; const now = Date.now() / 1000; u.rem = u.rem.filter(r => r.b > now); return u.rem; }
+const remKey = (ch, e) => ch.id + "@" + e.a;
+function toggleRem(ch, e) {
+  const r = REM(), k = remKey(ch, e), i = r.findIndex(x => x.k === k);
+  if (i >= 0) r.splice(i, 1); else r.push({ k, cid: String(ch.id), chn: clean(ch.n), t: e.t, a: e.a, b: e.b, src: S.id });
+  saveUI(); return i < 0;
+}
+setInterval(() => {
+  if (!P || !S || document.hidden) return;
+  const now = Date.now() / 1000, r = REM().filter(x => x.src === S.id && !x.done && x.a - now < 60 && x.b > now);
+  if (!r.length || PL) return;
+  const x = r[0]; x.done = 1; saveUI();
+  const ch = VIEW.l.find(c => String(c.id) === x.cid);
+  sheet("« " + x.t + " » commence", "Sur " + x.chn + " à " + hm(x.a), [{ label: "Regarder maintenant", ic: I.play, ok: () => ch && playLive(ch, VIEW.l) }, { label: "Plus tard", ic: I.x, ok: () => { } }], CUR);
+}, 30000);
+// ----- numéro de chaîne tapé à la télécommande -----
+let NUMBUF = "", NUMT = 0;
+document.addEventListener("keydown", e => {
+  if (!/^[0-9]$/.test(e.key) || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) || !$("#player").hidden || !P || !VIEW || !VIEW.l) return;
+  NUMBUF = (NUMBUF + e.key).slice(-4); clearTimeout(NUMT);
+  toast("Chaîne " + NUMBUF + "…", 1200);
+  NUMT = setTimeout(() => { const n = +NUMBUF; NUMBUF = ""; const ch = VIEW.l.find(c => c.num === n) || VIEW.l[n - 1]; if (ch) playLive(ch, VIEW.l); else toast("Pas de chaîne " + n); }, 1300);
+});
+// ----- « Que regarder maintenant ? » -----
+async function whatNow(chans) {
+  const L = $("#menu"); L.hidden = false; L.scrollTop = 0;
+  L.innerHTML = `<div class="panel sheet wide2 wnow"><h2>Que regarder maintenant ?</h2><p class="sub" id="wn-s">Je regarde ce qui passe sur ${Math.min(chans.length, 150)} chaînes…</p><div id="wn"></div></div>`;
+  L._close = () => { L.hidden = true; L._close = null; if (window._wnRet && window._wnRet.isConnected) focus(window._wnRet); };
+  const now = Date.now() / 1000, list = chans.slice(0, 150), found = [];
+  let i = 0, done = 0;
+  const paint = fin => {
+    if (L.hidden) return;
+    const wn = $("#wn", L); if (!wn) return; const keep = CUR && wn.contains(CUR);
+    if (keep && !fin) return;
+    wn.innerHTML = "";
+    const order = ["sport", "film", "serie", "kids", "doc", "info", ""];
+    order.forEach(ty => {
+      const arr = found.filter(z => z.ty === ty); if (!arr.length) return;
+      const r = h(`<section class="row"><h3>${ty ? PTYPE[ty][0] + (ty === "sport" ? " en direct" : ty === "film" ? "s en cours" : "") : "Le reste"}<small>${arr.length}</small></h3><div class="strip" data-z></div></section>`);
+      arr.slice(0, 30).forEach(z => {
+        const pct = Math.max(2, Math.min(100, 100 * (now - z.e.a) / (z.e.b - z.e.a)));
+        const c = h(`<div class="ev" role="button" tabindex="-1"><div class="ev-top"><span class="ev-sp" style="color:${ty ? PTYPE[ty][1] : "#aaa"}">${ty ? PTYPE[ty][0] : "En cours"}</span><span class="ev-when">jusqu'à ${hm(z.e.b)}</span></div><b class="ev-t">${esc(z.e.t)}</b><div class="ev-ch">${z.ch.img ? `<img referrerpolicy="no-referrer" src="${esc(z.ch.img)}" alt="" onerror="this.remove()">` : ""}<span>${esc(clean(z.ch.n))}</span></div><div class="ev-pg"><i style="width:${pct}%;background:${ty ? PTYPE[ty][1] : "#fff"}"></i></div></div>`);
+        f(c, () => { L.hidden = true; L._close = null; playLive(z.ch, chans); });
+        $(".strip", r).appendChild(c);
+      });
+      wn.appendChild(r);
+    });
+    if (fin) { $("#wn-s", L).textContent = found.length ? "Ce qui passe en ce moment, rangé par genre." : "Rien trouvé dans le guide de ton fournisseur pour ces chaînes."; if (!keep) focus($(".ev", wn)); }
+  };
+  const work = async () => { while (i < list.length && !L.hidden) { const ch = list[i++]; const v = await guideEpg(ch); const e = v.find(x => x.a <= now && x.b > now); if (e) found.push({ ch, e, ty: progType(e) }); done++; const s = $("#wn-s", L); if (s && done < list.length) s.textContent = `Je regarde ce qui passe… ${done}/${list.length}`; if (done % 20 === 0) paint(false); } };
+  await Promise.all([work(), work(), work(), work(), work(), work()]);
+  paint(true);
+}
+let GG = "fav", GX = null;
+function drawGuide() {
+  const v = $("#view");
+  const phone = innerWidth <= 760;
+  if (!phone) v.style.overflow = "hidden";
+  const favN = groupChannels("fav").length; if (GG === "fav" && !favN) GG = "all";
+  const page = h(`<div class="bpage guide${phone ? " gphone" : ""}">
+    ${phone ? "" : `<div class="ghead"><div class="gprev"><div class="gpl"></div></div><div class="ginfo"><small class="gch2"></small><h2></h2><div class="gmeta"></div><p></p></div></div>`}
+    <div class="gbar" data-z></div><div class="ggrid"></div></div>`);
+  v.appendChild(page);
+  const bar = $(".gbar", page), grid = $(".ggrid", page);
+  const wn = h(`<button class="chip big moon">✨ Que regarder maintenant ?</button>`); f(wn, () => { window._wnRet = wn; whatNow(groupChannels(GG)); }); bar.appendChild(wn);
+  const groups = GROUPS.map(g => [g[0], g[1]]).filter(([id]) => id === "all" || id === "fav" ? true : groupChannels(id).length >= 2);
+  const gl = new Set(groups.map(g => norm(g[1].replace(/^★\s*/, ""))));
+  groups.concat(visibleCats("l").map(c => ["c:" + c[0], clean(c[1])]).filter(c => !gl.has(norm(c[1]))).slice(0, 12)).forEach(([id, lab]) => {
+    const c = h(`<button class="chip big${GG === id ? " sel" : ""}">${esc(lab)}</button>`);
+    f(c, () => { if (GG === id) return; GG = id; go("guide", true); setTimeout(() => { const b = $$(".gbar .chip").find(z => z.textContent === lab); if (b) focus(b); }, 0); });
+    bar.appendChild(c);
+  });
+  const chans = groupChannels(GG).slice(0, 600);
+  if (!chans.length) { grid.innerHTML = '<div class="empty"><b>Aucune chaîne ici</b>Choisis un autre groupe.</div>'; return; }
+  if (C.kind !== "xt") grid.insertAdjacentHTML("beforebegin", '<p class="hint2">Le guide des programmes a besoin d\'une source Xtream (serveur + identifiants).</p>');
+  const now = Date.now() / 1000;
+  const T0 = Math.floor((now - 3 * 3600) / 1800) * 1800, T1 = now + 30 * 3600;
+  const W = (T1 - T0) / 60 * PPM; // en rem/10
+  let X = ((now - 1800) - T0) / 60 * PPM;
+  if (phone) return drawGuidePhone(grid, chans);
+  grid.innerHTML = `<div class="gtime"><div class="gcw"></div><div class="gtrk"><div class="gin" style="width:${W / 10}rem"></div></div></div><div class="gbody"></div><div class="gnow"></div>`;
+  const tin = $(".gtime .gin", grid);
+  for (let t = T0; t < T1; t += 1800) tin.insertAdjacentHTML("beforeend", `<span style="left:${(t - T0) / 60 * PPM / 10}rem">${hm(t)}</span>`);
+  const body = $(".gbody", grid), nowL = $(".gnow", grid);
+  const setX = x => {
+    X = Math.max(0, Math.min(W - 400, x)); grid.style.setProperty("--x", X / 10 + "rem");
+    // le titre des émissions déjà commencées reste lisible au bord gauche
+    $$(".gcell", grid).forEach(c => { if (c._l == null) return; const pad = c._l < X && c._l + c._w > X + 30 ? (X - c._l) / 10 + .8 : .8; c.style.paddingLeft = pad + "rem"; }); const nx = ((Date.now() / 1000 - T0) / 60 * PPM - X) / 10; nowL.style.left = `calc(var(--gcw) + ${nx}rem)`; nowL.hidden = nx < 0; };
+  setX(X);
+  const tick = setInterval(() => { if (!page.isConnected) { clearInterval(tick); prevStop(); return; } setX(X); }, 30000);
+  const info = $(".ginfo", page), pbox = $(".gpl", page);
+  let pvT = 0;
+  const showInfo = (ch, e) => {
+    const n = Date.now() / 1000;
+    $(".gch2", info).textContent = (ch.num ? ch.num + " · " : "") + clean(ch.n);
+    $("h2", info).textContent = e ? e.t : clean(ch.n);
+    const ty = e && progType(e), live = e && e.a <= n && e.b > n, past = e && e.b <= n;
+    $(".gmeta", info).innerHTML = e ? `${ty ? `<span class="gty" style="background:${PTYPE[ty][1]}">${PTYPE[ty][0]}</span>` : ""}<b>${hm(e.a)} – ${hm(e.b)}</b>${live ? `<span>finit à ${hmLong(e.b)}</span><span class="gpg"><i style="width:${100 * (n - e.a) / (e.b - e.a)}%"></i></span>` : past ? `<span>${ch.arc ? "↺ Replay disponible" : "Terminé"}</span>` : `<span>${REM().some(r => r.k === remKey(ch, e)) ? "🔔 Rappel prévu" : "OK pour être prévenu"}</span>`}` : "Pas de programme dans le guide";
+    $("p", info).textContent = (e && e.d) || "";
+    pbox.style.backgroundImage = ch.img ? `url('${ch.img}')` : "none";
+    clearTimeout(pvT);
+    if (!PREV || PREV.ch !== ch) { prevStop(); pbox.classList.remove("vid"); pvT = setTimeout(() => { if (page.isConnected && CUR && CUR._gch === ch) prevStart(pbox, ch); }, 1400); }
+  };
+  const ensureVisible = el => {
+    const l = el._l, r = el._l + el._w, vw = (grid.querySelector(".gtrk").clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize)) * 10;
+    if (l < X + 20) setX(Math.max(l - 60, Math.min(X, r - vw + 60)));
+    else if (r > X + vw - 20 && l > X + 20) setX(Math.min(l - 60, r - vw + 60));
+  };
+  const focusTime = () => (CUR && CUR._gt) || (X / PPM * 60 + T0 + 600);
+  const rows = [];
+  const mkRow = (ch, idx) => {
+    const row = h(`<div class="grow"><div class="gch f" role="button" tabindex="-1"><span class="gn">${ch.num || ""}</span>${ch.img ? `<img referrerpolicy="no-referrer" src="${esc(ch.img)}" alt="" onerror="this.remove()">` : ""}<b>${esc(clean(ch.n))}</b></div><div class="gtrk"><div class="gin" style="width:${W / 10}rem"><div class="gcell gload f" style="left:${X / 10}rem;width:60rem"><b>Chargement du guide…</b></div></div></div></div>`);
+    row._ch = ch; row._i = idx;
+    const chc = $(".gch", row); chc._gch = ch;
+    f(chc, () => playLive(ch, chans)); chc._focus = () => showInfo(ch, (row._v || []).find(e => e.a <= Date.now() / 1000 && e.b > Date.now() / 1000));
+    chc._nav = d => { if (d === "right") { const c = cellAt(row, focusTime()); if (c) { focus(c); return true; } } if (d === "up" || d === "down") { const r2 = rows[idx + (d === "up" ? -1 : 1)]; if (!r2) return false; focus($(".gch", r2)); return true; } return false; };
+    const ld = $(".gload", row); ld._gch = ch; f(ld, () => playLive(ch, chans)); ld._nav = d => cellNav(row, ld, d); ld._l = X; ld._w = 600; ld._focus = () => showInfo(ch, null);
+    rows.push(row);
+    return row;
+  };
+  const cellAt = (row, t) => { const cs = $$(".gcell", row); return cs.find(c => c._a <= t && c._b > t) || cs.reduce((best, c) => !best || Math.abs(c._a - t) < Math.abs(best._a - t) ? c : best, null); };
+  const cellNav = (row, el, d) => {
+    if (d === "left" || d === "right") {
+      const cs = $$(".gcell", row), i = cs.indexOf(el), nx = cs[i + (d === "left" ? -1 : 1)];
+      if (!nx) { if (d === "left") { focus($(".gch", row)); return true; } return true; }
+      focus(nx); return true;
+    }
+    const r2 = rows[row._i + (d === "up" ? -1 : 1)];
+    if (!r2) return d === "up" ? false : true;
+    const t = el._gt || el._a || focusTime();
+    const c = cellAt(r2, t); if (c) { c._gt = t; focus(c); }
+    return true;
+  };
+  const fillRow = async row => {
+    if (row._ld) return; row._ld = 1;
+    const ch = row._ch, v2 = await guideEpg(ch); row._v = v2;
+    const gin = $(".gin", row), had = CUR && row.contains(CUR) && CUR.classList.contains("gload");
+    gin.innerHTML = "";
+    const n = Date.now() / 1000;
+    if (!v2.length) {
+      const c = h(`<div class="gcell gnone f" style="left:${((n - 1800 - T0) / 60 * PPM) / 10}rem;width:80rem"><b>${esc(clean(ch.n))}</b><small>Pas de programme dans le guide</small></div>`);
+      c._a = n - 1800; c._b = n + 6 * 3600; c._l = (n - 1800 - T0) / 60 * PPM; c._w = 800; c._gch = ch;
+      f(c, () => playLive(ch, chans)); c._nav = d => cellNav(row, c, d); c._focus = () => { showInfo(ch, null); ensureVisible(c); };
+      gin.appendChild(c);
+    }
+    v2.forEach(e => {
+      const a = Math.max(e.a, T0), b = Math.min(e.b, T1); if (b <= a) return;
+      const l = (a - T0) / 60 * PPM, w = Math.max(14, (b - a) / 60 * PPM - 3);
+      const ty = progType(e), live = e.a <= n && e.b > n, past = e.b <= n;
+      const rem = REM().some(r => r.k === remKey(ch, e));
+      const c = h(`<div class="gcell f${live ? " now" : ""}${past ? " past" : ""}" style="left:${l / 10}rem;width:${w / 10}rem${ty ? `;--ty:${PTYPE[ty][1]}` : ""}"><b>${rem ? "🔔 " : ""}${past && (ch.arc || e.arc) ? "↺ " : ""}${esc(e.t)}</b><small>${hm(e.a)}</small>${live ? `<i class="gp" style="width:${100 * (n - e.a) / (e.b - e.a)}%"></i>` : ""}</div>`);
+      Object.assign(c, { _a: e.a, _b: e.b, _l: l, _w: w, _gch: ch, _e: e });
+      c._nav = d => cellNav(row, c, d);
+      c._focus = () => { showInfo(ch, e); ensureVisible(c); };
+      f(c, () => {
+        const t = Date.now() / 1000;
+        if (e.a <= t && e.b > t) return playLive(ch, chans);
+        if (e.b <= t) {
+          if (!(ch.arc || e.arc) || C.kind !== "xt") return toast("Pas de replay pour cette chaîne chez ton fournisseur");
+          const k = srcKind(S), st = String(e.s || "").replace(" ", ":").replace(/:(\d\d):\d\d$/, "-$1").replace(/(\d\d):(\d\d)-/, "$1-$2-");
+          const sv = /^\d{4}-\d\d-\d\d:\d\d-\d\d$/.test(st) ? st : (() => { const d = new Date(e.a * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}:${String(d.getHours()).padStart(2, "0")}-${String(d.getMinutes()).padStart(2, "0")}`; })();
+          const dur = Math.ceil((e.b - e.a) / 60) + 5;
+          return start({ list: [{ url: `${k.base}/timeshift/${enc(k.user)}/${enc(k.pass)}/${dur}/${sv}/${ch.id}.ts`, title: e.t, sub: "Replay · " + clean(ch.n), img: ch.img }], i: 0, at: 0 });
+        }
+        const on = REM().some(r => r.k === remKey(ch, e));
+        sheet(e.t, `${clean(ch.n)} · ${hm(e.a)} – ${hm(e.b)}`, [{ label: on ? "Ne plus me prévenir" : "Me prévenir quand ça commence", ic: on ? I.x : I.check, ok: () => { const y = toggleRem(ch, e); toast(y ? "Je te préviens à " + hm(e.a) : "Rappel retiré"); row._ld = 0; fillRow(row).then(() => { const cc = cellAt(row, e.a + 1); if (cc) focus(cc); }); } }, { label: "Regarder la chaîne maintenant", ic: I.play, ok: () => playLive(ch, chans) }], c);
+      });
+      gin.appendChild(c);
+    });
+    setX(X);
+    if (had) { const c = cellAt(row, focusTime()); if (c) focus(c); }
+  };
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) fillRow(en.target); }), { root: null, rootMargin: "300px" }) : null;
+  let shown = 0;
+  const more = () => { chans.slice(shown, shown + 40).forEach((ch, j) => { const r = mkRow(ch, shown + j); body.appendChild(r); if (io) io.observe(r); else fillRow(r); }); shown = Math.min(chans.length, shown + 40); };
+  more();
+  body._more = more;
+  const watchMore = setInterval(() => { if (!page.isConnected) return clearInterval(watchMore); if (CUR && body.contains(CUR)) { const r = CUR.closest(".grow"); if (r && r._i > shown - 8 && shown < chans.length) more(); } }, 400);
+  // préchargement : les 20 premières chaînes du groupe
+  chans.slice(0, 20).forEach(ch => guideEpg(ch));
+}
+function drawGuidePhone(grid, chans) {
+  grid.classList.add("gl");
+  let shown = 0;
+  const more = () => {
+    chans.slice(shown, shown + 40).forEach(ch => {
+      const r = h(`<div class="gli f" role="button" tabindex="-1">${ch.img ? `<img referrerpolicy="no-referrer" src="${esc(ch.img)}" alt="" onerror="this.remove()">` : `<span class="gn">${ch.num || ""}</span>`}<div class="glx"><b>${esc(clean(ch.n))}</b><span class="gnow2">…</span><small class="gnext"></small><i class="gp2"><i></i></i></div></div>`);
+      f(r, () => playLive(ch, chans));
+      guideEpg(ch).then(v2 => { const n = Date.now() / 1000, i = v2.findIndex(e => e.a <= n && e.b > n), e = v2[i], nx = v2[i + 1]; $(".gnow2", r).textContent = e ? e.t : "Pas de programme"; $(".gnext", r).textContent = nx ? "Ensuite " + hm(nx.a) + " · " + nx.t : ""; if (e) $(".gp2 i", r).style.width = 100 * (n - e.a) / (e.b - e.a) + "%"; });
+      grid.appendChild(r);
+    });
+    shown += 40;
+  };
+  more();
+  const s = h('<div style="height:1px"></div>'); grid.appendChild(s);
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { if (es[0].isIntersecting && shown < chans.length) { s.remove(); more(); grid.appendChild(s); } }).observe(s);
+}
+
 /* ---------------- genres ---------------- */
 const GMAP = { action: "Action", adventure: "Aventure", aventure: "Aventure", aventures: "Aventure", comedy: "Comédie", comedie: "Comédie", comedies: "Comédie", drama: "Drame", drame: "Drame", dramatique: "Drame", horror: "Horreur", horreur: "Horreur", epouvante: "Horreur", thriller: "Thriller", suspense: "Thriller", "science fiction": "Science-fiction", "science-fiction": "Science-fiction", "sci-fi": "Science-fiction", sf: "Science-fiction", war: "Guerre", guerre: "Guerre", animation: "Animation", "dessin anime": "Animation", "dessins animes": "Animation", family: "Famille", familial: "Famille", famille: "Famille", fantasy: "Fantastique", fantastique: "Fantastique", crime: "Policier", policier: "Policier", polar: "Policier", mystery: "Mystère", mystere: "Mystère", romance: "Romance", romantique: "Romance", documentary: "Documentaire", documentaire: "Documentaire", documentaires: "Documentaire", history: "Histoire", histoire: "Histoire", historique: "Histoire", music: "Musique", musique: "Musique", musical: "Musique", western: "Western", "tv movie": "Téléfilm", telefilm: "Téléfilm", kids: "Enfants", enfants: "Enfants", jeunesse: "Enfants", sport: "Sport", sports: "Sport", biopic: "Biopic", biographie: "Biopic", biography: "Biopic", reality: "Téléréalité", "tele-realite": "Téléréalité", manga: "Animé", mangas: "Animé", anime: "Animé", animes: "Animé", "arts martiaux": "Arts martiaux", espionnage: "Espionnage", catastrophe: "Catastrophe", noel: "Noël", christmas: "Noël", "action & adventure": "Action|Aventure", "sci-fi & fantasy": "Science-fiction|Fantastique", "war & politics": "Guerre", "comedie dramatique": "Comédie|Drame", "comedie romantique": "Comédie|Romance", "film noir": "Policier", "super-heros": "Super-héros", "super heros": "Super-héros", superhero: "Super-héros" };
 const genresOf = str => {
@@ -3060,10 +3390,11 @@ async function resume(key, p) {
   toast("Cette vidéo n'est plus dans la source");
 }
 function start(o) {
+  prevStop();
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, xt: (() => { const kk = srcKind(S); return kk.t === "xt" ? { base: kk.base, user: kk.user, pass: kk.pass } : null; })(), list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "", cid: it.cid || "", arc: it.arc || 0 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, rem: REM().filter(r => r.src === S.id && !r.done).map(r => ({ at: r.a * 1000, t: r.t, chn: r.chn, cid: r.cid })), xt: (() => { const kk = srcKind(S); return kk.t === "xt" ? { base: kk.base, user: kk.user, pass: kk.pass } : null; })(), list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "", cid: it.cid || "", arc: it.arc || 0 })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }
@@ -3358,6 +3689,7 @@ function openSettings(ret, tab, kind) {
     tg("Regrouper les doublons (4K, Full HD, HD…)", () => u.dup !== false, v => u.dup = v);
     tg("Passer l'intro des séries automatiquement", () => !!u.autoskip, v => u.autoskip = v);
     tg("Reprendre sur la dernière chaîne au démarrage", () => u.resumeLive !== false, v => u.resumeLive = v);
+    tg("Aperçu vidéo dans le guide TV", () => u.gprev !== false, v => u.gprev = v);
     const qL = { fhd: "Full HD", "4k": "4K", hd: "HD" };
     const qb = h(`<button class="mi"><span>Qualité préférée</span><small>${qL[u.q || "fhd"]}</small></button>`);
     f(qb, () => { const o = ["fhd", "4k", "hd"], n = o[(o.indexOf(u.q || "fhd") + 1) % o.length]; u.q = n; save(); $("small", qb).textContent = qL[n]; });
@@ -3421,6 +3753,7 @@ document.addEventListener("keydown", e => {
   const dirs = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
   if (dirs[k]) {
     e.preventDefault();
+    if (CUR && CUR._nav && layer().contains(CUR) && CUR._nav(dirs[k]) !== false) return;
     move(dirs[k]);
     // en bas d'une grande grille : on ajoute la suite
     const g = CUR && CUR.parentElement; if (g && g._more && dirs[k] === "down") { const items = g.children, idx = [...items].indexOf(CUR); if (idx > items.length - 24) g._more(); }
