@@ -714,6 +714,8 @@ body.lite .card.on{transform:scale(1.06)}
 .btn.glass,.home.lum .btn{background:rgba(120,120,135,.3);border:1.5px solid rgba(255,255,255,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#fff;border-radius:2rem}
 .btn.glass.on,.home.lum .btn.on{background:#fff;color:#000;border-color:#fff}
 @media (max-width:760px){#top{display:flex}.tcap{padding:.2rem .6rem .2rem .2rem}.clk{display:none}.gtile{width:14rem}.home.lum .hero h2{font-size:2rem}}
+.dl .dpg{height:.25rem;border-radius:1rem;background:rgba(255,255,255,.15);overflow:hidden;margin-top:.3rem}
+.dl .dpg i{display:block;height:100%;background:var(--accent)}
 </style>
 </head>
 <body>
@@ -795,6 +797,7 @@ document.addEventListener("DOMContentLoaded", () => { if (document.documentEleme
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 const I = {
+  dl: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
   ball: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 3v4.5M16.3 10.6l4.3-1.4M14.7 15.6l2.6 3.7M9.3 15.6l-2.6 3.7M7.7 10.6L3.4 9.2"/></svg>',
   moon: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
   plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -1886,6 +1889,7 @@ function myListBlock(mine, k) {
   if (tabs.length > 1) tabs.forEach(([id, lab, n]) => { const c = h(`<button class="chip${id === MLB ? " sel" : ""}">${esc(lab)}<small>${n}</small></button>`); f(c, () => { if (MLB === id) return; MLB = id; const nr = myListBlock(mine, k); r.replaceWith(nr); focus($$(".mylb-c .chip", nr).find(b => b.classList.contains("sel"))); }); chips.appendChild(c); });
   const nd = dodo.items.filter(i => i.src === S.id).length;
   const bdz = h(`<button class="chip moon">${I.moon}Dodo${nd ? `<small>${nd}</small>` : ""}</button>`); f(bdz, () => openLists("dodo")); chips.appendChild(bdz);
+  if (CAN_DL) { const nD = DLS().length; const bdl = h(`<button class="chip">${I.dl}Téléchargés${nD ? `<small>${nD}</small>` : ""}</button>`); f(bdl, () => openLists("dl")); chips.appendChild(bdl); }
   const ball = h(`<button class="chip">Tout voir</button>`); f(ball, () => openLists(MLB)); chips.appendChild(ball);
   if (!arr.length) {
     st.appendChild(f(h(`<div class="mylb-empty" role="button" tabindex="-1"><b>${cur ? "Cette liste est vide" : "Ta liste est vide"}</b><span>Ouvre un ${k === "m" ? "film" : "une série"} et appuie sur « ${cur ? "＋ Ajouter à…" : "Ma liste"} » pour le retrouver ici.</span></div>`), () => { }));
@@ -2127,7 +2131,7 @@ function openLists(startId) {
   const items = L => L.items.filter(i => i.src === S.id).map(i => [get(i.k, i.id), i.k, i]).filter(a => a[0]);
   const secs = [["list", "Ma liste", mine.length]]
     .concat(lists.map(L => ["L:" + L.id, L.name, items(L).length]))
-    .concat([["dodo", "🌙 Dodo", items(dodo).length], ["seen", "Déjà vus", seen.length], ["new", "＋ Nouvelle liste", ""]]);
+    .concat([["dodo", "🌙 Dodo", items(dodo).length]]).concat(CAN_DL ? [["dl", "⬇ Téléchargements", DLS().length]] : []).concat([["seen", "Déjà vus", seen.length], ["new", "＋ Nouvelle liste", ""]]);
   MLRE = () => { const keep = MLT; openLists(keep); setTimeout(() => { const g = $("#ml .card, #ml .dl .chip, #ml .btn"); const c = $$(".stabs .chip", $("#view")).find(c => c.dataset.s === keep); focus(g || c); }, 0); };
   const toolbar = (n, label, extra) => {
     const t = h(`<div class="mltool" data-z><div class="mlcount"><b>${n}</b> ${label}</div></div>`);
@@ -2166,6 +2170,7 @@ function openLists(startId) {
       empty = L ? "Ouvre un film ou une série, choisis « Ajouter à… » puis « " + L.name + " »." : "Sur la fiche d'un film ou d'une série, choisis « Ma liste ».";
       if (g.children.length) ml.insertAdjacentHTML("beforeend", `<p class="hint2 mlhint">${HOLD_TXT} sur une affiche : marquer vu, changer de liste, retirer.</p>`);
     } else if (id === "dodo") { drawDodo(ml, items(dodo)); return focusAfter(keepFocus); }
+    else if (id === "dl") { drawDownloads(ml); return focusAfter(keepFocus); }
     else if (id === "seen") { g = h('<div class="grid lgrid" data-z></div>'); seen.forEach(([x, k]) => g.appendChild(listCard(x, k, () => k === "m" ? setSeen(x, k, false) : markSeries(x, false)))); empty = "Les films et séries que tu as finis apparaissent ici."; }
     else { g = h('<div class="grid mgrid" data-z></div>'); chans.forEach(x => g.appendChild(chCard(x, chans))); empty = "Maintiens OK sur une chaîne (appui long sur le tel) pour l'ajouter."; }
     if (!g.children.length) ml.insertAdjacentHTML("beforeend", `<div class="empty"><b>Rien ici pour l'instant</b>${esc(empty)}</div>`);
@@ -2532,6 +2537,70 @@ function drawBrowse(k) {
   return R;
 }
 
+/* ---------------- téléchargements (box Strong, Fire Stick) ---------------- */
+const CAN_DL = NATIVE && typeof FRIPTV.download === "function";
+function DLS() { if (!CAN_DL) return []; try { return JSON.parse(FRIPTV.downloads() || "[]"); } catch (e) { return []; } }
+const dlOf = key => DLS().find(d => d.key === key);
+const gb = b => (b / 1073741824).toFixed(b > 10737418240 ? 0 : 1).replace(".", ",") + " Go";
+function dlStart(it) {
+  if (!CAN_DL) return toast("Le téléchargement marche dans l'appli télé (box, Fire Stick)");
+  const err = FRIPTV.download(JSON.stringify(it));
+  toast(err || `Téléchargement lancé : ${it.title}${it.sub ? " · " + it.sub : ""}`, 3500);
+}
+function dlMovie(x) {
+  x = variant(x, x.id) || x; const inf = INFO.get("m" + x.id) || {};
+  dlStart({ key: ikey("m", x.id), url: urlMovie(x), title: clean(x.n), sub: "", img: x.img || "", bd: inf.bd || "", k: "m", id: String(x.id) });
+}
+function dlEps(s, eps) {
+  eps.forEach(e => FRIPTV.download(JSON.stringify({ key: ikey("e", e.id), url: urlEp(e), title: clean(s.n), sub: `S${e.se} · É${e.ep}`, img: e.img || s.img || "", k: "e", id: String(e.id), sid: String(s.id), se: e.se, ep: e.ep })));
+  toast(`${eps.length} épisode${eps.length > 1 ? "s" : ""} en téléchargement`, 3500);
+}
+function dlSheet(x, k, inf, ret) {
+  const free = +FRIPTV.freeSpace() || 0;
+  if (k === "m") {
+    const d = dlOf(ikey("m", (x.id)));
+    if (d) return sheet(clean(x.n), d.st === "done" ? "Déjà téléchargé · se lance sans internet" : "Téléchargement en cours", [{ label: "Supprimer le téléchargement", ic: I.x, ok: () => { FRIPTV.deleteDownload(d.key); toast("Téléchargement supprimé"); } }], ret);
+    return sheet(clean(x.n), `Place libre sur la télé : ${gb(free)}. Un film fait souvent 1 à 4 Go.`, [{ label: "Télécharger le film", ic: I.dl, ok: () => dlMovie(x) }], ret);
+  }
+  const eps = (inf && inf.eps) || [];
+  if (!eps.length) return toast("Pas d'épisode à télécharger");
+  const have = new Set(DLS().map(d => d.key));
+  let nextI = 0; eps.forEach((e, i) => { const p = PROG[ikey("e", e.id)]; if (p && (p.done || p.pos > 30)) nextI = p.done ? i + 1 : i; });
+  nextI = Math.min(nextI, eps.length - 1);
+  const opts = [];
+  const nx = eps.slice(nextI, nextI + 3).filter(e => !have.has(ikey("e", e.id)));
+  if (nx.length) opts.push({ label: `Les ${nx.length} prochains épisodes (à partir de S${eps[nextI].se} · É${eps[nextI].ep})`, ic: I.dl, ok: () => dlEps(x, nx) });
+  [...new Set(eps.map(e => e.se))].forEach(se => { const l = eps.filter(e => e.se === se && !have.has(ikey("e", e.id))); if (l.length) opts.push({ label: `Saison ${se} · ${l.length} épisode${l.length > 1 ? "s" : ""}`, ic: I.dl, ok: () => dlEps(x, l) }); });
+  if (!opts.length) opts.push({ label: "Tout est déjà téléchargé", ic: I.check, ok: () => { } });
+  sheet(clean(x.n), `Place libre sur la télé : ${gb(free)}. Un épisode fait souvent 0,3 à 1 Go.`, opts, ret);
+}
+// à la lecture : la version téléchargée passe avant internet
+function useLocal(list) {
+  if (!CAN_DL) return list;
+  const m = {}; DLS().forEach(d => { if (d.st === "done" && d.file) m[d.key] = d.file; });
+  return list.map(it => it.key && m[it.key] ? Object.assign({}, it, { url: "file://" + m[it.key], sub: (it.sub ? it.sub + " · " : "") + "téléchargé" }) : it);
+}
+function drawDownloads(ml) {
+  const all = DLS().sort((a, b) => (b.t || 0) - (a.t || 0));
+  const free = CAN_DL ? +FRIPTV.freeSpace() || 0 : 0, used = all.reduce((a, d) => a + (d.got || 0), 0);
+  ml.insertAdjacentHTML("beforeend", `<div class="mltool"><div class="mlcount"><b>${all.length}</b> téléchargement${all.length > 1 ? "s" : ""} · ${gb(used)} utilisés · ${gb(free)} libres</div></div>`);
+  if (!CAN_DL) { ml.insertAdjacentHTML("beforeend", `<div class="empty"><b>Sur la télé seulement</b>Les téléchargements se font dans l'appli télé (box Strong, Fire Stick).</div>`); return; }
+  if (!all.length) { ml.insertAdjacentHTML("beforeend", `<div class="empty"><b>Rien de téléchargé</b>Sur la fiche d'un film ou d'une série, appuie sur « Télécharger » pour le regarder même sans internet.</div>`); return; }
+  const box = h('<div class="dlist" data-z></div>');
+  all.forEach(d => {
+    const pct = d.tot > 0 ? Math.round(100 * d.got / d.tot) : 0;
+    const stt = d.st === "done" ? `Prêt · ${gb(d.got)}` : d.st === "fail" ? "Échec du téléchargement" : d.st === "gone" ? "Fichier introuvable" : d.st === "pause" ? `En pause (réseau) · ${pct} %` : `En cours · ${pct} %${d.tot > 0 ? " de " + gb(d.tot) : ""}`;
+    const line = h(`<div class="dl"><div class="dp" style="background-image:${d.img ? `url('${esc(d.img)}')` : "none"}"></div><div class="dx"><b>${esc(d.title)}${d.sub ? " · " + esc(d.sub) : ""}</b><small>${stt}</small>${d.st === "run" || d.st === "pause" ? `<div class="dpg"><i style="width:${pct}%"></i></div>` : ""}</div></div>`);
+    const play = h(`<button class="chip">${d.st === "done" ? "▶ Regarder" : "…"}</button>`);
+    f(play, () => { if (d.st !== "done") return toast("Pas encore fini"); start({ list: [{ url: "file://" + d.file, title: d.title, sub: (d.sub ? d.sub + " · " : "") + "téléchargé", key: d.key, k: d.k, id: d.id, sid: d.sid, img: d.img }], i: 0, at: (PROG[d.key] && !PROG[d.key].done ? PROG[d.key].pos : 0) || 0 }); });
+    const rm = h(`<button class="ib" aria-label="Supprimer">${I.x}</button>`);
+    f(rm, () => { FRIPTV.deleteDownload(d.key); toast("Téléchargement supprimé"); MLRE(); });
+    line.append(play, rm); box.appendChild(line);
+  });
+  ml.appendChild(box);
+  if (all.some(d => d.st === "run" || d.st === "pause")) setTimeout(() => { if (CATV && CATV.id === "lists" && MLT === "dl" && !(CUR && CUR.closest && CUR.closest(".dl"))) MLRE(); }, 5000);
+}
+
 /* ---------------- genres ---------------- */
 const GMAP = { action: "Action", adventure: "Aventure", aventure: "Aventure", aventures: "Aventure", comedy: "Comédie", comedie: "Comédie", comedies: "Comédie", drama: "Drame", drame: "Drame", dramatique: "Drame", horror: "Horreur", horreur: "Horreur", epouvante: "Horreur", thriller: "Thriller", suspense: "Thriller", "science fiction": "Science-fiction", "science-fiction": "Science-fiction", "sci-fi": "Science-fiction", sf: "Science-fiction", war: "Guerre", guerre: "Guerre", animation: "Animation", "dessin anime": "Animation", "dessins animes": "Animation", family: "Famille", familial: "Famille", famille: "Famille", fantasy: "Fantastique", fantastique: "Fantastique", crime: "Policier", policier: "Policier", polar: "Policier", mystery: "Mystère", mystere: "Mystère", romance: "Romance", romantique: "Romance", documentary: "Documentaire", documentaire: "Documentaire", documentaires: "Documentaire", history: "Histoire", histoire: "Histoire", historique: "Histoire", music: "Musique", musique: "Musique", musical: "Musique", western: "Western", "tv movie": "Téléfilm", telefilm: "Téléfilm", kids: "Enfants", enfants: "Enfants", jeunesse: "Enfants", sport: "Sport", sports: "Sport", biopic: "Biopic", biographie: "Biopic", biography: "Biopic", reality: "Téléréalité", "tele-realite": "Téléréalité", manga: "Animé", mangas: "Animé", anime: "Animé", animes: "Animé", "arts martiaux": "Arts martiaux", espionnage: "Espionnage", catastrophe: "Catastrophe", noel: "Noël", christmas: "Noël", "action & adventure": "Action|Aventure", "sci-fi & fantasy": "Science-fiction|Fantastique", "war & politics": "Guerre", "comedie dramatique": "Comédie|Drame", "comedie romantique": "Comédie|Romance", "film noir": "Policier", "super-heros": "Super-héros", "super heros": "Super-héros", superhero: "Super-héros" };
 const genresOf = str => {
@@ -2788,6 +2857,7 @@ async function openFiche(x, k, autoplay, nav) {
   }
   acts.append(bf);
   const badd = h(`<button class="btn glass">${I.plus}Ajouter à…</button>`); f(badd, () => addToSheet(x, k, badd, () => { bf.innerHTML = favB(); })); acts.append(badd);
+  if (CAN_DL) { const bdl = h(`<button class="btn glass">${I.dl}${dlOf(ikey(k === "m" ? "m" : "s", x.id)) ? "Téléchargé" : "Télécharger"}</button>`); f(bdl, async () => { let inf2 = null; try { inf2 = k === "m" ? await vodInfo(x) : await seriesInfo(x); } catch (e) { } dlSheet(x, k, inf2, bdl); }); acts.append(bdl); }
   if (x.alts && x.alts.length > 1) {
     const qz = h('<div class="qual" data-z><span>Qualité</span></div>');
     x.alts.forEach(a => { const c = h(`<button class="chip${String(a.x.id) === String(x.id) ? " sel" : ""}">${esc(a.lab)}</button>`); f(c, () => { if (String(a.x.id) !== String(x.id)) { const nx = variant(x._rep || x, a.x.id); openFiche(nx, k, false, "swap"); setTimeout(() => focus($$(".qual .chip", L).find(b => b.classList.contains("sel"))), 0); } }); qz.appendChild(c); });
@@ -2968,7 +3038,7 @@ function start(o) {
   PL = o;
   if (NATIVE) {
     try {
-      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: o.list.map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
+      FRIPTV.play(JSON.stringify({ autoskip: !!UI().autoskip, list: useLocal(o.list).map(it => ({ url: it.url, title: it.title, sub: it.sub || "", img: it.img || "", sid: it.sid != null && it.k === "e" ? String(it.sid) : "", ib: (it.ib || 0) * 1000, logo: LOGOV.get(it.k === "m" ? "m" + it.id : "s" + it.sid) || "" })), index: o.i, start: Math.floor((o.at || 0) * 1000), live: !!o.live, sleep: (o.sleep || 0) * 60000 }));
       return;
     } catch (e) { }
   }

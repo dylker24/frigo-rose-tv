@@ -258,7 +258,7 @@ public class PlayerActivity extends Activity {
                 .setSeekBackIncrementMs(10000)
                 .setSeekForwardIncrementMs(10000)
                 .setTrackSelector(ts)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(http, ex))
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(new androidx.media3.datasource.DefaultDataSource.Factory(this, http), ex))
                 .build();
         view.setPlayer(player);
         leftText = view.findViewById(R.id.frs_left);

@@ -75,6 +75,74 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public void typing(boolean on) { typing = on; }
 
+            // ----- téléchargements (films et épisodes gardés sur la box) -----
+            @JavascriptInterface
+            public String download(String json) {
+                try {
+                    JSONObject o = new JSONObject(json);
+                    String key = o.getString("key"), url = o.getString("url");
+                    android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    String ext = url.replaceAll("[?#].*$", ""); ext = ext.contains(".") ? ext.substring(ext.lastIndexOf('.') + 1) : "mp4";
+                    if (ext.length() > 4 || ext.contains("/")) ext = "mp4";
+                    String fn = key.replaceAll("[^A-Za-z0-9_-]", "_") + "." + ext;
+                    File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES);
+                    if (dir == null) return "Pas de stockage disponible";
+                    File f = new File(dir, fn); if (f.exists()) f.delete();
+                    android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(android.net.Uri.parse(url));
+                    r.addRequestHeader("User-Agent", "VLC/3.0.20 LibVLC/3.0.20");
+                    r.setTitle(o.optString("title", "Frigo Rosé IPTV"));
+                    r.setDescription("Téléchargement pour regarder sans internet");
+                    r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE);
+                    r.setDestinationUri(android.net.Uri.fromFile(f));
+                    long id = dm.enqueue(r);
+                    o.put("dm", id); o.put("file", f.getAbsolutePath()); o.put("t", System.currentTimeMillis());
+                    android.content.SharedPreferences sp = getSharedPreferences("dl", MODE_PRIVATE);
+                    sp.edit().putString(key, o.toString()).apply();
+                    return "";
+                } catch (Exception e) { return "Téléchargement impossible : " + e.getMessage(); }
+            }
+
+            @JavascriptInterface
+            public String downloads() {
+                org.json.JSONArray out = new org.json.JSONArray();
+                try {
+                    android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    for (Object v : getSharedPreferences("dl", MODE_PRIVATE).getAll().values()) {
+                        JSONObject o = new JSONObject(String.valueOf(v));
+                        File f = new File(o.optString("file"));
+                        android.database.Cursor c = dm.query(new android.app.DownloadManager.Query().setFilterById(o.optLong("dm")));
+                        String st = f.exists() ? "done" : "gone"; long got = f.exists() ? f.length() : 0, tot = got;
+                        if (c != null && c.moveToFirst()) {
+                            int s2 = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+                            got = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            tot = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            st = s2 == android.app.DownloadManager.STATUS_SUCCESSFUL ? "done" : s2 == android.app.DownloadManager.STATUS_FAILED ? "fail" : s2 == android.app.DownloadManager.STATUS_PAUSED ? "pause" : "run";
+                        }
+                        if (c != null) c.close();
+                        o.put("st", st); o.put("got", got); o.put("tot", tot);
+                        out.put(o);
+                    }
+                } catch (Exception e) { }
+                return out.toString();
+            }
+
+            @JavascriptInterface
+            public void deleteDownload(String key) {
+                try {
+                    android.content.SharedPreferences sp = getSharedPreferences("dl", MODE_PRIVATE);
+                    String v = sp.getString(key, null); if (v == null) return;
+                    JSONObject o = new JSONObject(v);
+                    ((android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE)).remove(o.optLong("dm"));
+                    new File(o.optString("file")).delete();
+                    sp.edit().remove(key).apply();
+                } catch (Exception e) { }
+            }
+
+            @JavascriptInterface
+            public String freeSpace() {
+                try { File d = getExternalFilesDir(null); android.os.StatFs s3 = new android.os.StatFs(d.getAbsolutePath()); return String.valueOf(s3.getAvailableBytes()); } catch (Exception e) { return "0"; }
+            }
+
             @JavascriptInterface
             public void exit() { runOnUiThread(() -> quit()); }
 
