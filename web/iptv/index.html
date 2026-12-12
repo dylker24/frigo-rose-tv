@@ -785,12 +785,29 @@ body.lite .card,body.lite .gtile,body.lite .ev{transition-duration:.12s}
 body.lite .card.on,body.lite .gtile.on,body.lite .ev.on{box-shadow:0 0 0 .22rem #fff}
 body.lite .gtile.on .gbd{transform:none}
 body.lite .hero .bd{transition:none}
+.logo .wm{font:800 1.75rem/1 var(--head);letter-spacing:-.03em;color:#fff;display:flex;align-items:flex-end}
+.logo .wm b{font-weight:900;margin-right:.08rem}
+.logo .wm{font-weight:300}
+.logo .wm i{width:.42rem;height:.42rem;border-radius:50%;background:var(--accent);box-shadow:0 0 .7rem var(--accent);margin:0 0 .28rem .12rem}
+/* grand écran façon salon : pas de boutons sur l'image, Ma liste en simple rangée, affiches plus grandes */
+.home.lum.tvl .hero .acts{display:none}
+.home.lum .hero p{font-size:1.05rem;-webkit-line-clamp:2}
+.home.lum .mylb{background:none;border:0;box-shadow:none;padding:0;margin-left:0;margin-right:0}
+.home.lum .mylb::before,.home.lum .mylb::after{display:none}
+.home.lum .mylb .mylb-ic{display:none}
+.home.lum .mylb-h h3{font:800 1.3rem var(--head)}
+.home.lum .mylb-h{padding:0 var(--pad)}
+.home.lum .mylb .strip{padding-left:var(--pad);padding-right:var(--pad)}
+.home.lum .mylb .card.mylc{width:10.6rem;border-radius:.75rem}
+.home.lum .mylb-empty{margin:0 var(--pad)}
+.home.lum .card{width:10.6rem;border-radius:.75rem}
+.home.lum .card.on{transform:scale(1.06);box-shadow:0 0 0 .25rem #fff,0 1rem 2rem rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
 
 <div id="boot" class="screen">
-  <div class="logo"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 3l4 4 4-4"/><path d="M10.5 11.2v5.6l4.5-2.8z" fill="#fff" stroke="none"/></svg></span><span class="big">IPTV</span></div>
+  <div class="logo"><span class="wm"><b>frigo</b>IPTV<i></i></span></div>
   <div class="sp"></div>
   <p id="boot-msg"></p>
 </div>
@@ -1224,6 +1241,7 @@ const ADULT = /\b(adult[eo]?s?|xxx|porn\w*|for adults|erotic\w*)\b|18\s*\+|\+\s*
 // réglages d'affichage du profil (synchronisés avec le profil)
 const ROWDEF = [["continue", "Continuer à regarder"], ["newm", "Nouveaux films"], ["top10m", "Top 10 des films"], ["news", "Nouvelles séries"], ["top10s", "Top 10 des séries"], ["mych", "Mes chaînes"], ["mylist", "Ma liste"], ["best", "Les mieux notés"], ["live", "En direct"], ["cats", "Mes catégories préférées"]];
 const THEMES = {
+  noir: ["Noir", "#F5A524", "#FFC970", "245,165,36", "#141414", "#1C1C1F", "#26262A", "#333338", "#2E2E33"],
   violet: ["Violet", "#7B5CFF", "#A992FF", "123,92,255", "#0F1020", "#161829", "#1E2135", "#2A2E47", "#2C3050"],
   vert: ["Vert", "#3DBE86", "#86DDB4", "61,190,134", "#0C1512", "#121D19", "#192822", "#23362E", "#263A31"],
   bleu: ["Bleu", "#3E8BFF", "#8AB8FF", "62,139,255", "#0B1220", "#121A2B", "#192338", "#23304A", "#263453"],
@@ -1234,14 +1252,14 @@ const THEMES = {
   cyan: ["Turquoise", "#22C3D6", "#7EE0EB", "34,195,214", "#0A1416", "#101C1F", "#17272B", "#21363B", "#243B40"]
 };
 function applyTheme(id) {
-  const t = THEMES[id] || THEMES.violet, r = document.documentElement.style;
+  const t = THEMES[id] || THEMES.noir, r = document.documentElement.style;
   [["--accent", 1], ["--accent-t", 2], ["--accent-rgb", 3], ["--bg", 4], ["--s1", 5], ["--s2", 6], ["--s3", 7], ["--line", 8]].forEach(([v, i]) => r.setProperty(v, t[i]));
   const rgb = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16)).join(",");
   r.setProperty("--bg-rgb", rgb(t[4])); r.setProperty("--s1-rgb", rgb(t[5])); r.setProperty("--accent-t-rgb", rgb(t[2]));
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t[4];
-  try { localStorage.setItem("frs.theme", THEMES[id] ? id : "violet"); } catch (e) { }
+  try { localStorage.setItem("frs.theme", THEMES[id] ? id : "noir"); } catch (e) { }
 }
-try { applyTheme(localStorage.getItem("frs.theme") || "violet"); } catch (e) { }
+try { applyTheme(localStorage.getItem("frs.theme") || "noir"); } catch (e) { }
 function UI() {
   if (!P.ui || typeof P.ui !== "object") P.ui = {};
   const u = P.ui;
@@ -1595,7 +1613,7 @@ function editSource(d, s, back) {
 
 /* ---------------- entrer dans un profil ---------------- */
 async function enterProfile(p, force) {
-  P = p; LS.set("last", p.id); applyTheme((p.ui && p.ui.theme) || "violet");
+  P = p; LS.set("last", p.id); applyTheme((p.ui && p.ui.theme) || "noir");
   PROG = LS.get(progKey(), {}) || {}; FAV = LS.get(favKey(), {}) || {};
   $("#who").hidden = true; $("#app").hidden = true;
   if (!p.sources.length) { editProfile(p); toast("Ajoute d'abord une source IPTV"); return; }
@@ -2604,7 +2622,7 @@ function drawBrowse(k) {
       if (!window._gcrawl && C.kind === "xt") { window._gcrawl = 1; genreIndex().then(() => genreCrawl()); }
       // comédies françaises mises en avant
       const isFr = x => langOf(x.n) === "FR" || /\bfr(ance|ancais|ançais)?\b|vf\b/i.test(norm(CATNAME[k][x.c] || ""));
-      const cf = VIEW[k].filter(x => isFr(x) && (itemGenres(x, k).some(g => /com[eé]die/i.test(g)) || /com[eé]die|humour/i.test(CATNAME[k][x.c] || ""))).sort((a, b) => (b.add || 0) - (a.add || 0)).slice(0, 40);
+      const cf = VIEW[k].filter(x => isFr(x) && ([...itemGenres(x, k)].some(g => /com[eé]die/i.test(g)) || /com[eé]die|humour/i.test(CATNAME[k][x.c] || ""))).sort((a, b) => (b.add || 0) - (a.add || 0)).slice(0, 40);
       if (cf.length >= 4) out.push(badgeAgo(H.crow(k === "m" ? "Comédies françaises" : "Séries comiques françaises", cf, k)));
       const fy = forYou(k);
       if (fy) { const r = H.crow("Pour toi", fy.items, k); if (r) { $("h3", r).insertAdjacentHTML("beforeend", `<span class="why"> · parce que tu as regardé ${esc(clean(fy.x.n))}</span>`); out.push(r); } }
@@ -3613,7 +3631,7 @@ function openMenu() {
   if (P.sources.length > 1) P.sources.forEach(s => item(I.src, "Source : " + esc(s.name), s.id === S.id ? `<small>${I.check}</small>` : "", () => { if (s.id === S.id) return; P.src = s.id; P.u = Date.now(); saveProfiles(); L.hidden = true; enterProfile(P); }));
   item(I.ref, "Actualiser la liste", "<small>nouveautés du fournisseur</small>", () => { L.hidden = true; focus(ret); refreshQuiet(true); });
   item(I.film, "Logos des films", `<small>${tmdbKey() ? "activés" : "à régler (gratuit)"}</small>`, () => tmdbSheet(ret));
-  item(I.edit, "Couleur de l'appli", `<small>${esc((THEMES[UI().theme || "violet"] || THEMES.violet)[0])}</small>`, () => openSettings(ret, "color"));
+  item(I.edit, "Couleur de l'appli", `<small>${esc((THEMES[UI().theme || "noir"] || THEMES.noir)[0])}</small>`, () => openSettings(ret, "color"));
   item(I.edit, "Réglages de l'affichage", "<small>catégories, affichage</small>", () => openSettings(ret));
   item(I.edit, "Modifier le profil et les sources", "", () => { L.hidden = true; editProfile(P); });
   const sy = item(I.user, "Profils sur tous tes appareils", `<small>${SYNC.state() === "ok" ? "synchronisés ✓" : "Studio pas joignable"}</small>`, () => {
@@ -3682,7 +3700,7 @@ function openSettings(ret, tab, kind) {
     sg.innerHTML = '<p class="hint2">La couleur de l\'appli pour ce profil, sur tous tes appareils.</p><div class="thm" data-z></div>';
     const box = $(".thm", sg);
     Object.keys(THEMES).forEach(id => {
-      const t = THEMES[id], cur = (u.theme || "violet") === id;
+      const t = THEMES[id], cur = (u.theme || "noir") === id;
       const b = h(`<button class="tc${cur ? " y" : ""}"><i style="background:linear-gradient(135deg,${t[2]},${t[1]})"></i>${t[0]}</button>`);
       f(b, () => { u.theme = id; save(); applyTheme(id); $$(".tc", box).forEach(x => x.classList.toggle("y", x === b)); });
       box.appendChild(b);
