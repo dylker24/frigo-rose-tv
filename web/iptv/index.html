@@ -788,6 +788,7 @@ body.lite .hero .bd{transition:none}
 .logo .wm{font:800 1.75rem/1 var(--head);letter-spacing:-.03em;color:#fff;display:flex;align-items:flex-end}
 .logo .wm b{font-weight:900;margin-right:.08rem}
 .logo .wm{font-weight:300}
+.logo .wm small{font:800 .62rem var(--ui);letter-spacing:.18em;color:var(--accent);margin:0 0 .3rem .5rem;align-self:flex-end}
 .logo .wm i{width:.42rem;height:.42rem;border-radius:50%;background:var(--accent);box-shadow:0 0 .7rem var(--accent);margin:0 0 .28rem .12rem}
 /* grand écran façon salon : pas de boutons sur l'image, Ma liste en simple rangée, affiches plus grandes */
 .home.lum.tvl .hero .acts{display:none}
@@ -826,13 +827,13 @@ body.noanim *,body.noanim *::before,body.noanim *::after{transition:none!importa
 <body>
 
 <div id="boot" class="screen">
-  <div class="logo"><span class="wm"><b>frigo</b>IPTV<i></i></span></div>
+  <div class="logo"><span class="wm"><b>frigo</b>rosé<i></i><small>IPTV</small></span></div>
   <div class="sp"></div>
   <p id="boot-msg"></p>
 </div>
 
 <div id="who" class="screen" hidden>
-  <div class="logo"><span class="wm"><b>frigo</b>IPTV<i></i></span></div>
+  <div class="logo"><span class="wm"><b>frigo</b>rosé<i></i><small>IPTV</small></span></div>
   <h1>Qui regarde ?</h1>
   <div class="profs" id="profs" data-z></div>
   <div class="who-acts" data-z><button class="btn f" id="who-edit">Gérer les profils</button><button class="btn" id="who-sync" hidden>Récupérer mes profils</button></div>
@@ -841,7 +842,7 @@ body.noanim *,body.noanim *::before,body.noanim *::after{transition:none!importa
 
 <div id="app" hidden>
   <header id="top">
-    <div class="logo"><span class="wm"><b>frigo</b>IPTV<i></i></span></div>
+    <div class="logo"><span class="wm"><b>frigo</b>rosé<i></i><small>IPTV</small></span></div>
     <nav id="tabs" data-z></nav>
     <span class="grow"></span>
     <div class="tcap"><button class="tbtn f" id="t-search" aria-label="Rechercher" data-z></button><button class="me f" id="t-me" aria-label="Profil"></button><span class="clk" id="clk"></span></div>
@@ -1455,9 +1456,41 @@ function reveal(el) {
     p = p.parentElement;
   }
 }
+// déplacement à la télécommande, optimisé pour les petites box :
+// gauche / droite dans une rangée = carte voisine directement ; haut / bas = on ne mesure que les zones proches
+function quickSide(dir) {
+  const p = CUR && CUR.parentElement;
+  if (!p || !p.classList || !(p.classList.contains("strip") || p.classList.contains("tmg") || p.classList.contains("gbar") || p.classList.contains("spf") || p.classList.contains("stabs") || p.classList.contains("rpdays") || p.classList.contains("mylb-c"))) return null;
+  let el = dir === "right" ? CUR.nextElementSibling : CUR.previousElementSibling;
+  while (el && !(el.classList.contains("f") && el.offsetParent !== null)) el = dir === "right" ? el.nextElementSibling : el.previousElementSibling;
+  return el || (dir === "right" ? CUR : null); // au bout de la rangée à droite : on reste
+}
+function nearZones(L, dir, a) {
+  const zs = $$("[data-z]", L), out = [];
+  for (const z of zs) {
+    if (z.contains(CUR) || CUR.contains(z)) continue;
+    const r = z.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    let d;
+    if (dir === "down") { if (r.bottom <= a.bottom - 4) continue; d = Math.max(0, r.top - a.bottom); }
+    else if (dir === "up") { if (r.top >= a.top + 4) continue; d = Math.max(0, a.top - r.bottom); }
+    else if (dir === "right") { if (r.right <= a.right - 4) continue; d = Math.max(0, r.left - a.right) + (r.bottom < a.top || r.top > a.bottom ? 2000 : 0); }
+    else { if (r.left >= a.left + 4) continue; d = Math.max(0, a.left - r.right) + (r.bottom < a.top || r.top > a.bottom ? 2000 : 0); }
+    out.push([d, z]);
+  }
+  return out.sort((x, y) => x[0] - y[0]).slice(0, 3).map(x => x[1]);
+}
 function move(dir) {
   const L = layer();
-  const all = $$(".f", L).filter(vis);
+  if (CUR && L.contains(CUR) && (dir === "left" || dir === "right")) { const q = quickSide(dir); if (q) { if (q !== CUR) focus(q); return; } if (q === null && CUR.parentElement && CUR.parentElement.classList.contains("strip") && dir === "left") { /* début de rangée : on laisse le calcul normal */ } }
+  let all = null;
+  if (CUR && L.contains(CUR) && CUR.offsetParent !== null) {
+    const a0 = CUR.getBoundingClientRect(), zs = nearZones(L, dir, a0), own = CUR.closest("[data-z]");
+    const cand = [];
+    if (own && own !== L) $$(".f", own).forEach(e => cand.push(e));
+    zs.forEach(z => $$(".f", z).forEach(e => cand.push(e)));
+    if (cand.length > 1) all = cand.filter(vis);
+  }
+  if (!all || all.length < 2) all = $$(".f", L).filter(vis);
   if (!all.length) return;
   if (!CUR || !L.contains(CUR) || !vis(CUR)) { focus(L._last && vis(L._last) ? L._last : all[0]); return; }
   const a = CUR.getBoundingClientRect();
@@ -1478,6 +1511,7 @@ function move(dir) {
     const s = main + side * (overlap ? .3 : 2.2) + (overlap ? 0 : 400);
     if (s < bs) { bs = s; best = el; }
   }
+  if (!best && all.length < $$(".f", L).length) { all = $$(".f", L).filter(vis); for (const el of all) { if (el === CUR) continue; const b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2; let ok2 = dir === "right" ? b.left >= a.right - 4 || bx > ax + 2 : dir === "left" ? b.right <= a.left + 4 || bx < ax - 2 : dir === "down" ? b.top >= a.bottom - 4 || by > ay + 2 : b.bottom <= a.top + 4 || by < ay - 2; if (!ok2) continue; const s2 = Math.hypot(bx - ax, by - ay); if (s2 < bs) { bs = s2; best = el; } } }
   if (!best) { if (CUR._edge) CUR._edge(dir); return; }
   const z1 = CUR.closest("[data-z]"), z2 = best.closest("[data-z]");
   if (z2 && z2 !== z1 && z2._last && z2._last !== best && z2.contains(z2._last) && vis(z2._last) && !z2.hasAttribute("data-nomem")) best = z2._last;
