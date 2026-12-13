@@ -39,6 +39,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((th, ex) -> {
+            try { java.io.StringWriter sw = new java.io.StringWriter(); ex.printStackTrace(new java.io.PrintWriter(sw)); getSharedPreferences("frs", MODE_PRIVATE).edit().putString("crash", "appli : " + sw.toString().substring(0, Math.min(1500, sw.toString().length()))).commit(); } catch (Throwable t) { }
+            if (prev != null) prev.uncaughtException(th, ex);
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#07070A"));
@@ -139,6 +144,12 @@ public class MainActivity extends Activity {
             }
 
             @JavascriptInterface
+            public String lastCrash() {
+                android.content.SharedPreferences sp = getSharedPreferences("frs", MODE_PRIVATE);
+                String c = sp.getString("crash", ""); sp.edit().remove("crash").apply(); return c;
+            }
+
+            @JavascriptInterface
             public String freeSpace() {
                 try { File d = getExternalFilesDir(null); android.os.StatFs s3 = new android.os.StatFs(d.getAbsolutePath()); return String.valueOf(s3.getAvailableBytes()); } catch (Exception e) { return "0"; }
             }
@@ -150,8 +161,9 @@ public class MainActivity extends Activity {
             public void play(String json) {
                 runOnUiThread(() -> {
                     try {
+                        // la liste peut être énorme (des milliers de chaînes) : elle ne passe pas par l'Intent (limite d'Android ~1 Mo)
+                        PlayerActivity.PENDING = json;
                         Intent i = new Intent(MainActivity.this, PlayerActivity.class);
-                        i.putExtra("data", json);
                         inPlayer = true;
                         startActivityForResult(i, PLAY);
                     } catch (Exception e) { inPlayer = false; }

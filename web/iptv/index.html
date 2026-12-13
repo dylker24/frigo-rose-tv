@@ -1665,6 +1665,9 @@ async function enterProfile(p, force) {
   drawTop();
   go(firstTab());
   // reprendre automatiquement sur la dernière chaîne regardée (réglable)
+  // si l'appli a planté la dernière fois : on montre l'erreur (pour pouvoir la corriger) et on ne relance pas la chaîne
+  let crash = ""; try { crash = NATIVE && FRIPTV.lastCrash ? FRIPTV.lastCrash() : ""; } catch (e) { }
+  if (crash && !window._crashShown) { window._crashShown = 1; window._resumed = 1; setTimeout(() => sheet("L'appli a planté la dernière fois", "Prends cette erreur en photo pour Claude : " + crash.slice(0, 420), [{ label: "OK", ic: I.check, ok: () => { } }]), 800); }
   if (NATIVE && UI().resumeLive !== false && !force && !window._resumed) { window._resumed = 1; const lid = LS.get("lastlive." + P.id + "." + S.id); const ch = lid != null && VIEW.l.find(c => String(c.id) === String(lid)); if (ch) setTimeout(() => { if (!PL) { toast("Reprise sur " + clean(ch.n), 2500); playLive(ch, VIEW.l); } }, 600); }
   if (NATIVE && APP_V < 2 && !window._updTold) { window._updTold = 1; setTimeout(() => toast("Nouveau lecteur dispo : réinstalle l'appli avec is.gd/frigoiptv", 9000), 1500); }
 }

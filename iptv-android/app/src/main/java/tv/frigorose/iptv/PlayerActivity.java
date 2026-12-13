@@ -80,6 +80,8 @@ public class PlayerActivity extends Activity {
     }
     private boolean done = false;
     private long sleepMs = 0;
+    static String PENDING = null;
+    private String dataRaw = null;
     // « Passer l'intro » : fin du générique par série (en ms), marquée depuis le bouton Intro du lecteur
     private final List<String> sids = new ArrayList<>();
     private final List<Long> intros = new ArrayList<>();
@@ -239,10 +241,16 @@ public class PlayerActivity extends Activity {
         } catch (Exception x) { }
     }
     // rejoue la chaîne i en différé, à partir de l'heure startUtc (ms), et place la lecture à offMs
-    private void playShift(int i, long startUtcMs, long offMs, String label) {
+    private Object[] lastShift = null; private boolean shiftAlt = false;
+    private void playShift(int i, long startUtcMs, long offMs, String label) { shiftAlt = false; playShift(i, startUtcMs, offMs, label, 0L); }
+    private void playShift(int i, long startUtcMs, long offMs, String label, long durMin) {
         long floor = startUtcMs - (startUtcMs % 60000);
-        long mins = Math.max(10, (System.currentTimeMillis() - floor) / 60000 + 240);
-        String url = xtBase + "/timeshift/" + enc(xtUser) + "/" + enc(xtPass) + "/" + mins + "/" + serverTime(floor) + "/" + cids.get(i) + ".ts";
+        long mins = durMin > 0 ? durMin : Math.max(30, (System.currentTimeMillis() - floor) / 60000 + 120);
+        lastShift = new Object[]{i, startUtcMs, offMs, label, mins};
+        // deux façons d'écrire l'adresse du replay selon les fournisseurs
+        String url = shiftAlt
+                ? xtBase + "/streaming/timeshift.php?username=" + enc(xtUser) + "&password=" + enc(xtPass) + "&stream=" + cids.get(i) + "&start=" + serverTime(floor) + "&duration=" + mins
+                : xtBase + "/timeshift/" + enc(xtUser) + "/" + enc(xtPass) + "/" + mins + "/" + serverTime(floor) + "/" + cids.get(i) + ".ts";
         if (!liveOrig.containsKey(i)) liveOrig.put(i, player.getMediaItemAt(i));
         MediaItem m = new MediaItem.Builder().setUri(Uri.parse(url)).setMediaMetadata(new MediaMetadata.Builder().setTitle(items.get(i)[1]).setSubtitle(label).build()).build();
         player.replaceMediaItem(i, m);
@@ -256,7 +264,7 @@ public class PlayerActivity extends Activity {
         int i = player.getCurrentMediaItemIndex();
         MediaItem o = liveOrig.remove(i);
         if (o != null) { player.replaceMediaItem(i, o); player.seekToDefaultPosition(i); player.prepare(); player.play(); }
-        if (hintText != null) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
+        if (hintText != null) hintText.setText("▲ ▼  chaînes     OK  pause     ◀  depuis le début     ▼  Options");
         android.widget.Toast.makeText(this, "Retour au direct", android.widget.Toast.LENGTH_SHORT).show();
     }
     private void restoreAll() { for (java.util.Map.Entry<Integer, MediaItem> en : liveOrig.entrySet()) player.replaceMediaItem(en.getKey(), en.getValue()); liveOrig.clear(); }
@@ -268,7 +276,8 @@ public class PlayerActivity extends Activity {
             ui.post(() -> {
                 if (e == null) { android.widget.Toast.makeText(this, "Programme introuvable dans le guide", android.widget.Toast.LENGTH_LONG).show(); return; }
                 learnOffset(e);
-                playShift(i, e.optLong("start_timestamp") * 1000, 0, "Depuis le début : " + e.optString("t"));
+                long st = e.optLong("start_timestamp"), en = e.optLong("stop_timestamp");
+                playShift(i, st * 1000, 0, "Depuis le début : " + e.optString("t"), 0L);
             });
         }).start();
     }
@@ -348,13 +357,22 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((th, ex) -> {
+            try { java.io.StringWriter sw = new java.io.StringWriter(); ex.printStackTrace(new java.io.PrintWriter(sw)); getSharedPreferences("frs", MODE_PRIVATE).edit().putString("crash", "lecteur : " + sw.toString().substring(0, Math.min(1500, sw.toString().length()))).commit(); } catch (Throwable t) { }
+            if (prev != null) prev.uncaughtException(th, ex);
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
         int index = 0; long start = 0;
         try {
-            JSONObject d = new JSONObject(getIntent().getStringExtra("data"));
+            String raw = PENDING != null ? PENDING : getIntent().getStringExtra("data");
+            if (state == null) PENDING = null;
+            if (raw == null) raw = state != null ? state.getString("data") : null;
+            dataRaw = raw;
+            JSONObject d = new JSONObject(raw);
             live = d.optBoolean("live");
             index = d.optInt("index");
             start = d.optLong("start");
@@ -493,7 +511,7 @@ public class PlayerActivity extends Activity {
         view.setPlayer(player);
         leftText = view.findViewById(R.id.frs_left);
         hintText = view.findViewById(R.id.frs_hint);
-        if (hintText != null && live) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
+        if (hintText != null && live) hintText.setText("▲ ▼  chaînes     OK  pause     ◀  depuis le début     ▼  Options");
         ui.post(leftTick);
 
         List<MediaItem> mi = new ArrayList<>();
@@ -532,6 +550,11 @@ public class PlayerActivity extends Activity {
                 if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && player != null) {
                     // après une longue pause sur une chaîne : on revient au direct
                     player.seekToDefaultPosition(); player.prepare(); player.play(); return;
+                }
+                if (shifted() && !shiftAlt && lastShift != null) {
+                    shiftAlt = true;
+                    playShift((Integer) lastShift[0], (Long) lastShift[1], (Long) lastShift[2], (String) lastShift[3], (Long) lastShift[4]);
+                    return;
                 }
                 if (retries < 6) {
                     retries++;
@@ -705,7 +728,7 @@ public class PlayerActivity extends Activity {
         int n = items.size(), i = (player.getCurrentMediaItemIndex() + d + n) % n;
         if (!liveOrig.isEmpty()) restoreAll();
         pausedAt = 0;
-        if (hintText != null) hintText.setText("▲ ▼  changer de chaîne     OK  pause     ▼  Options");
+        if (hintText != null) hintText.setText("▲ ▼  chaînes     OK  pause     ◀  depuis le début     ▼  Options");
         player.seekToDefaultPosition(i);
         player.prepare();
         player.play();
@@ -752,6 +775,7 @@ public class PlayerActivity extends Activity {
                 case KeyEvent.KEYCODE_MEDIA_REWIND: if (shifted()) seek(-10000); else fromStart(); return true;
             }
             if (k == KeyEvent.KEYCODE_DPAD_DOWN && view.isControllerFullyVisible()) { openOpts(); return true; }
+            if (!shifted() && k == KeyEvent.KEYCODE_DPAD_LEFT && e.getRepeatCount() == 0) { fromStart(); return true; }
             if (shifted() && (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)) { boolean held = e.getRepeatCount() > 0; seek((k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1) * (held ? 60000 : 10000)); return true; }
             if (view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && !err) {
                 if (player.isPlaying()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
