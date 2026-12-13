@@ -282,9 +282,17 @@ public class PlayerActivity extends Activity {
         }).start();
     }
     // reprise après une pause sur le direct : si la chaîne a le replay, on repart de l'endroit exact de la pause
+    private static boolean notRemote(KeyEvent e) {
+        android.view.InputDevice d = e.getDevice();
+        if (d == null || d.isVirtual()) return true;
+        String n = String.valueOf(d.getName()).toLowerCase(java.util.Locale.ROOT);
+        return n.contains("cec") || n.contains("hdmi");
+    }
     private void resumeLive() {
         final int i = player.getCurrentMediaItemIndex();
         final long at = pausedAt; pausedAt = 0;
+        // pause de plus de 30 min (télé en veille, nuit…) : on revient simplement au direct
+        if (at > 0 && System.currentTimeMillis() - at > 30 * 60000) { player.seekToDefaultPosition(i); player.prepare(); player.play(); return; }
         if (at == 0 || shifted() || !canShift(i) || System.currentTimeMillis() - at < 15000) { player.play(); return; }
         new Thread(() -> {
             JSONObject e = serverOffset == Long.MIN_VALUE ? nowProg(cids.get(i)) : null;
@@ -534,6 +542,11 @@ public class PlayerActivity extends Activity {
                 else if (player.getPlaybackState() == Player.STATE_READY) { netPanel.setVisibility(View.VISIBLE); ui.removeCallbacks(netTick); ui.post(netTick); }
             }
             @Override
+            public void onPlayWhenReadyChanged(boolean pwr, int reason) {
+                // sur le direct, une pause qui ne vient pas de nous (son, système…) est annulée
+                if (live && !pwr && !asleep && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) ui.postDelayed(() -> { if (player != null && !player.getPlayWhenReady() && !asleep) player.play(); }, 500);
+            }
+            @Override
             public void onPlaybackStateChanged(int st) {
                 spin.setVisibility(st == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
                 if (st == Player.STATE_READY) { retries = 0; errText.setVisibility(View.GONE); }
@@ -746,6 +759,9 @@ public class PlayerActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (player == null) return super.dispatchKeyEvent(e);
         int k = e.getKeyCode();
+        // la télé (HDMI-CEC) envoie parfois « pause » toute seule, par exemple quand elle se met en veille :
+        // sur le direct, on ignore ces pauses qui ne viennent pas de la télécommande
+        if (live && (k == KeyEvent.KEYCODE_MEDIA_PAUSE || k == KeyEvent.KEYCODE_MEDIA_STOP || (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && notRemote(e)))) return true;
         if (asleep) { if (e.getAction() == KeyEvent.ACTION_UP) finishWith(player.getCurrentMediaItemIndex(), player.getCurrentPosition(), player.getDuration()); return true; }
         if (k == KeyEvent.KEYCODE_BACK) {
             if (e.getAction() == KeyEvent.ACTION_UP) {
@@ -770,7 +786,7 @@ public class PlayerActivity extends Activity {
                 case KeyEvent.KEYCODE_CHANNEL_UP: zap(-1); return true;
                 case KeyEvent.KEYCODE_CHANNEL_DOWN: zap(1); return true;
                 case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_PLAY: case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    if (player.isPlaying()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
+                    if (player.getPlayWhenReady()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
                     view.showController(); return true;
                 case KeyEvent.KEYCODE_MEDIA_REWIND: if (shifted()) seek(-10000); else fromStart(); return true;
             }
@@ -778,7 +794,7 @@ public class PlayerActivity extends Activity {
             if (!shifted() && k == KeyEvent.KEYCODE_DPAD_LEFT && e.getRepeatCount() == 0) { fromStart(); return true; }
             if (shifted() && (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)) { boolean held = e.getRepeatCount() > 0; seek((k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1) * (held ? 60000 : 10000)); return true; }
             if (view.isControllerFullyVisible() && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && !err) {
-                if (player.isPlaying()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
+                if (player.getPlayWhenReady()) { player.pause(); if (!shifted()) pausedAt = System.currentTimeMillis(); } else if (shifted()) player.play(); else resumeLive();
                 view.showController(); return true;
             }
             if (err && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) { retries = 0; errText.setVisibility(View.GONE); player.prepare(); player.play(); return true; }
@@ -788,7 +804,7 @@ public class PlayerActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_UP: zap(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zap(1); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                        if (!player.isPlaying() && !err) { if (shifted()) player.play(); else resumeLive(); }
+                        if (!player.getPlayWhenReady() && !err) { if (shifted()) player.play(); else resumeLive(); }
                         view.showController(); return true;
                     case KeyEvent.KEYCODE_INFO: case KeyEvent.KEYCODE_MENU:
                         view.showController(); return true;
