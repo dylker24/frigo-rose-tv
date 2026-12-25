@@ -26,10 +26,13 @@ for a in D["manque"]:
         except urllib.error.HTTPError as x:print(a,x.code,x.read()[:300],flush=True);time.sleep(3)
         except Exception as x:print(a,x,flush=True);time.sleep(5)
     for p in r or[]:
+        plat=lambda v:v if isinstance(v,str)else" ".join(plat(x)for x in(v.values()if isinstance(v,dict)else v)if x)if v else""
+        p["product_name"]=" ".join(dict.fromkeys(plat(v)for k,v in p.items()if k.startswith("product_name")and v));p["product_name_fr"]=""
+        p["brands"]=re.sub(r"\bxx:","",plat(p.get("brands")))
         if isinstance(p.get("brands"),list):p["brands"]=", ".join(p["brands"])
         p["image_front_url"]=p.get("image_front_url")or p.get("image_url")or ph(p)
-    if r and a==D["manque"][0]:print(json.dumps(r[0],ensure_ascii=False)[:900])
-    l=[p for p in r or[]if any(re.search("wine|vin",c)for c in p.get("categories_tags")or[])and p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
+    if r and a==D["manque"][0]:print(json.dumps({k:v for k,v in r[0].items()if"name"in k or"image"in k or k in("brands","code")},ensure_ascii=False)[:2500])
+    l=[p for p in r or[]if any(re.search("wine|vin",c)for c in (p.get("categories_tags")or p.get("categories")or[]))and p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
     out[a]=[]
     for p in l:
         if len(out[a])>=9:break
