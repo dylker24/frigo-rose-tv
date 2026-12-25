@@ -18,7 +18,7 @@ def ph(p):
 out={};T0=time.time()
 for a in D["manque"]:
     q=a.replace(" d'Alsace","").replace(" - "," ")
-    if time.time()-T0>450:print("temps écoulé avant",a);break
+    if time.time()-T0>520:print("temps écoulé avant",a);break
     u="https://search.openfoodfacts.org/search?"+urllib.parse.urlencode({"q":'"'+q+'"',"langs":"fr,en","page_size":50})
     r=None
     for e in range(2):
@@ -35,7 +35,7 @@ for a in D["manque"]:
     l=[p for p in r or[]if any(re.search("wine|vin",c)for c in (p.get("categories_tags")or p.get("categories")or[]))and p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
     out[a]=[]
     for p in l:
-        if len(out[a])>=9:break
+        if len(out[a])>=6:break
         im=image(p["code"],p["image_front_url"])
         if im and im.width<=im.height*1.05:out[a].append(p)
     print(a,len(r or[]),len(out[a]),flush=True);time.sleep(2)
@@ -46,5 +46,5 @@ for part in range(0,len(K),9):
         d.text((3,r*222+20),norm(a).strip().replace(" ","\n")[:60],"black")
         for c,p in enumerate(out[a]):
             im=Image.open(f"essai/res/ph/{p['code']}.jpg");im.thumbnail((144,204));W.paste(im,(130+c*150,r*222+14));d.text((130+c*150,r*222),f"{c} "+norm(p.get("brands")or"").strip()[:20],"red")
-    W.save(f"essai/res/q{part//9:02}.jpg",quality=82)
-json.dump(out,open("essai/res/off2.json","w"),ensure_ascii=False)
+    W.save(f"essai/res/r{part//9:02}.jpg",quality=82)
+json.dump(out,open("essai/res/off3.json","w"),ensure_ascii=False)
