@@ -228,7 +228,7 @@ Côte de veau|veau escalope|Viande blanche|rr,ba|Mercurey, Chinon, Pessac-Léogn
 Rôti de porc|porc filet mignon|Viande blanche|rl,ba|Morgon, Côtes du Rhône, Pinot Gris d'Alsace|Souple et fruité.
 Travers de porc, barbecue|ribs saucisses grillades merguez chipolatas barbecue|Viande blanche|rr,ro|Côtes du Rhône Villages, Tavel, Fronton|Le fumé aime les rouges du Sud ou un rosé qui a du corps.
 Lapin à la moutarde|lapin|Viande blanche|rl,ba|Chinon, Brouilly, Mâcon-Villages|Un rouge vif supporte bien la moutarde.
-Choucroute|saucisse chou alsace|Viande blanche|bv|Riesling d'Alsace, Sylvaner d'Alsace, Pinot Blanc d'Alsace|La vivacité du riesling allège le plat.
+Choucroute|saucisse chou alsace|Viande blanche|bv|Riesling d'Alsace, Sylvaner d'Alsace, Pinot Blanc d'Alsace|La vivacité du blanc allège le plat.
 Charcuterie|saucisson jambon planche pate rillettes apero|Apéro et entrées|rl,ro|Brouilly, Saumur-Champigny, Marcillac|Un rouge frais et gourmand.
 Plateau de fruits de mer|huitres crevettes bulots crustaces|Poisson et mer|bv,bu|Muscadet Sèvre-et-Maine, Chablis, Picpoul de Pinet|Sec, vif et un peu salin.
 Huîtres|coquillages fruits de mer noel|Poisson et mer|bv,bu|Muscadet Sèvre-et-Maine, Entre-deux-Mers, Chablis|Un blanc tranchant, jamais un rouge tannique.
@@ -263,7 +263,7 @@ Roquefort, bleu|fromage persille fourme|Fromage|mo,vd|Monbazillac, Sauternes, Ba
 Camembert, brie|fromage croute fleurie|Fromage|rl,bu|Saumur-Champigny, Champagne, Fleurie|Souple, sinon l'amertume prend le dessus.
 Plateau de fromages|fromages varies|Fromage|ba,bv,rl|Arbois, Savennières, Saumur-Champigny|Le blanc va avec plus de fromages que le rouge.
 Fondant au chocolat|dessert gateau noir mousse|Dessert|vd|Banyuls, Maury, Porto|Les vins doux rouges sont les seuls à tenir le chocolat noir.
-Tarte aux pommes, tatin|dessert fruit caramel|Dessert|mo|Coteaux du Layon, Jurançon, Monbazillac|La pomme caramélisée adore le chenin doux.
+Tarte aux pommes, tatin|dessert fruit caramel|Dessert|mo|Coteaux du Layon, Jurançon, Monbazillac|La pomme caramélisée adore les vins doux.
 Tarte aux fruits rouges|dessert fraise framboise|Dessert|bu,vd|Champagne, Muscat de Beaumes-de-Venise, Crémant de Loire|Des bulles ou un muscat bien frais.
 Tarte au citron|dessert meringue|Dessert|mo|Jurançon, Vouvray, Pacherenc du Vic-Bilh|Il faut du sucre et de l'acidité.
 Bûche, gâteau à la crème|dessert noel anniversaire|Dessert|bu,mo|Champagne, Crémant de Bourgogne, Monbazillac|Des bulles pour alléger.
@@ -332,3 +332,114 @@ Château-Chalon|Domaine Macle||ba|Le vin jaune : plus de six ans de fût, une bo
 Chignin-Bergeron|André et Michel Quenard||bx|La roussanne de Savoie : abricot et miel, pour les plats de montagne.
 Patrimonio|Domaine Leccia||rp|Le nielluccio corse, cousin du sangiovese italien. Maquis et fruits rouges.
 Ajaccio|Clos Capitoro||rr|Le sciaccarello, un cépage corse poivré et tout en finesse.`.split("\n").map(l=>{const[app,dom,cuv,sty,w]=l.split("|");return{app,dom,cuv,sty,w}});
+/* L'histoire racontée quand on met une bouteille en cave : par appellation, sinon par région */
+const HIST=Object.fromEntries(`Pécharmant|Un tout petit vignoble sur les collines au nord-est de Bergerac, uniquement en rouge. Son secret est sous terre : le « tran », une couche d'argile chargée de fer qui donne au vin sa charpente. On le présente souvent comme le plus grand rouge du Bergeracois.
+Bergerac|Les vignes suivent la Dordogne, juste à l'est de Bordeaux, avec les mêmes cépages. Au Moyen Âge, ses vins descendaient déjà la rivière en gabare pour partir vers l'Angleterre, puis plus tard vers la Hollande.
+Côtes de Bergerac|Le grand frère du bergerac : mêmes coteaux de Dordogne, mais des règles plus strictes et des vins plus concentrés, souvent élevés plus longtemps.
+Monbazillac|Au sud de Bergerac, les brouillards d'automne de la Dordogne et du Gardonne réveillent un champignon, la pourriture noble. Il dessèche les raisins et concentre le sucre. Les Hollandais en raffolaient déjà au XVIIe siècle.
+Cahors|Le berceau du malbec, planté dans les méandres du Lot. Au Moyen Âge, on parlait du « vin noir » de Cahors. Le gel de 1956 a presque tout détruit, et les vignerons ont tout reconstruit jusqu'à l'AOC de 1971.
+Madiran|Au pied des Pyrénées, le royaume du tannat. Les pèlerins de Saint-Jacques en buvaient déjà, et des moines ont fait grandir le vignoble. Le cépage est si tannique que la technique de la micro-oxygénation y a été inventée pour l'assouplir.
+Jurançon|Près de Pau, face aux Pyrénées. La légende raconte qu'on a frotté les lèvres du futur Henri IV avec de l'ail et du jurançon à son baptême. Les raisins restent tard sur la vigne et sèchent au vent chaud du sud.
+Gaillac|L'un des plus vieux vignobles de France, déjà actif à l'époque romaine sur les bords du Tarn. On y trouve des cépages qui n'existent presque nulle part ailleurs, comme le mauzac, le duras ou le braucol.
+Fronton|Entre Toulouse et Montauban, le pays de la négrette, un cépage presque unique au monde au parfum de violette. C'est le vin historique des Toulousains.
+Marcillac|Un petit vignoble de l'Aveyron sur des terres rouge vif. Les moines de Conques y ont développé la vigne, et les mineurs de Decazeville ont longtemps été ses meilleurs clients.
+Irouléguy|Le vignoble du Pays basque français, accroché en terrasses dans la montagne. Les moines de Roncevaux y cultivaient la vigne pour les pèlerins. Il a failli disparaître avant de renaître au XXe siècle.
+Côtes de Bourg|Sur la rive droite de la Gironde, face au Médoc, dans un paysage si vallonné qu'on l'appelle la petite Suisse girondine. La vigne y est installée depuis les Romains, et le malbec y tient plus de place qu'ailleurs à Bordeaux.
+Blaye - Côtes de Bordeaux|Des coteaux autour de la citadelle de Blaye, construite par Vauban et classée à l'UNESCO. Un vignoble ancien, longtemps resté dans l'ombre de ses voisins du Médoc, juste en face.
+Bordeaux|La plus grande appellation du Bordelais. Tout a décollé en 1152, quand Aliénor d'Aquitaine a épousé le futur roi d'Angleterre : les Anglais sont devenus fous de ce vin qu'ils appellent le « claret ».
+Bordeaux Supérieur|Les mêmes terres que le bordeaux, avec des règles plus strictes et un élevage plus long. Souvent le bon plan de la région pour un rouge qui se garde un peu.
+Lussac - Saint-Émilion|L'un des quatre « satellites » de Saint-Émilion, juste au nord, de l'autre côté de la petite rivière Barbanne. Même merlot, sols proches, prix plus doux. Les moines cisterciens y cultivaient déjà la vigne au XIIe siècle.
+Montagne - Saint-Émilion|Le plus grand des satellites de Saint-Émilion, avec ses moulins et ses églises romanes. Le merlot y règne sur des coteaux d'argile et de calcaire.
+Puisseguin - Saint-Émilion|Un satellite de Saint-Émilion perché sur les hauteurs, aux sols d'argile et de calcaire. Des vins francs, pour la table plus que pour la vitrine.
+Castillon - Côtes de Bordeaux|Là où s'est jouée en 1453 la bataille de Castillon, qui a mis fin à la guerre de Cent Ans. Les coteaux prolongent ceux de Saint-Émilion.
+Fronsac|Des collines au-dessus de la Dordogne, où Charlemagne aurait fait bâtir une forteresse. Aux XVIIIe et XIXe siècles, ses vins étaient plus réputés que beaucoup de ses voisins aujourd'hui célèbres.
+Saint-Émilion|Un village médiéval classé à l'UNESCO avec ses vignes, une première mondiale en 1999. Il doit son nom à un moine breton venu vivre ici en ermite au VIIIe siècle. Son église est creusée dans la roche.
+Saint-Émilion Grand Cru|Les mêmes paysages classés à l'UNESCO que Saint-Émilion, mais des rendements plus bas et un élevage plus long. Ses meilleurs châteaux ont leur propre classement, revu régulièrement depuis 1955.
+Pomerol|Un petit plateau sans village célèbre ni classement officiel, et pourtant certains des vins les plus chers du monde. Une argile bleue très particulière y donne des merlots incroyablement veloutés.
+Lalande-de-Pomerol|De l'autre côté de la Barbanne, juste au nord de Pomerol. Les Hospitaliers y accueillaient les pèlerins de Compostelle. Le velours du merlot, sans le prix du voisin.
+Médoc|Une presqu'île entre l'océan et la Gironde. C'était un marais, jusqu'à ce que des ingénieurs hollandais l'assèchent au XVIIe siècle et révèlent ses belles croupes de graviers.
+Haut-Médoc|Le terroir qui entoure les villages les plus célèbres du Médoc. Ses graviers gardent la chaleur et font mûrir le cabernet sauvignon.
+Margaux|La plus étendue des appellations communales du Médoc, sur des graviers très maigres. Ses vins sont connus pour leur finesse et leurs parfums plus que pour leur force.
+Pauillac|Trois des cinq premiers crus classés de Bordeaux sont ici : Lafite, Latour et Mouton. Un petit port sur l'estuaire, des graviers profonds, et un cabernet sauvignon au goût de cassis et de cèdre.
+Saint-Julien|La plus petite des quatre grandes communes du Médoc, mais la plus forte proportion de crus classés. Le juste milieu entre la puissance de Pauillac et la finesse de Margaux.
+Saint-Estèphe|Tout au nord des grandes communes du Médoc. Ses sols plus argileux gardent la fraîcheur, un atout les années très chaudes.
+Pessac-Léognan|Le berceau des grands vins de Bordeaux, aux portes de la ville. Haut-Brion y était déjà servi à Londres au XVIIe siècle. Certaines vignes sont aujourd'hui entourées de maisons.
+Graves|Son nom vient des graviers déposés par la Garonne. C'est le plus ancien vignoble bordelais réputé, à l'aise en rouge comme en blanc.
+Sauternes|Le Ciron, une petite rivière froide, rencontre la Garonne plus tiède : cela fait naître des brouillards et la pourriture noble. On vendange grain par grain, en plusieurs passages. Yquem a son rang à part depuis 1855.
+Chablis|Il y a 150 millions d'années, il y avait la mer ici. Le sol est plein de petites huîtres fossiles, et on leur attribue volontiers le côté iodé du vin. Au printemps, on allume des bougies dans les vignes contre le gel.
+Gevrey-Chambertin|Neuf grands crus dans une seule commune, un record en Bourgogne. Le chambertin était le vin préféré de Napoléon, qui le coupait d'eau.
+Meursault|Un village de blancs, avec son hôtel de ville aux tuiles vernissées. Chaque novembre, la Paulée réunit les vignerons pour un immense repas où chacun apporte ses bouteilles.
+Pommard|Un des noms les plus connus de Bourgogne. L'argile et le fer de ses sols donnent un pinot noir plus costaud que ses voisins.
+Mercurey|Le village le plus réputé de la Côte Chalonnaise. Son nom viendrait d'un temple dédié au dieu Mercure.
+Bourgogne|Ici, les moines de Cluny et de Cîteaux ont étudié la vigne parcelle par parcelle pendant des siècles. Ces petites parcelles, les « climats », sont classées à l'UNESCO depuis 2015.
+Beaujolais|Le pays du gamay, chassé de Bourgogne en 1395 par le duc Philippe le Hardi, qui le trouvait indigne. Il a trouvé son bonheur sur les granites du Beaujolais.
+Brouilly|Le plus grand des dix crus du Beaujolais, autour du mont Brouilly et de sa chapelle, où les vignerons montent chaque année.
+Morgon|Un cru du Beaujolais qui vieillit si bien qu'on dit qu'il « morgonne » : avec l'âge, il se met à ressembler à un bourgogne. Sa colline vedette s'appelle la Côte du Py.
+Fleurie|Un cru du Beaujolais au nom parfait, sur des granites roses. La chapelle de la Madone veille sur les vignes.
+Moulin-à-Vent|Il porte le nom de son vieux moulin, pas d'un village. Le manganèse de son sol donne le cru le plus solide du Beaujolais.
+Saint-Amour|Le cru le plus au nord du Beaujolais. Avec un nom pareil, une bonne partie des bouteilles se vend autour de la Saint-Valentin.
+Côtes du Rhône|Les Romains plantaient déjà ici. Au XVIIIe siècle, les tonneaux du coin étaient marqués « CDR » pour éviter les fraudes, bien avant les appellations modernes.
+Châteauneuf-du-Pape|Quand les papes vivaient à Avignon, au XIVe siècle, ils ont fait bâtir ici leur château d'été. En 1923, ses vignerons ont écrit des règles qui ont servi de modèle aux AOC françaises.
+Gigondas|Au pied des Dentelles de Montmirail. Son nom viendrait du latin « jocunditas », la joie. Les vignes montent en altitude, ce qui garde de la fraîcheur.
+Vacqueyras|Le voisin de Gigondas, village du troubadour Raimbaut de Vaqueiras. Il est passé cru en 1990.
+Tavel|Uniquement du rosé, depuis toujours. Un rosé coloré et charnu, apprécié à la cour des rois de France.
+Hermitage|La légende parle d'un chevalier revenu de croisade, Gaspard de Stérimberg, installé en ermite sur la colline. Au XIXe siècle, on s'en servait même pour renforcer certains bordeaux.
+Côte-Rôtie|Des terrasses si raides que tout se fait à la main, face au soleil, d'où la côte « rôtie ». La syrah y est parfois mariée à un peu de viognier, un cépage blanc.
+Saint-Joseph|Une longue bande de coteaux sur la rive droite du Rhône. Victor Hugo cite le vin de Mauves, un de ses villages, dans Les Misérables.
+Crozes-Hermitage|La grande appellation du nord du Rhône, tout autour de la colline de l'Hermitage. La même syrah, plus facile et plus abordable.
+Condrieu|Le viognier a failli disparaître : dans les années 1960, il ne restait que quelques hectares ici. Quelques vignerons têtus l'ont sauvé, et on en plante maintenant dans le monde entier.
+Saumur-Champigny|Le tuffeau, cette pierre blanche des châteaux de la Loire, est sous les vignes. Les carrières dont on l'a tirée servent aujourd'hui de caves.
+Chinon|Le vin de Rabelais, né tout près et grand amateur de la bouteille du pays. Les caves creusées dans le tuffeau, sous la forteresse, sont immenses.
+Bourgueil|Le cabernet franc, qu'on appelle ici « breton », y serait arrivé par les moines de l'abbaye au Moyen Âge.
+Saint-Nicolas-de-Bourgueil|Un seul village, voisin de Bourgueil, sur des graviers et des sables qui donnent un cabernet franc léger et croquant.
+Vouvray|Des caves creusées dans la roche au bord de la Loire, et un seul cépage roi, le chenin. Selon l'année, il devient sec, moelleux ou pétillant.
+Sancerre|Une colline au-dessus de la Loire, bien connue aujourd'hui pour son blanc. Pourtant, avant le phylloxéra, on y buvait surtout du rouge.
+Pouilly-Fumé|Le « fumé » vient peut-être du voile gris sur les raisins mûrs, ou du goût de pierre à fusil que donne le silex.
+Muscadet Sèvre-et-Maine|Après le terrible gel de 1709, on a replanté près de Nantes un cépage résistant venu de Bourgogne, le melon. Aujourd'hui, on l'élève « sur lie » pour lui donner du relief.
+Riesling d'Alsace|Le cépage roi de l'Alsace, à l'abri des Vosges qui arrêtent la pluie. Colmar est l'une des villes les plus sèches de France.
+Gewurztraminer d'Alsace|« Gewürz » veut dire épice en allemand. C'est un cousin très parfumé du traminer, avec des raisins roses.
+Champagne|Dom Pérignon n'a pas inventé les bulles : ce moine a surtout perfectionné l'art des assemblages. La veuve Clicquot, elle, a trouvé comment rendre le vin limpide. Les caves de craie sont classées à l'UNESCO.
+Picpoul de Pinet|Face à l'étang de Thau et à ses parcs à huîtres. « Piquepoul » voudrait dire « pique-lèvre », à cause de sa fraîcheur.
+Corbières|Un immense vignoble de garrigue, sous les châteaux cathares. Le carignan de vieilles vignes y fait des merveilles.
+Minervois|Il porte le nom de Minerve, une cité cathare assiégée en 1210. Les vignes descendent en gradins de la Montagne Noire.
+Fitou|La plus ancienne AOC de rouge du Languedoc, reconnue en 1948, entre la mer et les Corbières.
+Pic Saint-Loup|Au nord de Montpellier, sous une grande falaise. Il tombe plus de pluie qu'ailleurs en Languedoc et les nuits sont fraîches, ce qui donne des rouges fins.
+Blanquette de Limoux|D'après la tradition, des moines de Saint-Hilaire auraient découvert les bulles ici en 1531, bien avant la Champagne.
+Bandol|Les bateaux partaient du port de Bandol avec des tonneaux marqués d'un « B ». Le mourvèdre veut voir la mer, dit-on ici, et les rouges passent au moins 18 mois sous bois.
+Côtes de Provence|Le plus vieux vignoble de France : les Grecs ont planté la vigne à Marseille il y a 2 600 ans. Les premiers vins étaient sans doute déjà de couleur claire.
+Banyuls|Des terrasses de schiste qui tombent dans la Méditerranée. On ajoute de l'alcool pendant la fermentation pour garder le sucre du raisin, une méthode mise au point à Montpellier au XIIIe siècle.
+Maury|Au pied du château cathare de Quéribus, sur des schistes noirs. Le grenache y donne des vins doux au goût de cacao et de pruneau.
+Arbois|La ville où Louis Pasteur a grandi. C'est ici qu'il a fait des expériences sur la fermentation du vin. En 1936, Arbois a été l'une des toutes premières AOC de France.
+Château-Chalon|Le royaume du vin jaune : au moins six ans et trois mois en fût, sous un voile de levures. La bouteille, le clavelin, fait 62 cl, ce qui resterait d'un litre après tout ce temps.
+Ajaccio|Le vignoble de la ville natale de Napoléon, sur des coteaux de granite. Son cépage, le sciaccarello, veut dire « croquant ».
+Patrimonio|Au nord de la Corse, à l'entrée du cap. C'est la première AOC de l'île, reconnue en 1968.
+Rioja|Au XIXe siècle, des négociants bordelais chassés par les maladies de la vigne sont venus ici avec leurs barriques. L'élevage long en fût est resté la marque de la maison.
+Chianti Classico|Entre Florence et Sienne. Le coq noir sur le goulot rappelle une légende : les deux villes auraient fixé leur frontière grâce à une course de cavaliers partis au chant du coq.
+Barolo|« Le roi des vins, le vin des rois », dit-on dans le Piémont. Le nebbiolo tirerait son nom de la nebbia, le brouillard d'automne.
+Prosecco|Des collines du nord-est de l'Italie. Ses bulles naissent en cuve et non en bouteille, pour garder le fruit tout frais.
+Porto|Des Anglais privés de bordeaux par les guerres se sont tournés vers le Portugal. On ajoutait de l'eau-de-vie pour que le vin supporte le voyage. La vallée du Douro est délimitée depuis 1756.
+Mendoza|Le malbec, venu du Sud-Ouest de la France au XIXe siècle, a trouvé une deuxième vie au pied des Andes, à plus de 800 mètres d'altitude.`.split("\n").map(l=>{const i=l.indexOf("|");return[l.slice(0,i),l.slice(i+1)]}));
+const HREG={
+"Sud-Ouest":"Le Sud-Ouest, c'est une mosaïque de petits vignobles entre Dordogne et Pyrénées, avec des cépages qu'on ne trouve presque nulle part ailleurs. Pendant des siècles, Bordeaux gardait la priorité sur ses propres vins et freinait ceux du « haut pays ».",
+Bordeaux:"Bordeaux exporte ses vins depuis le Moyen Âge, grâce à son port et à ses clients anglais. Sa force, c'est l'assemblage : plusieurs cépages mariés pour équilibrer le vin chaque année.",
+Bourgogne:"En Bourgogne, tout est une histoire de parcelles. Les moines les ont observées pendant des siècles, et ces « climats » sont classés à l'UNESCO depuis 2015. Un rouge, c'est du pinot noir ; un blanc, presque toujours du chardonnay.",
+Beaujolais:"Le Beaujolais, c'est le gamay sur le granite. On met les grappes entières en cuve, ce qui donne ces vins juteux et fruités. Ses dix crus n'ont rien à voir avec le beaujolais nouveau.",
+"Rhône":"La vallée du Rhône est une route du vin depuis les Romains. Au nord, la syrah s'accroche à des pentes raides ; au sud, le grenache profite du soleil et du mistral.",
+Loire:"Le plus long fleuve de France, et l'un de ses vignobles les plus variés. Les rois y ont bâti leurs châteaux et bu les vins du coin. Le style est frais, digeste, tout en finesse.",
+Alsace:"Entre les Vosges et le Rhin, l'Alsace a changé plusieurs fois de pays et gardé les deux cultures. C'est l'une des rares régions de France où le nom du cépage est en grand sur l'étiquette.",
+Champagne:"Un climat froid, des sols de craie et une deuxième fermentation en bouteille : c'est ce qui fait naître les bulles.",
+Languedoc:"Longtemps l'usine à vin de la France, le Languedoc a misé sur la qualité. Garrigue, vieux carignans et vignerons audacieux en font aujourd'hui un beau terrain de bons plans.",
+Roussillon:"Au pied des Pyrénées, en pays catalan, avec énormément de soleil et de vent. Des vieilles vignes de grenache, et une grande tradition de vins doux.",
+Provence:"Les Grecs ont apporté la vigne à Marseille il y a 2 600 ans : c'est le plus vieux vignoble de France. Aujourd'hui, le rosé y est roi.",
+Corse:"Une montagne dans la mer, avec des cépages bien à elle comme le nielluccio et le sciaccarello. Le maquis se retrouve dans le verre.",
+Jura:"Un petit vignoble au goût unique, entre Bourgogne et Suisse. Le savagnin élevé sous voile lui donne ses arômes de noix.",
+Savoie:"Des vignes au pied des Alpes, sur des pentes parfois très raides, avec des cépages de montagne comme la jacquère ou la mondeuse.",
+Espagne:"L'Espagne a la plus grande surface de vignes au monde. Elle aime laisser vieillir ses rouges : « crianza », « reserva » et « gran reserva » indiquent ce temps d'élevage.",
+Italie:"Les Grecs appelaient déjà le sud de l'Italie « Œnotria », la terre du vin. Le pays compte des centaines de cépages, presque un par vallée.",
+Portugal:"Le Portugal garde précieusement ses propres cépages, plus de 200. Et c'est le pays du liège : une bonne partie des bouchons du monde vient de là.",
+Argentine:"La vigne pousse en altitude, au pied des Andes, arrosée par la fonte des neiges.",
+"États-Unis":"En 1976, à Paris, des dégustateurs français ont placé à l'aveugle des vins californiens devant de grands crus français. Le monde du vin ne s'en est jamais remis.",
+Australie:"Des vignes de syrah parmi les plus vieilles du monde, plantées au XIXe siècle et épargnées par le phylloxéra.",
+"Nouvelle-Zélande":"Un vignoble tout jeune : les premiers sauvignons de Marlborough datent des années 1970, et ils ont conquis la planète.",
+France:"Un vin sans région précise : le vigneron est libre de ses cépages et de ses mélanges. On y trouve du très simple comme de vraies pépites."};
+const CEP={Merlot:"rondeur et fruits noirs","Cabernet Sauvignon":"cassis et structure","Cabernet Franc":"framboise et fraîcheur",Malbec:"mûre et couleur profonde",Tannat:"puissance et tanins",Syrah:"poivre et violette",Shiraz:"épices et fruits mûrs",Grenache:"fruits rouges mûrs et chaleur",Mourvèdre:"cuir et fruits noirs",Carignan:"garrigue et caractère",Cinsault:"légèreté et fruits rouges","Pinot Noir":"cerise et finesse",Gamay:"fruits rouges croquants",Négrette:"violette et réglisse","Fer Servadou":"poivre et cassis",Chardonnay:"fleurs blanches et beurre",Sauvignon:"agrumes et vivacité",Sémillon:"miel et rondeur",Muscadelle:"parfum de fleurs",Chenin:"coing et belle acidité",Riesling:"citron et droiture",Gewurztraminer:"rose et litchi",Viognier:"abricot et fleurs","Petit Manseng":"fruits confits et fraîcheur","Gros Manseng":"agrumes et fruits exotiques","Melon de Bourgogne":"citron et sel",Muscat:"raisin frais",Savagnin:"noix et épices",Nielluccio:"maquis et fruits rouges",Sciaccarello:"poivre et finesse",Tempranillo:"cerise et cuir",Sangiovese:"cerise acidulée",Nebbiolo:"rose et tanins fermes",Meunier:"fruit et souplesse"};
