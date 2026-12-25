@@ -1,0 +1,22 @@
+name: Actus du vin (La Cave à Sam)
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["outils/actus_vin.py", ".github/workflows/actus-vin.yml"]
+permissions:
+  contents: write
+jobs:
+  actus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 outils/actus_vin.py "$RUNNER_TEMP/actus.json"
+      - name: Publication sur la branche actus-vin
+        run: |
+          mkdir "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && cp ../actus.json .
+          git init -q -b actus-vin && git add . 
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Actus du vin du jour"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" actus-vin

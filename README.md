@@ -15,4 +15,5 @@ L'appli télé de Frigo Rosé TV (Fire TV / Google TV).
 - `web/dynawatch/` : **Dyna Watch**, les films et séries à voir ensemble façon Netflix (affiches, notes de Dylan et Léna, bandes-annonces, liens TikTok, demande sur Frigo Rosé TV). Ouvrir : https://dylker24.github.io/frigo-rose-tv/dynawatch/
 - `web/dynataches/` : **Dyna Tâches**, les tâches de la maison partagées (récurrences, à tour de rôle, semaine, scores). Ouvrir : https://dylker24.github.io/frigo-rose-tv/dynataches/
 - `web/goats/` : **QG LES GOATS**, le QG GTA 6 de Dylan, Sofian et Calvin (garage commun et mur de captures), synchronisé. Ouvrir : https://dylker24.github.io/frigo-rose-tv/goats/
+- `web/cave-sam/` : **La Cave à Sam**, la cave à vin de Sam (bouteilles, casier, valeur, accords, stats), synchronisée. Les actus arrivent chaque matin via `.github/workflows/actus-vin.yml` (branche `actus-vin`). Ouvrir : https://dylker24.github.io/frigo-rose-tv/cave-sam/
 - `web/dynahub/` : **Dyna**, l'accueil qui regroupe toutes les applis Dyna avec le résumé de la journée (météo, repas, budget, tâches, courses, films, souvenir). Ouvrir : https://dylker24.github.io/frigo-rose-tv/dynahub/
