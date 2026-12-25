@@ -11,19 +11,25 @@ def image(code,u):
     except Exception as e:print("image",code,e);return
     im.thumbnail((420,520));im.save(f,quality=80);time.sleep(.3);return im
 for s in D["sel"]:image(s["code"],s["u"])
+def ph(p):
+    """adresse de la photo de face à partir de la fiche (règle publique d'Open Food Facts)"""
+    c=p["code"].zfill(13);im=p.get("images")or{};k=next((k for k in("front_fr","front_en","front")if k in im),None)or next((k for k in im if k.startswith("front")),None)
+    return k and f"https://images.openfoodfacts.org/images/products/{c[:3]}/{c[3:6]}/{c[6:9]}/{c[9:]}/{k}.{im[k].get('rev')}.400.jpg"
 out={};T0=time.time()
 for a in D["manque"]:
     q=a.replace(" d'Alsace","").replace(" - "," ")
     if time.time()-T0>450:print("temps écoulé avant",a);break
-    u="https://search.openfoodfacts.org/search?"+urllib.parse.urlencode({"q":q+' categories_tags:"en:wines"',"langs":"fr","page_size":50,"fields":"code,product_name,product_name_fr,brands,image_front_url,image_url,unique_scans_n"})
+    u="https://search.openfoodfacts.org/search?"+urllib.parse.urlencode({"q":'"'+q+'"',"langs":"fr,en","page_size":50})
     r=None
     for e in range(2):
         try:r=json.loads(get(u))["hits"];break
+        except urllib.error.HTTPError as x:print(a,x.code,x.read()[:300],flush=True);time.sleep(3)
         except Exception as x:print(a,x,flush=True);time.sleep(5)
     for p in r or[]:
         if isinstance(p.get("brands"),list):p["brands"]=", ".join(p["brands"])
-        p["image_front_url"]=p.get("image_front_url")or p.get("image_url")
-    l=[p for p in r or[]if p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
+        p["image_front_url"]=p.get("image_front_url")or p.get("image_url")or ph(p)
+    if r and a==D["manque"][0]:print(json.dumps(r[0],ensure_ascii=False)[:900])
+    l=[p for p in r or[]if any(re.search("wine|vin",c)for c in p.get("categories_tags")or[])and p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
     out[a]=[]
     for p in l:
         if len(out[a])>=9:break
