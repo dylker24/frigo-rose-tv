@@ -40,6 +40,7 @@ def cand(a):
         if min(im.size)<120 or im.width>im.height*1.25:continue
         im=im.convert("RGBA");b=Image.new("RGBA",im.size,"white");b.alpha_composite(im);im=b.convert("RGB");s=im.size;im.thumbnail((170,230));out.append({"t":t[:120],"u":u,"i":i,"s":s,"im":im})
     return k,out
+import os;os.makedirs("essai/res",exist_ok=True)
 res=dict(cf.ThreadPoolExecutor(8).map(cand,enumerate(idees)))
 for part in range(0,len(idees),10):
     W=Image.new("RGB",(150+7*176,10*250),"#ddd");d=ImageDraw.Draw(W)
