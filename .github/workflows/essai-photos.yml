@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pillow && python3 essai/photos.py
+      - run: pip install -q pillow && python3 essai/diag.py
       - run: |
-          git add essai/res && git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Photos trouvées, à contrôler"
+          git add essai/res && git -c user.name="github-actions" -c user.email="actions@github.com" commit --allow-empty -qm "Photos trouvées, à contrôler"
           git push -q
