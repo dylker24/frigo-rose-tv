@@ -1,0 +1,15 @@
+name: Essai photos (La Cave à Sam)
+on:
+  push:
+    branches: [essai-photos]
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow && python3 essai/photos.py
+      - run: |
+          git add essai/res && git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Photos trouvées, à contrôler"
+          git push -q
