@@ -1,16 +1,16 @@
 /* Repères de La Cave à Sam. Prix = fourchette indicative en magasin/caviste pour une cuvée classique de 75 cl.
    Appellation | région | styles | cépages | prix bas | prix haut | fin de jeunesse | début d'apogée | fin d'apogée (en années) */
 const STYLES={
- rp:{n:"Rouge puissant",c:"Rouge",t:"16 à 18 °C",k:"Carafe 1 à 2 h avant s'il est jeune."},
- rr:{n:"Rouge rond",c:"Rouge",t:"15 à 17 °C",k:"Ouvre-le 30 min avant."},
- rl:{n:"Rouge léger",c:"Rouge",t:"13 à 15 °C",k:"Un quart d'heure au frigo avant de servir."},
- bv:{n:"Blanc sec et vif",c:"Blanc",t:"8 à 10 °C",k:"Sors-le du frigo au dernier moment."},
- ba:{n:"Blanc ample",c:"Blanc",t:"11 à 13 °C",k:"Pas trop froid, sinon il se ferme."},
- bx:{n:"Blanc aromatique",c:"Blanc",t:"9 à 11 °C",k:"Un verre un peu large pour les arômes."},
- mo:{n:"Moelleux ou liquoreux",c:"Moelleux",t:"8 à 10 °C",k:"De petits verres suffisent."},
- ro:{n:"Rosé",c:"Rosé",t:"8 à 11 °C",k:"À boire dans ses deux ans, en général."},
- bu:{n:"Bulles",c:"Bulles",t:"7 à 9 °C",k:"Au seau à glace, pas au congélateur."},
- vd:{n:"Vin doux naturel",c:"Muté",t:"12 à 15 °C",k:"Se garde quelques semaines une fois ouvert."}};
+ rp:{n:"Rouge puissant",c:"Rouge",t:"16 à 18 °C",k:"Carafe 1 à 2 h avant s'il est jeune."},
+ rr:{n:"Rouge rond",c:"Rouge",t:"15 à 17 °C",k:"Ouvre-le 30 min avant."},
+ rl:{n:"Rouge léger",c:"Rouge",t:"13 à 15 °C",k:"Un quart d'heure au frigo avant de servir."},
+ bv:{n:"Blanc sec et vif",c:"Blanc",t:"8 à 10 °C",k:"Sors-le du frigo au dernier moment."},
+ ba:{n:"Blanc ample",c:"Blanc",t:"11 à 13 °C",k:"Pas trop froid, sinon il se ferme."},
+ bx:{n:"Blanc aromatique",c:"Blanc",t:"9 à 11 °C",k:"Un verre un peu large pour les arômes."},
+ mo:{n:"Moelleux ou liquoreux",c:"Moelleux",t:"8 à 10 °C",k:"De petits verres suffisent."},
+ ro:{n:"Rosé",c:"Rosé",t:"8 à 11 °C",k:"À boire dans ses deux ans, en général."},
+ bu:{n:"Bulles",c:"Bulles",t:"7 à 9 °C",k:"Au seau à glace, pas au congélateur."},
+ vd:{n:"Vin doux naturel",c:"Muté",t:"12 à 15 °C",k:"Se garde quelques semaines une fois ouvert."}};
 const APPS=`Pécharmant|Sud-Ouest|rp|Merlot, Cabernet Sauvignon, Cabernet Franc, Malbec|9|18|2|5|10
 Bergerac|Sud-Ouest|rr,bv,ro|Merlot, Cabernet Sauvignon, Cabernet Franc|5|11|1|2|5
 Côtes de Bergerac|Sud-Ouest|rp,mo|Merlot, Cabernet Sauvignon, Cabernet Franc, Malbec|7|15|2|4|8
@@ -269,3 +269,66 @@ Tarte au citron|dessert meringue|Dessert|mo|Jurançon, Vouvray, Pacherenc du Vic
 Bûche, gâteau à la crème|dessert noel anniversaire|Dessert|bu,mo|Champagne, Crémant de Bourgogne, Monbazillac|Des bulles pour alléger.
 Gâteau aux noix|dessert noix perigord|Dessert|vd,mo|Rivesaltes, Banyuls, Monbazillac|Les notes de noix se répondent.
 Apéro entre potes|chips cacahuetes olives aperitif tapas|Apéro et entrées|bv,ro,bu|Côtes de Gascogne, Côtes de Provence, Crémant de Loire|Frais, facile, pas cher.`.split("\n").map(l=>{const[n,m,f,s,a,w]=l.split("|");return{n,m,f,s:s.split(","),a:a.split(", "),w}});
+/* Idées à acheter : appellation | maison | cuvée | style | particularité. Des domaines connus, sans prix (il change selon la cuvée et le vendeur). */
+const IDEES=`Pécharmant|Château de Tiregand||rp|Le sol de Pécharmant cache une couche d'argile et de fer, le « tran », qui donne des rouges solides et de garde.
+Pécharmant|Domaine du Haut-Pécharmant||rp|Un Pécharmant classique de Bergerac, charpenté, qui gagne à attendre quelques années.
+Bergerac|Château Tour des Gendres||rr|Un domaine en bio qui a beaucoup fait pour l'image de Bergerac. Fruité, facile à table.
+Monbazillac|Château de Monbazillac||mo|Un vrai château au milieu des vignes. Liquoreux doré, au miel et aux fruits confits.
+Monbazillac|Château Tirecul La Gravière||mo|L'une des grandes signatures de l'appellation, très concentré, fait pour vieillir longtemps.
+Cahors|Château du Cèdre||rp|Le malbec dans toute sa puissance : couleur presque noire, fruits mûrs, épices.
+Cahors|Clos Triguedina||rp|Une famille de Puy-l'Évêque, au malbec depuis des générations. Dense et de garde.
+Madiran|Château Montus||rp|Le tannat, un des cépages les plus tanniques qui soient. Carafe obligatoire s'il est jeune.
+Jurançon|Domaine Cauhapé||mo|Petit manseng vendangé tard : sucré, mais avec une acidité qui le garde frais.
+Côtes de Gascogne|Domaine Tariquet|Classic|bv|Le blanc d'apéro par excellence : léger, sec, tout en agrumes, et petit prix.
+Marcillac|Domaine du Cros||rl|Le fer servadou de l'Aveyron : poivré, frais, parfait avec une planche.
+Côtes de Bourg|Château Falfas||rr|Un domaine en biodynamie depuis longtemps, sur les coteaux face au Médoc.
+Castillon - Côtes de Bordeaux|Château d'Aiguilhe||rr|Le voisin de Saint-Émilion : même côté merlot velouté, souvent bien moins cher.
+Fronsac|Château Dalem||rp|Des coteaux au-dessus de la Dordogne. Un merlot profond, longtemps sous-estimé.
+Lussac - Saint-Émilion|Château Lyonnat||rr|L'un des plus grands domaines de Lussac. Rond, fruits rouges, prêt assez vite.
+Saint-Émilion Grand Cru|Château Fombrauge||rp|Merlot et cabernet franc : une matière veloutée et des notes boisées.
+Haut-Médoc|Château Sociando-Mallet||rp|Resté hors des classements, mais très suivi par les amateurs. Taillé pour la garde.
+Moulis|Château Chasse-Spleen||rp|La plus petite appellation du Médoc. Élégant, et son nom fait toujours parler à table.
+Pauillac|Château Pédesclaux||rp|Le cabernet sauvignon chez lui : cassis, cèdre, et une longue garde.
+Pomerol|Château La Pointe||rp|Le merlot en version soyeuse. À garder pour une grande occasion.
+Pessac-Léognan|Château Carbonnieux||ba|Un blanc de Bordeaux sérieux, frais et un peu fumé, qui vieillit très bien.
+Sauternes|Château Guiraud||mo|Premier cru classé, en bio. Abricot, orange confite, une bouteille qui traverse les décennies.
+Morgon|Marcel Lapierre||rr|Une figure du vin nature en Beaujolais. Du gamay juteux, loin du beaujolais nouveau.
+Fleurie|Clos de la Roilette||rl|Un gamay plus corsé que ses voisins, à la limite de Moulin-à-Vent.
+Brouilly|Château de la Chaize||rl|Un château du XVIIe siècle entouré de ses vignes. Léger, tout en fruits rouges.
+Chablis|William Fèvre||bv|Un chardonnay tendu : l'ancien sol marin, plein de petites huîtres fossiles, lui donne son caractère.
+Chablis Premier Cru|La Chablisienne||ba|La cave coopérative de Chablis, une valeur sûre pour découvrir les premiers crus.
+Meursault|Château de Meursault||ba|Le blanc de Bourgogne ample : beurre, noisette, et une longue finale.
+Pouilly-Fuissé|Château Fuissé||ba|Au pied de la roche de Solutré. Rond et généreux, plus accessible que Meursault.
+Mercurey|Château de Chamirey||rr|Un pinot noir de la Côte Chalonnaise, pour goûter la Bourgogne sans se ruiner.
+Côtes du Rhône|E. Guigal||rr|Une grande maison d'Ampuis. Son côtes-du-rhône est une des bonnes affaires les plus connues.
+Gigondas|Château de Saint Cosme||rp|Au pied des Dentelles de Montmirail. Grenache puissant, épices et garrigue.
+Châteauneuf-du-Pape|Domaine du Vieux Télégraphe||rp|Le plateau de La Crau et ses galets roulés, qui rendent la chaleur aux vignes la nuit.
+Vacqueyras|Domaine Le Sang des Cailloux||rp|Un rouge du Sud chaleureux et sauvage, pour les viandes grillées.
+Crozes-Hermitage|Alain Graillot||rr|La syrah du nord du Rhône : violette, poivre et olive noire.
+Tavel|Château d'Aquéria||ro|Tavel ne fait que du rosé, et du costaud : un rosé de repas, pas de piscine.
+Condrieu|E. Guigal||bx|Le viognier dans son berceau : abricot, fleurs blanches, texture presque grasse.
+Saumur-Champigny|Domaine des Roches Neuves||rl|Cabernet franc en biodynamie, pur et croquant.
+Chinon|Charles Joguet||rr|Un des premiers à séparer ses parcelles à Chinon. Framboise, graphite, belle garde.
+Bourgueil|Catherine et Pierre Breton||rr|Du cabernet franc en bio, franc et digeste.
+Savennières|Domaine du Closel||ba|Un chenin sec et profond, qui a besoin de temps et d'air.
+Vouvray|Domaine Huet||ba|Le chenin sous toutes ses formes, du sec au moelleux. Regarde bien l'étiquette avant d'acheter.
+Muscadet Sèvre-et-Maine|Domaine de la Pépière||bv|Élevé sur lie, salin, et souvent étonnant après quelques années.
+Sancerre|Domaine Vacheron||bv|Un sauvignon net et minéral, l'ami du crottin de Chavignol.
+Riesling d'Alsace|Trimbach||bv|Droit, sec et précis : le riesling sans sucre qui traîne.
+Gewurztraminer d'Alsace|Hugel||bx|Rose, litchi, épices : on le reconnaît les yeux fermés.
+Champagne|Drappier|Carte d'Or|bu|Une maison familiale de l'Aube, très portée sur le pinot noir. Vineux et gourmand.
+Crémant de Loire|Langlois-Chateau||bu|Des bulles faites comme en Champagne, pour bien moins cher.
+Picpoul de Pinet|Domaine Félines Jourdan||bv|Le blanc des huîtres de Bouzigues : citron et iode.
+Pic Saint-Loup|Domaine de l'Hortus||rp|Des vignes entre deux falaises, des nuits fraîches : un Languedoc tout en finesse.
+Faugères|Domaine Léon Barral||rp|Vignes sur schiste, travail très naturel. Du caractère.
+Terrasses du Larzac|Mas Jullien||rp|Un des domaines qui ont lancé la réputation du coin. Profond et frais.
+Bandol|Domaine Tempier||rp|La référence du mourvèdre : cuir, fruits noirs, et des années devant lui.
+Côtes de Provence|Château Minuty||ro|Le rosé pâle de la presqu'île de Saint-Tropez.
+Cassis|Clos Sainte Magdeleine||bv|Des vignes en terrasses au-dessus de la mer. Un blanc salin, idéal avec le poisson.
+Banyuls|Domaine du Mas Blanc||vd|Un vin doux rouge des terrasses de la côte Vermeille. L'accord rêvé du chocolat.
+Maury|Mas Amiel||vd|Une partie des vins vieillit dehors, au soleil, dans des bonbonnes de verre. Cacao et pruneau.
+Arbois|Domaine Rolet||ba|Le Jura et ses blancs au goût de noix. Dépaysant, et parfait avec le comté.
+Château-Chalon|Domaine Macle||ba|Le vin jaune : plus de six ans de fût, une bouteille de 62 cl et une garde immense.
+Chignin-Bergeron|André et Michel Quenard||bx|La roussanne de Savoie : abricot et miel, pour les plats de montagne.
+Patrimonio|Domaine Leccia||rp|Le nielluccio corse, cousin du sangiovese italien. Maquis et fruits rouges.
+Ajaccio|Clos Capitoro||rr|Le sciaccarello, un cépage corse poivré et tout en finesse.`.split("\n").map(l=>{const[app,dom,cuv,sty,w]=l.split("|");return{app,dom,cuv,sty,w}});

@@ -77,7 +77,7 @@ def ajoute(cat, flux, maxi):
         if d < limite:
             continue
         vus.add(cle)
-        items.append({"t": t, "u": lien, "s": src or urllib.parse.urlparse(lien).netloc.removeprefix("www."), "c": cat, "d": int(d.timestamp() * 1000), "v": v})
+        items.append({"t": t, "u": lien, "s": re.sub(r" (via|on) MSN$", "", src) or urllib.parse.urlparse(lien).netloc.removeprefix("www."), "c": cat, "d": int(d.timestamp() * 1000), "v": v})
         n += 1
     return n
 
@@ -89,12 +89,13 @@ for cat in SUJETS:
             n += ajoute(cat, bing(q), 8)
         except Exception as e:
             print("Échec Bing", q, e)
-    if n < 6:
+    print(cat, n)
+if len(items) < 15:  # secours seulement : ces liens passent par Google avant d'arriver au journal
+    for cat, q in SUJETS.items():
         try:
-            n += ajoute(cat, google(SUJETS[cat]), 12 - n)
+            ajoute(cat, google(q), 10)
         except Exception as e:
             print("Échec Google", cat, e)
-    print(cat, n)
 with cf.ThreadPoolExecutor(12) as ex:
     list(ex.map(image, [x for x in items if "news.google.com" not in x["u"]]))
 for x in items:
