@@ -444,10 +444,10 @@ Australie:"Des vignes de syrah parmi les plus vieilles du monde, plantées au XI
 France:"Un vin sans région précise : le vigneron est libre de ses cépages et de ses mélanges. On y trouve du très simple comme de vraies pépites."};
 const CEP={Merlot:"rondeur et fruits noirs","Cabernet Sauvignon":"cassis et structure","Cabernet Franc":"framboise et fraîcheur",Malbec:"mûre et couleur profonde",Tannat:"puissance et tanins",Syrah:"poivre et violette",Shiraz:"épices et fruits mûrs",Grenache:"fruits rouges mûrs et chaleur",Mourvèdre:"cuir et fruits noirs",Carignan:"garrigue et caractère",Cinsault:"légèreté et fruits rouges","Pinot Noir":"cerise et finesse",Gamay:"fruits rouges croquants",Négrette:"violette et réglisse","Fer Servadou":"poivre et cassis",Chardonnay:"fleurs blanches et beurre",Sauvignon:"agrumes et vivacité",Sémillon:"miel et rondeur",Muscadelle:"parfum de fleurs",Chenin:"coing et belle acidité",Riesling:"citron et droiture",Gewurztraminer:"rose et litchi",Viognier:"abricot et fleurs","Petit Manseng":"fruits confits et fraîcheur","Gros Manseng":"agrumes et fruits exotiques","Melon de Bourgogne":"citron et sel",Muscat:"raisin frais",Savagnin:"noix et épices",Nielluccio:"maquis et fruits rouges",Sciaccarello:"poivre et finesse",Tempranillo:"cerise et cuir",Sangiovese:"cerise acidulée",Nebbiolo:"rose et tanins fermes",Meunier:"fruit et souplesse"};
 /* Vins avec leur vraie photo : appellation | maison | cuvée | style | photo. Photos : contributeurs Open Food Facts, licence CC BY-SA 3.0 */
-`Bergerac|La Cave d'Augustin Florent||rr|3245414914704
-Côtes de Bergerac|Roc de Breyssac|Moelleux|mo|3256220653091
+`Bergerac|La Cave d'Augustin Florent||rr|3245414914704-d
+Côtes de Bergerac|Roc de Breyssac|Moelleux|mo|3256220653091-d
 Monbazillac|Château Haut-Marsalet||mo|3423290185450
-Cahors|Clos des Batuts||rp|3540803257524
+Cahors|Clos des Batuts||rp|3540803257524-d
 Buzet|L'Intact|sans sulfites|rr|08811712
 Côtes de Duras|Berticot|BB de Berticot|bv|3259869654917
 Gaillac|Domaine de Labarthe||rr|3565461115405
@@ -460,21 +460,21 @@ Bordeaux Supérieur|Léo by Léo||rr|3662312014297
 Côtes de Bourg|Château Relais de la Poste||rr|3455882015029
 Blaye - Côtes de Bordeaux|Château Haut Lalande||rr|3480520300489
 Lussac - Saint-Émilion|Vieux Château Chambeau||rr|3507050002185
-Montagne - Saint-Émilion|La Cave d'Augustin Florent||rr|3245414538757
-Médoc|Chevalier de Landérac||rp|3256220367523
+Montagne - Saint-Émilion|La Cave d'Augustin Florent||rr|3245414538757-d
+Médoc|Chevalier de Landérac||rp|3256220367523-d
 Haut-Médoc|Château Barreyres||rp|3211209133452
 Haut-Médoc|Les Hauts de Trintaudon||rp|3286170807121
-Saint-Julien|Château du Glana||rp|3760150610159
+Saint-Julien|Château du Glana||rp|3760150610159-d
 Graves|Château Les Queyrats||rr|20466961
-Sauternes|La Cave d'Augustin Florent||mo|3245414984219
+Sauternes|La Cave d'Augustin Florent||mo|3245414984219-d
 Bourgogne|Couvent des Visitandines|Pinot Noir|rl|3040072714631
 Aloxe-Corton|Émile Chandesais||rp|3267681356827
 Givry|Vignerons de Buxy|Buissonnier|rr|3330540102221
 Crémant de Bourgogne|Veuve Ambal|Grande Cuvée|bu|3299641100010
-Beaujolais|Domaine du Perchoir||rl|3760011901068
+Beaujolais|Domaine du Perchoir||rl|3760011901068-d
 Morgon|Arnaud Aucœur|Côte du Py|rr|3760014286209
-Brouilly|Expert Club||rl|3250390290544
-Moulin-à-Vent|Arnaud Aucœur||rr|3760014287466
+Brouilly|Expert Club||rl|3250390290544-d
+Moulin-à-Vent|Arnaud Aucœur||rr|3760014287466-d
 Saint-Amour|Domaine des Préaux||rl|3264380081326
 Côtes du Rhône|E. Guigal||rr|3536650501002
 Côtes du Rhône|Les Combes de Saint-Sauveur||rr|3211203421852
@@ -485,110 +485,110 @@ Ventoux|Caroline Bonnefoy|Les 3 Terres|rr|3700412103005
 Luberon|Marrenon|Petula|ro|3256811113911
 Crozes-Hermitage|Cave de Tain|Les 3 Lys|rr|3234783143433
 Saint-Joseph|M. Chapoutier||rp|3222473272303
-Muscat de Beaumes-de-Venise|SCA Rhônes||vd|3280790000054
+Muscat de Beaumes-de-Venise|SCA Rhônes||vd|3280790000054-d
 Saumur-Champigny|Domaine d'Aunis||rl|3149070028587
-Saumur-Champigny|Domaine de la Roberdière||rl|3660989119758
+Saumur-Champigny|Domaine de la Roberdière||rl|3660989119758-d
 Bourgueil|La Cave d'Augustin Florent||rr|3245414712102
 Saint-Nicolas-de-Bourgueil|La Cave d'Augustin Florent||rl|3245415839044
-Anjou|Baron de la Varière||rl|3464670001519
-Coteaux du Layon|Expert Club||mo|3250390423881
-Vouvray|C. Greffe|Brut|bu|3215190002780
-Touraine|Secrets de Chai|Sauvignon|bv|3215190002513
-Menetou-Salon|Domaine de Jesmet||bv|3463310025243
+Anjou|Baron de la Varière||rl|3464670001519-d
+Coteaux du Layon|Expert Club||mo|3250390423881-d
+Vouvray|C. Greffe|Brut|bu|3215190002780-d
+Touraine|Secrets de Chai|Sauvignon|bv|3215190002513-d
+Menetou-Salon|Domaine de Jesmet||bv|3463310025243-d
 Quincy|Domaine Philippe Portier||bv|3544980009914
 Cabernet d'Anjou|Château de Mauny||ro|3507110014653
-Crémant de Loire|Marque U|Brut|bu|3256221981773
+Crémant de Loire|Marque U|Brut|bu|3256221981773-d
 Riesling d'Alsace|Cave de Beblenheim||bv|3267980900042
 Pinot Gris d'Alsace|Wolfberger||ba|3221249450341
-Sylvaner d'Alsace|Rosenhof||bv|3256220653381
+Sylvaner d'Alsace|Rosenhof||bv|3256220653381-d
 Crémant d'Alsace|Wolfberger|Rosé|bu|3221240002952
 Champagne|Nicolas Feuillatte|Grande Réserve|bu|3282946015837
 Champagne|G.H. Mumm|Cordon Rouge|bu|3043700103715
-Champagne|Veuve Clicquot|Brut|bu|3049610004104
+Champagne|Veuve Clicquot|Brut|bu|3049610004104-d
 Champagne|Deutz|Brut|bu|3359952005005
 Champagne|Tsarine|Cuvée Premium|bu|3416181017169
 Corbières|Château Vaugelas||rr|3443660001760
 Minervois|Artix||rr|3700956501954
-Fitou|Réserve des Tamaris||rp|3660989255869
+Fitou|Réserve des Tamaris||rp|3660989255869-d
 Saint-Chinian|Col de la Serre||rr|3379431111713
-Faugères|Mas Olivier||rp|3270871036034
+Faugères|Mas Olivier||rp|3270871036034-d
 Picpoul de Pinet|Ormarine||bv|3186127761219
 Pays d'Oc|Roche Mazet|Merlot|rr|3175520018655
-Banyuls|Itinéraire de nos Régions|Traditionnel|vd|3250390030959
+Banyuls|Itinéraire de nos Régions|Traditionnel|vd|3250390030959-d
 Muscat de Rivesaltes|Château de Caladroy||vd|3576781030675
-Côtes de Provence|Au Bonheur des Dames||ro|3770010350002
+Côtes de Provence|Au Bonheur des Dames||ro|3770010350002-d
 Côtes de Provence|Haussmann|Sélection|ro|3438910871217
 Bandol|La Cave d'Augustin Florent|Rosé|ro|3245415830959
 Vin de Savoie|Domaine Charles Gonnet|Chignin|bv|3416890000100
-Rioja|Marqués de Cáceres||rp|8410406311006
-Prosecco|Riccadonna||bu|8000368202605
-Porto|Sandeman|Ruby|vd|5601083001585
+Rioja|Marqués de Cáceres||rp|8410406311006-d
+Prosecco|Riccadonna||bu|8000368202605-d
+Porto|Sandeman|Ruby|vd|5601083001585-d
 Chablis|Famille Brocard|Sainte Céline|bv|3436804103413
 Tavel|Château d'Aquéria||ro|3481661065756
 Saumur|Terre de Brézé|Chenin|bv|3760188290514
-Pécharmant|Domaine des Costes|Cuvée Tradition|rp|3502680000020
+Pécharmant|Domaine des Costes|Cuvée Tradition|rp|3502680000020-d
 Pécharmant|Château Corbiac||rp|3760025600087
-Pécharmant|Château Le Charmeil||rp|3392320680725
+Pécharmant|Château Le Charmeil||rp|3392320680725-d
 Madiran|Clos de l'Église||rp|3760079840064
 Madiran|Domaine Moutha||rp|3270250384657
 Meursault|Guy Bocard|Charmes Premier Cru|ba|2000000001497
 Saint-Véran|Domaine Clos de Chevigne||ba|3760165608868
 Mâcon-Villages|Clos de Pize||bv|3443200820189
-Sancerre|Florian Mollet||bv|3285640110525
+Sancerre|Florian Mollet||bv|3285640110525-d
 Sancerre|Domaine Pierre Martin|Chavignol|bv|3770002602065
-Arbois|Fruitière Vinicole d'Arbois|Savagnin|ba|3305490003546
+Arbois|Fruitière Vinicole d'Arbois|Savagnin|ba|3305490003546-d
 Pomerol|Château du Tailhas||rp|3660989153066
 Pomerol|Le Carillon de Rouget||rp|3258691587646
 Mercurey|Albert Bichot||rr|3296311134009
 Pouilly-Fuissé|Clos Reyssier||ba|3490870262016
 Chinon|Domaine de la Morandière||rr|3512673118755
 Chinon|Prince de la Devinière||rr|3172250000134
-Savennières|Moulin de Chauvigné||ba|3570550000432
-Muscadet Sèvre-et-Maine|Château de la Métairie||bv|3586260205111
-Muscadet Sèvre-et-Maine|Domaine Gadais|Tradition|bv|3541740001263
+Savennières|Moulin de Chauvigné||ba|3570550000432-d
+Muscadet Sèvre-et-Maine|Château de la Métairie||bv|3586260205111-d
+Muscadet Sèvre-et-Maine|Domaine Gadais|Tradition|bv|3541740001263-d
 Pinot Blanc d'Alsace|Jean-Victor Schutz||bv|3760039905215
-Chianti Classico|Valiano||rr|8007674005074
-Saint-Émilion|Château Grand Bigaroux||rp|3192371104214
-Saint-Émilion|Léo de la Gaffelière||rp|3662312016949
-Pessac-Léognan|Château Olivier||rp|3760072792513
-Entre-deux-Mers|La Cave d'Augustin Florent||bv|3245415566780
+Chianti Classico|Valiano||rr|8007674005074-d
+Saint-Émilion|Château Grand Bigaroux||rp|3192371104214-d
+Saint-Émilion|Léo de la Gaffelière||rp|3662312016949-d
+Pessac-Léognan|Château Olivier||rp|3760072792513-d
+Entre-deux-Mers|La Cave d'Augustin Florent||bv|3245415566780-d
 Fleurie|Domaine de la Madone||rl|3760067610013
-Gewurztraminer d'Alsace|Cave de Turckheim||bx|3274550822260
+Gewurztraminer d'Alsace|Cave de Turckheim||bx|3274550822260-d
 Chignin-Bergeron|Jean-François Quénard|Au Pied des Tours|bx|2000000069136
 Mendoza|Morador|Malbec|rp|01558098
 Fronton|Château Saint-Louis||rr|3760081153046
 Pacherenc du Vic-Bilh|Chênaie du Tilh||mo|3270040270139
 Marcillac|Les Burons||rl|3373380000210
-Pauillac|La Tourelle de Croizet-Bages||rp|3450301123408
+Pauillac|La Tourelle de Croizet-Bages||rp|3450301123408-d
 Chablis Premier Cru|Olivier Tricon|Montée de Tonnerre|ba|3506124250118
 Volnay|Hospices de Beaune|Santenots, Cuvée Gauvain|rr|3296311160015
 Puligny-Montrachet|Jean Féry et Fils|Les Nosroyes|ba|2000000069109
 Beaujolais-Villages|Baronne du Chatelard|Vieilles Vignes|rl|3760050613090
-Châteauneuf-du-Pape|Clos de la Font du Pape||rp|3760145709202
+Châteauneuf-du-Pape|Clos de la Font du Pape||rp|3760145709202-d
 Gigondas|Le Forlancier||rp|3453169173288
-Cornas|Cave de Tain|Grand Classique|rp|3234787103907
+Cornas|Cave de Tain|Grand Classique|rp|3234787103907-d
 Condrieu|Roland Grangier|Les Terrasses|bx|3760164011454
 Beaumes-de-Venise|Rhonéa|Terres du Trias|rp|3280790011531
 Pouilly-Fumé|Domaine Moreux||bv|3453555800057
-Muscat d'Alsace|Wolfberger||bx|3221249550348
+Muscat d'Alsace|Wolfberger||bx|3221249550348-d
 Limoux|Château Villelongue|Chardonnay|ba|3500610112157
-Maury|Reflets de France|Grenat|vd|3245390159090
+Maury|Reflets de France|Grenat|vd|3245390159090-d
 Rivesaltes|Vabé||vd|3013010005412
-Côtes du Jura|Marcel Cabelier|Chardonnay|ba|3570590109355
+Côtes du Jura|Marcel Cabelier|Chardonnay|ba|3570590109355-d
 Château-Chalon|Marcel Cabelier||ba|3570590109379
-Valpolicella|Brigaldara||rl|8032610361020
-Montravel|Château Pique-Sègue||bv|3245390244611
+Valpolicella|Brigaldara||rl|8032610361020-d
+Montravel|Château Pique-Sègue||bv|3245390244611-d
 Saussignac|Époque||mo|3700898214066
 Irouléguy|Domaine Mourguy||rp|3489720000434
 Castillon - Côtes de Bordeaux|Château d'Aiguilhe||rr|3258691444741
-Castillon - Côtes de Bordeaux|Château La Rose Beauséjour||rr|3230711726020
+Castillon - Côtes de Bordeaux|Château La Rose Beauséjour||rr|3230711726020-d
 Fronsac|Château La Venelle||rp|3433330059733
 Canon-Fronsac|Château Caillou||rp|3433330061873
 Saint-Émilion Grand Cru|Château La Grâce Dieu Les Menuts||rp|3760196260141
 Puisseguin - Saint-Émilion|Château Fongaban||rr|3770009106023
 Lalande-de-Pomerol|Château Vieille Dynastie||rr|3760172290223
 Moulis|Château Poujeaux||rp|3441941111108
-Listrac-Médoc|Château La Bécade||rp|3326801192049
+Listrac-Médoc|Château La Bécade||rp|3326801192049-d
 Margaux|Château du Tertre||rp|3277034723404
 Saint-Estèphe|Tour des Termes|Préface|rp|3466661401902
 Loupiac|Château Pontac||mo|3760237477484
@@ -604,14 +604,14 @@ Chiroubles|Domaine du Pressoir Fleuri|Vieilles Vignes|rl|3760011909606
 Vacqueyras|Rhonéa|Fontimple|rp|3338692320418
 Lirac|Château de Montfaucon||rp|3760007340024
 Côte-Rôtie|E. Guigal|Brune et Blonde|rp|3536650102001
-Montlouis|Domaine de la Taille aux Loups|Rémus|ba|2000000111628
+Montlouis|Domaine de la Taille aux Loups|Rémus|ba|2000000111628-d
 Alsace Grand Cru|Wolfberger|Steinert|ba|3221249863158
-Minervois-La Livinière|Domaine des Garennes||rp|3245390248329
+Minervois-La Livinière|Domaine des Garennes||rp|3245390248329-d
 Pic Saint-Loup|Mazet|Cuvée Réserve|rp|3186128028366
 Languedoc|Mythique||rr|3308440039435
 Côtes du Roussillon Villages|Gérard Bertrand|La Combe du Roy|rp|3514120106650
-Côtes du Roussillon|Domaine Cazes|John Wine|rr|3248847750208
+Côtes du Roussillon|Domaine Cazes|John Wine|rr|3248847750208-d
 Collioure|Domaine de la Rectorie|L'Argile|ba|3346040034429
 Coteaux d'Aix-en-Provence|Le Cellier de Saint-Louis||ro|3269210254611
-Patrimonio|Domaine Leccia||rp|3354720000015
+Patrimonio|Domaine Leccia||rp|3354720000015-d
 Vin de Corse|L'Âme du Terroir||rr|3257981174849`.split("\n").forEach(l=>{const[app,dom,cuv,sty,ph]=l.split("|"),x=IDEES.find(x=>x.dom===dom&&x.app===app&&!x.ph&&!x.cuv===!cuv);if(x)Object.assign(x,{ph,sty,cuv});else IDEES.push({app,dom,cuv,sty,ph,w:""})});
