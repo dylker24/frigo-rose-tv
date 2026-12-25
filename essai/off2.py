@@ -1,7 +1,7 @@
 import json,re,io,os,time,unicodedata,urllib.parse,urllib.request
 from PIL import Image,ImageDraw,ImageOps
 UA={"User-Agent":"LaCaveASam/1.0 (appli perso, github.com/dylker24/frigo-rose-tv)"}
-def get(u):return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read()
+def get(u):return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=20).read()
 def norm(s):return " "+re.sub(r"\s+"," ",re.sub(r"[^a-z0-9]+"," ",unicodedata.normalize("NFD",(s or"").lower()).encode("ascii","ignore").decode())).replace(" st "," saint ").strip()+" "
 D=json.load(open("essai/passe2.json"));os.makedirs("essai/res/ph",exist_ok=True)
 def image(code,u):
@@ -11,21 +11,25 @@ def image(code,u):
     except Exception as e:print("image",code,e);return
     im.thumbnail((420,520));im.save(f,quality=80);time.sleep(.3);return im
 for s in D["sel"]:image(s["code"],s["u"])
-out={}
+out={};T0=time.time()
 for a in D["manque"]:
     q=a.replace(" d'Alsace","").replace(" - "," ")
-    u="https://world.openfoodfacts.org/cgi/search.pl?"+urllib.parse.urlencode({"search_terms":q,"tagtype_0":"categories","tag_contains_0":"contains","tag_0":"wines","sort_by":"unique_scans_n","json":1,"page_size":40,"fields":"code,product_name,product_name_fr,brands,image_front_url,unique_scans_n"})
+    if time.time()-T0>450:print("temps écoulé avant",a);break
+    u="https://search.openfoodfacts.org/search?"+urllib.parse.urlencode({"q":q+' categories_tags:"en:wines"',"langs":"fr","page_size":50,"fields":"code,product_name,product_name_fr,brands,image_front_url,image_url,unique_scans_n"})
     r=None
-    for e in range(4):
-        try:r=json.loads(get(u))["products"];break
-        except Exception as x:print(a,x);time.sleep(30)
+    for e in range(2):
+        try:r=json.loads(get(u))["hits"];break
+        except Exception as x:print(a,x,flush=True);time.sleep(5)
+    for p in r or[]:
+        if isinstance(p.get("brands"),list):p["brands"]=", ".join(p["brands"])
+        p["image_front_url"]=p.get("image_front_url")or p.get("image_url")
     l=[p for p in r or[]if p.get("image_front_url")and norm(q)in norm((p.get("brands")or"")+" "+(p.get("product_name_fr")or p.get("product_name")or""))]
     out[a]=[]
     for p in l:
         if len(out[a])>=9:break
         im=image(p["code"],p["image_front_url"])
         if im and im.width<=im.height*1.05:out[a].append(p)
-    print(a,len(r or[]),len(out[a]),flush=True);time.sleep(8)
+    print(a,len(r or[]),len(out[a]),flush=True);time.sleep(2)
 K=[a for a in out if out[a]]
 for part in range(0,len(K),9):
     W=Image.new("RGB",(130+9*150,9*222),"#ddd");d=ImageDraw.Draw(W)
