@@ -247,10 +247,10 @@ window.iptvClosed=()=>{render()};
 
 /* ---------- navigation ---------- */
 let TABS=[];
-function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"],["rugby","Rugby"]]:[],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
+function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"]]:[],[["rugby","Rugby"]],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
 let TAB="chaines",ZONE="content";
 setTabs(); // "tabs" | "content"
-const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:0,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
+const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:null,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
 function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
 let TI=0;
 function render(){drawTabs();document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("show",s.id==="s-"+TAB));
@@ -323,10 +323,10 @@ function xtOf(u){const m=/^(https?:\/\/[^?#]+?)\/get\.php\?(.*)$/i.exec(String(u
   return q.get("username")&&q.get("password")?{base:m[1].replace(/\/+$/,""),user:q.get("username"),pass:q.get("password")}:null}
 const b64=t=>{try{return decodeURIComponent(escape(atob(t||"")))}catch(e){return t||""}};
 const catLabel=n=>String(n||"").replace(/^[\s|:\-–•▶★✦]*(fr|fra|france|french)\b[\s|:\-–•▶★✦]*/i,"").replace(/[|]+/g," ").replace(/\s{2,}/g," ").trim()||n;
-const chLabel=n=>String(n||"").replace(/^[\s|:\-–•▶★✦]*(fr|fra|france)\b[\s|:\-–•▶★✦]*/i,"").replace(/\s{2,}/g," ").trim()||n;
+const chLabel=n=>String(n||"").replace(/^[\s|:\-–•▶★✦\[(]*(fr|fra|france)[\])]?\s*[|:\-–•▶★✦]+\s*/i,"").replace(/^[\[(](fr|fra)[\])]\s*/i,"").replace(/\s{2,}/g," ").trim()||n;
 const chBase=n=>norm(chLabel(n)).replace(/\b(fhd|uhd|4k|hd|sd|hevc|h265|backup|raw|\d{3,4}p)\b/g,"").replace(/\s+/g," ").trim();
 const IP={kind:"",xt:null,fmt:"ts",cats:null,streams:{},all:null,err:"",busy:false,epg:new Map(),rug:null,rugBusy:false,
-  reset(){["tnt","canal"].forEach(t=>Object.assign(TV[t],{cid:null,list:[]}));Object.assign(IP,{kind:"",xt:null,cats:null,streams:{},all:null,err:"",busy:false,rug:null,rugBusy:false});IP.epg.clear()}};
+  reset(){["tnt","canal"].forEach(t=>Object.assign(TV[t],{list:null,busy:false,err:""}));Object.assign(IP,{kind:"",xt:null,cats:null,streams:{},all:null,err:"",busy:false,rug:null,rugBusy:false});IP.epg.clear()}};
 const xtApi=()=>IP.xt.base+"/player_api.php?username="+enc(IP.xt.user)+"&password="+enc(IP.xt.pass);
 async function ipInit(){
   if(IP.busy||IP.cats)return;IP.busy=true;IP.err="";
@@ -371,34 +371,40 @@ function ipTile(c,on,big){
   ipEpg(c,2,v=>{const p=v[0];if(p&&p.start<=Date.now()){t2.textContent=p.title+" · jusqu'à "+hm(p.stop)}else if(p){t2.textContent="À "+hm(p.start)+" : "+p.title}});
   return t}
 
-/* ----- onglets TNT et Canal : les catégories choisies dans les réglages, mosaïque des chaînes ----- */
-const TV={tnt:{cid:null,list:[],busy:false,err:""},canal:{cid:null,list:[],busy:false,err:""}};
-function tabCats(t){return (IP.cats||[]).filter(c=>(TABC[t]||[]).indexOf(c.id)>=0)}
-async function openCat(t,j){const f=F[t],c=tabCats(t)[j],V=TV[t];if(!c)return;f.c=j;f.i=0;V.cid=c.id;V.list=IP.streams[c.id]||[];V.err="";
-  if(!IP.streams[c.id]){V.busy=true;drawTele(t);try{V.list=await ipStreams(c.id)}catch(e){V.err="Cette catégorie ne répond pas"}V.busy=false}
-  if(TAB===t)drawTele(t)}
+/* ----- onglets TNT et Canal : les chaînes classiques, trouvées automatiquement par leur nom ----- */
+const TNTL=[[1,"TF1",["tf1"]],[2,"France 2",["france 2"]],[3,"France 3",["france 3"]],[4,"France 4",["france 4"]],[5,"France 5",["france 5"]],[6,"M6",["m6"]],[7,"Arte",["arte"]],
+  [8,"LCP",["lcp","lcp an","lcp public senat","public senat"]],[9,"W9",["w9"]],[10,"TMC",["tmc"]],[11,"TFX",["tfx"]],[12,"Gulli",["gulli"]],[13,"BFM TV",["bfm tv","bfmtv"]],[14,"CNews",["cnews","c news"]],
+  [15,"LCI",["lci"]],[16,"franceinfo",["franceinfo","france info"]],[18,"T18",["t18"]],[19,"Novo19",["novo19","novo 19"]],[20,"TF1 Séries Films",["tf1 series films"]],[21,"L'Équipe",["l equipe","lequipe","la chaine l equipe"]],
+  [22,"6ter",["6ter"]],[23,"RMC Story",["rmc story"]],[24,"RMC Découverte",["rmc decouverte"]],[25,"Chérie 25",["cherie 25"]]];
+const CANL=[[0,"Canal+",["canal","canal plus"]],[0,"Canal+ Cinéma(s)",["canal cinema","canal cinemas","canal plus cinema"]],[0,"Canal+ Sport",["canal sport","canal plus sport"]],[0,"Canal+ Foot",["canal foot"]],
+  [0,"Canal+ Sport 360",["canal sport 360"]],[0,"Canal+ Séries",["canal series"]],[0,"Canal+ Grand Écran",["canal grand ecran"]],[0,"Canal+ Box Office",["canal box office"]],[0,"Canal+ Docs",["canal docs","canal doc","canal documentaires"]],[0,"Canal+ Kids",["canal kids","canal family"]]];
+const qScore=n=>/\b(4k|uhd)\b/i.test(n)?0:/\bfhd|1080/i.test(n)?3:/\bhd\b|720/i.test(n)?2:/backup|\b(sd|low)\b/i.test(n)?0.5:1;
+const TV={tnt:{list:null,busy:false,err:""},canal:{list:null,busy:false,err:""}};
+function pickList(all,defs){return defs.map(([num,label,al])=>{let best=null,bs=-1;all.forEach(c=>{const b=chBase(c.name);if(al.indexOf(b)<0)return;const sc=qScore(c.name);if(sc>bs){bs=sc;best=c}});
+  return best?Object.assign({},best,{name:label,num:num||0}):null}).filter(Boolean)}
+async function loadTvLists(){
+  if(TV.tnt.busy)return;TV.tnt.busy=TV.canal.busy=true;
+  try{const k="ftv.tc."+CFG.m3u.length+"."+(CFG.m3u.slice(-12));let c=null;try{c=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+    if(c&&Date.now()-c.t<24*3600000){TV.tnt.list=c.tnt;TV.canal.list=c.canal}
+    else{let all=[];
+      if(IP.kind==="xt"){const fr=new Set(IP.cats.map(x=>x.id));const r=await getJ(xtApi()+"&action=get_live_streams",90000);(r||[]).forEach(x=>{if(fr.has(String(x.category_id))&&!ADULT.test(x.name))all.push(xtChan(x))})}
+      else all=IP.all||[];
+      TV.tnt.list=pickList(all,TNTL);TV.canal.list=pickList(all,CANL);
+      try{localStorage.setItem(k,JSON.stringify({t:Date.now(),tnt:TV.tnt.list,canal:TV.canal.list}))}catch(e){}}
+  }catch(e){TV.tnt.err=TV.canal.err="Je n'arrive pas à charger les chaînes. Réessaie dans un moment."}
+  TV.tnt.busy=TV.canal.busy=false;if(TAB==="tnt"||TAB==="canal")render()}
 function drawTele(t){
   const S=$("s-"+t),f=F[t],V=TV[t],nm=t==="tnt"?"TNT":"Canal";S.textContent="";
   if(!IP.cats){ipInit();showErr(IP.err?nm+" indisponible":"J'ouvre tes chaînes…",IP.err||"");return}
   if(IP.err){showErr(nm+" indisponible",IP.err);return}
-  const CS=tabCats(t);
-  if(!CS.length){showErr("Onglet "+nm+" vide","Choisis ses catégories dans les réglages (roue en haut à droite).");return}
-  if(!CS.some(c=>c.id===V.cid)){if(!V.busy)openCat(t,0);return}
-  let top=.6;
-  if(CS.length>1){const yb=el("div","years ipc"),vis=7,a=Math.max(0,Math.min(f.c-3,CS.length-vis));
-    CS.slice(a,a+vis).forEach((c,k)=>{const j=a+k,b=el("button","yr"+(c.id===V.cid?" sel":"")+(ZONE==="content"&&f.z==="cats"&&j===f.c?" on":""),c.name);b.onclick=()=>{f.z="grid";openCat(t,j)};yb.append(b)});S.append(yb);top=5.6}
-  else f.z="grid";
-  if(V.busy||V.err||!V.list.length){const e=el("div","empty");e.style.top="14rem";e.append(el("b",null,V.busy?"Un instant…":V.err||"Aucune chaîne ici"));S.append(e);return}
-  const box=el("div","mosa ipm"),inn=el("div","mosin");box.style.top=top+"rem";box.append(inn);const C=5,row=Math.floor(f.i/C),a2=Math.max(0,row-1)*C;
-  V.list.slice(a2,a2+C*3).forEach((c,k)=>{const j=a2+k,tl=ipTile(c,ZONE==="content"&&f.z==="grid"&&j===f.i);tl.onclick=()=>{f.i=j;playLive(V.list,j)};inn.append(tl)});S.append(box)}
-function keyTele(k,t){const f=F[t],V=TV[t],CS=tabCats(t);if(!IP.cats||IP.err||!CS.length){if(k==="up")toTabs();return}const C=5;
-  if(f.z==="cats"&&CS.length>1){
-    if(k==="left"&&f.c>0){openCat(t,f.c-1);return}if(k==="right"&&f.c<CS.length-1){openCat(t,f.c+1);return}
-    if(k==="up")return toTabs();if((k==="down"||k==="ok")&&V.list.length)f.z="grid"}
-  else{const L=V.list;
-    if(k==="left"){if(f.i%C>0)f.i--}else if(k==="right"){if(f.i%C<C-1&&f.i<L.length-1)f.i++}
-    else if(k==="up"){if(f.i>=C)f.i-=C;else if(CS.length>1)f.z="cats";else return toTabs()}else if(k==="down"){if(f.i+C<L.length)f.i+=C;else if(Math.floor(f.i/C)<Math.floor((L.length-1)/C))f.i=L.length-1}
-    else if(k==="ok"){playLive(L,f.i);return}}
+  if(!V.list){if(!V.busy&&!V.err)loadTvLists();showErr(V.err?nm+" indisponible":"Je range les chaînes "+nm+"…",V.err||"La première fois prend quelques secondes.");return}
+  if(!V.list.length){showErr("Aucune chaîne "+nm+" trouvée","Ton lien M3U ne semble pas avoir ces chaînes.");return}
+  const L=V.list,box=el("div","mosa ipm"),inn=el("div","mosin");box.style.top=".6rem";box.append(inn);const C=5;f.i=Math.min(f.i,L.length-1);const row=Math.floor(f.i/C),a2=Math.max(0,row-2)*C;
+  L.slice(a2,a2+C*3).forEach((c,k)=>{const j=a2+k,tl=ipTile(c,ZONE==="content"&&j===f.i);if(c.num){const n=el("span","num",String(c.num));tl.firstChild.append(n)}tl.onclick=()=>{f.i=j;playLive(L,j)};inn.append(tl)});S.append(box)}
+function keyTele(k,t){const f=F[t],L=TV[t].list||[];if(!L.length){if(k==="up")toTabs();return}const C=5;
+  if(k==="left"){if(f.i%C>0)f.i--}else if(k==="right"){if(f.i%C<C-1&&f.i<L.length-1)f.i++}
+  else if(k==="up"){if(f.i>=C)f.i-=C;else return toTabs()}else if(k==="down"){if(f.i+C<L.length)f.i+=C;else if(Math.floor(f.i/C)<Math.floor((L.length-1)/C))f.i=L.length-1}
+  else if(k==="ok"){playLive(L,f.i);return}
   drawTele(t)}
 
 /* ----- onglet Rugby : les matchs (en direct et à venir) puis les chaînes qui passent du rugby ----- */
@@ -445,7 +451,7 @@ async function loadDb(){ // classement et résultats (TheSportsDB, gratuit)
   try{const r=await getJ(B+"eventspastleague.php?id=4430",20000);RG.res=((r&&r.events)||[]).slice().reverse()}catch(e){RG.res=[]}
   RG.dbBusy=false;if(TAB==="rugby")drawRugby()}
 function drawRugby(){
-  const S=$("s-rugby"),f=F.rugby;S.textContent="";f.s=f.s||0;
+  const S=$("s-rugby"),f=F.rugby;S.textContent="";if(f.s==null)f.s=CFG.m3u?0:2;
   const yb=el("div","years ipc");RGS.forEach((n,j)=>{const b=el("button","yr"+(j===f.s?" sel":"")+(ZONE==="content"&&f.z==="sec"&&j===f.s?" on":""),n);b.onclick=()=>{f.s=j;f.z="sec";drawRugby()};yb.append(b)});S.append(yb);
   const body=el("div","rgb");S.append(body);
   if(f.s===2||f.s===3){if(!RG.tab&&!RG.dbBusy)loadDb();
@@ -459,6 +465,7 @@ function drawRugby(){
     R.slice(a,a+6).forEach((e,k)=>{const j=a+k,row=el("div","rge"+(ZONE==="content"&&f.z==="list"&&j===f.r?" on":""));
       const w=el("div","rgw");const d=e.dateEvent?new Date(e.dateEvent+"T12:00:00"):null;w.append(el("b",null,d?d.getDate()+" "+MOIS[d.getMonth()]:""),el("small",null,e.intRound?"Journée "+e.intRound:""));
       const m=el("div","rgm rsc");m.append(el("b",null,e.strHomeTeam+"  "+(e.intHomeScore!=null?e.intHomeScore:"–")+" - "+(e.intAwayScore!=null?e.intAwayScore:"–")+"  "+e.strAwayTeam));row.append(w,m);body.append(row)});return}
+  if(!CFG.m3u){body.append(el("div","rgmsg","Pour les matchs et les replays, ajoute ton lien M3U dans les réglages (roue). Le classement et les résultats marchent déjà."));return}
   if(!IP.cats){ipInit();body.append(el("div","rgmsg",IP.err||"Je cherche le rugby…"));return}
   if(IP.err){body.append(el("div","rgmsg",IP.err));return}
   if(f.s===1){if(!RG.rep&&!RG.repBusy)loadReplays();
@@ -481,7 +488,7 @@ function drawRugby(){
   CHS.slice(a2,a2+C).forEach((c,k)=>{const j=a2+k,t=ipTile(c,ZONE==="content"&&f.z==="ch"&&j===f.i);t.onclick=()=>{f.i=j;playLive(CHS,j)};inn.append(t)});body.append(box)}
 function rugPlay(x){if(x.e.start>Date.now()+5*60000){toast("Ça commence "+whenTxt(x.e.start).toLowerCase()+" sur "+x.c.name,4000);return}
   const CHS=(IP.rug&&IP.rug.chans)||[];const i=CHS.findIndex(c=>c.id===x.c.id);if(i>=0)playLive(CHS,i);else playLive([x.c],0)}
-function keyRugby(k){const f=F.rugby;f.s=f.s||0;
+function keyRugby(k){const f=F.rugby;if(f.s==null)f.s=CFG.m3u?0:2;
   if(f.z==="sec"){if(k==="left"&&f.s>0)f.s--;else if(k==="right"&&f.s<RGS.length-1)f.s++;else if(k==="up")return toTabs();
     else if(k==="down"||k==="ok"){if(f.s===0)f.z="ev";else if(f.s===1&&RG.rep&&RG.rep.length)f.z="list";else if(f.s===3&&RG.res&&RG.res.length)f.z="list"}
     return drawRugby()}
@@ -605,14 +612,14 @@ function keyShow(k){const s=SH;if(k==="back"||k==="up"){closeShow();return}
 let SET=null;
 function openSet(){SET={f:0};$("set").classList.add("open");drawSet()}
 function closeSet(){SET=null;$("set").classList.remove("open");render()}
-function setItems(){const cs=CFG.m3u&&IP.cats&&!IP.err?IP.cats:[];return ["m3u",...ALL.map(c=>c.num),...cs.map(c=>"tnt:"+c.id),...cs.map(c=>"canal:"+c.id),"save","cancel"]}
+function setItems(){const cs=[];return ["m3u",...ALL.map(c=>c.num),...cs.map(c=>"tnt:"+c.id),...cs.map(c=>"canal:"+c.id),"save","cancel"]}
 function drawSet(){const S=$("set");S.textContent="";S.append(el("h1",null,"Réglages"));
   const it=setItems(),f=SET.f;
   const s1=el("div","sf");s1.append(el("label",null,"Source M3U pour ajouter d'autres chaînes (lien)"));const inp=el("input"+"");inp.id="m3u";inp.value=SET.m3u!=null?SET.m3u:CFG.m3u;inp.placeholder="http://…/liste.m3u";if(f===0)inp.className="on";inp.oninput=()=>SET.m3u=inp.value;inp.onfocus=()=>{try{FRIPTV.typing(true)}catch(e){}};inp.onblur=()=>{try{FRIPTV.typing(false)}catch(e){}};s1.append(inp);S.append(s1);
   const s2=el("div","sf");s2.append(el("label",null,"Chaînes de Papi (OK pour cocher ou décocher)"));const ck=el("div","chk");SET.chans=SET.chans||CFG.chans.slice();
   ALL.forEach((c,k)=>{const b=el("button",(SET.chans.includes(c.num)?"y":"")+(f===k+1?" on":""),c.num+" · "+c.name.replace(/\s*TV$/i,""));b.onclick=()=>{SET.f=k+1;toggleCh(c.num)};ck.append(b)});s2.append(ck);S.append(s2);
   SET.tc=SET.tc||{tnt:(TABC.tnt||[]).slice(),canal:(TABC.canal||[]).slice()};
-  if(CFG.m3u){if(!IP.cats&&!IP.err)ipInit();
+  if(false){
     ["tnt","canal"].forEach(t=>{const sx=el("div","sf");sx.append(el("label",null,"Catégories de l'onglet "+(t==="tnt"?"TNT":"Canal")+" (OK pour cocher)"));
       if(!IP.cats){sx.append(el("div","t2",IP.err||"Je charge les catégories…"))}else{const ck2=el("div","chk");
         IP.cats.forEach(c=>{const key=t+":"+c.id,ix=it.indexOf(key),b=el("button",(SET.tc[t].indexOf(c.id)>=0?"y":"")+(f===ix?" on":""),c.name);b.onclick=()=>{SET.f=ix;toggleTc(t,c.id)};ck2.append(b)});sx.append(ck2)}
@@ -621,7 +628,7 @@ function drawSet(){const S=$("set");S.textContent="";S.append(el("h1",null,"Rég
   const on=S.querySelector(".on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest"})}
 function toggleTc(t,id){const a=SET.tc[t],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);drawSet()}
 function toggleCh(n){const a=SET.chans;const i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);drawSet()}
-function saveSet(){const old=CFG.m3u;CFG.m3u=(SET.m3u!=null?SET.m3u:CFG.m3u).trim();if(old!==CFG.m3u){IP.reset();setTabs()}CFG.chans=SET.chans.slice().sort((a,b)=>a-b);LS.set("m3u",CFG.m3u);LS.set("chans",CFG.chans);if(SET.tc&&old===CFG.m3u){TABC.tnt=SET.tc.tnt;TABC.canal=SET.tc.canal;LS.set("tabcats",TABC);["tnt","canal"].forEach(t=>{TV[t].cid=null;F[t].c=0;F[t].i=0})}closeSet();toast("C'est enregistré");VC.chans=null;loadAll()}
+function saveSet(){const old=CFG.m3u;CFG.m3u=(SET.m3u!=null?SET.m3u:CFG.m3u).trim();if(old!==CFG.m3u){IP.reset();setTabs()}CFG.chans=SET.chans.slice().sort((a,b)=>a-b);LS.set("m3u",CFG.m3u);LS.set("chans",CFG.chans);closeSet();toast("C'est enregistré");VC.chans=null;loadAll()}
 function keySet(k){const it=setItems(),n=it.length;
   if(k==="back"){closeSet();return}
   if(k==="ok"){const v=it[SET.f];if(v==="m3u"){const i=$("m3u");i._v0=i.value;i.focus();toast("Appuie encore sur OK pour écrire");return}if(v==="save")return saveSet();if(v==="cancel")return closeSet();if(typeof v==="string"){const [t,id]=v.split(":");toggleTc(t,id);return}toggleCh(v);return}
@@ -632,7 +639,7 @@ function keySet(k){const it=setItems(),n=it.length;
 /* Retour : d'abord on revient au début de l'onglet (1re chaîne), puis aux onglets */
 function goStart(){const f=F[TAB];let moved=false;const z=(o,k,v)=>{if(o[k]!==v){o[k]=v;moved=true}};
   if(TAB==="chaines")z(f,"r",0);else if(TAB==="guide")z(f,"r",0);
-  else if(TAB==="tnt"||TAB==="canal"){if(f.z==="grid"&&f.i!==0)z(f,"i",0);else if(f.c!==0){openCat(TAB,0);f.z="cats";return true}}
+  else if(TAB==="tnt"||TAB==="canal")z(f,"i",0);
   else if(TAB==="rugby"){z(f,"e",0);z(f,"i",0);z(f,"p",0);z(f,"r",0);if(!moved&&f.z!=="sec")z(f,"z","sec")}
   else if(TAB==="club")z(f,"i",0);else if(TAB==="souv"){z(f,"i",0);if(!moved)z(f,"z","years")}
   if(moved)render();return moved}
