@@ -69,6 +69,8 @@ img{display:block}
 .tile .th img.bg{object-position:center 25%;background:var(--s2)}
 .tile .th img.bg{transform:translateZ(0)}
 .mosin .tile{width:auto}
+.vcg{display:grid;gap:1.4rem 1.3rem;padding:.6rem 4rem;margin-bottom:.8rem}.vcg .tile{width:auto}.vcg .tile.on{transform:none;outline-width:.3rem}
+.vcg .tile .t1{font-size:1.7rem}
 .years.ipc{top:.6rem}
 .mosa.ipm{top:5.6rem}
 .ipt .th{background:linear-gradient(160deg,#24242b,#141418);display:grid;place-items:center}
@@ -157,6 +159,12 @@ img{display:block}
 .chk button.on{outline:.2rem solid #fff}
 #set .acts{display:flex;gap:1rem;margin-top:2rem}
 /* lecteur de secours (navigateur, pas l'appli) */
+#pick{position:fixed;inset:0;background:#000;z-index:46;display:none;padding:3.5rem 6rem}#pick.open{display:block}
+#pick h1{font-size:2.6rem;font-weight:900}#pick p{font-size:1.4rem;color:#c8c8cf;margin:.4rem 0 1.4rem}
+.pkc{display:flex;gap:.8rem;overflow:hidden;margin-bottom:1.6rem}.pkm{font-size:1.8rem;color:#c8c8cf;margin-top:4rem;text-align:center}
+.pkg{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
+.pkg button{text-align:left;padding:1.1rem 1.3rem;border-radius:.6rem;background:var(--s1);font-size:1.5rem;font-weight:700;color:#c8c8cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:.25rem solid transparent}
+.pkg button.y{background:#1f3324;color:#fff}.pkg button.y::before{content:"✓ ";color:#5BE37D}.pkg button.on{outline-color:#fff}
 #pl{position:fixed;inset:0;background:#000;z-index:45;display:none}
 #pl.open{display:block}#pl video{width:100%;height:100%}
 </style>
@@ -386,6 +394,8 @@ const CANL=[[0,"Canal+",["canal","canal plus"]],[0,"Canal+ Cinéma(s)",["canal c
   [0,"Canal+ Sport 360",["canal sport 360"]],[0,"Canal+ Séries",["canal series"]],[0,"Canal+ Grand Écran",["canal grand ecran"]],[0,"Canal+ Box Office",["canal box office"]],[0,"Canal+ Docs",["canal docs","canal doc","canal documentaires"]],[0,"Canal+ Kids",["canal kids","canal family"]]];
 const qScore=n=>/\b(4k|uhd)\b/i.test(n)?0:/\bfhd|1080/i.test(n)?3:/\bhd\b|720/i.test(n)?2:/backup|\b(sd|low)\b/i.test(n)?0.5:1;
 const TV={tnt:{list:null,busy:false,err:""},canal:{list:null,busy:false,err:""}};
+const PICK=LS.get("pick",{tnt:null,canal:null}); // chaînes choisies à la main (null = automatique)
+const tvList=t=>PICK[t]||TV[t].list;
 function pickList(all,defs){return defs.map(([num,label,al])=>{let best=null,bs=-1;all.forEach(c=>{const b=chBase(c.name);if(al.indexOf(b)<0)return;const sc=qScore(c.name);if(sc>bs){bs=sc;best=c}});
   return best?Object.assign({},best,{name:label,num:num||0}):null}).filter(Boolean)}
 async function loadTvLists(){
@@ -403,11 +413,11 @@ function drawTele(t){
   const S=$("s-"+t),f=F[t],V=TV[t],nm=t==="tnt"?"TNT":"Canal";S.textContent="";
   if(!IP.cats){ipInit();showErr(IP.err?nm+" indisponible":"J'ouvre tes chaînes…",IP.err||"");return}
   if(IP.err){showErr(nm+" indisponible",IP.err);return}
-  if(!V.list){if(!V.busy&&!V.err)loadTvLists();showErr(V.err?nm+" indisponible":"Je range les chaînes "+nm+"…",V.err||"La première fois prend quelques secondes.");return}
-  if(!V.list.length){showErr("Aucune chaîne "+nm+" trouvée","Ton lien M3U ne semble pas avoir ces chaînes.");return}
-  const L=V.list,box=el("div","mosa ipm"),inn=el("div","mosin");box.style.top=".6rem";box.append(inn);const C=5;f.i=Math.min(f.i,L.length-1);const row=Math.floor(f.i/C),a2=Math.max(0,row-2)*C;
+  if(!PICK[t]&&!V.list){if(!V.busy&&!V.err)loadTvLists();showErr(V.err?nm+" indisponible":"Je range les chaînes "+nm+"…",V.err||"La première fois prend quelques secondes.");return}
+  const L=tvList(t);if(!L.length){showErr("Aucune chaîne "+nm,"Choisis-les dans les réglages (roue) : « Chaînes "+nm+" ».");return}
+  const box=el("div","mosa ipm"),inn=el("div","mosin");box.style.top=".6rem";box.append(inn);const C=5;f.i=Math.min(f.i,L.length-1);const row=Math.floor(f.i/C),a2=Math.max(0,row-2)*C;
   L.slice(a2,a2+C*3).forEach((c,k)=>{const j=a2+k,tl=ipTile(c,ZONE==="content"&&j===f.i);if(c.num){const n=el("span","num",String(c.num));tl.firstChild.append(n)}tl.onclick=()=>{f.i=j;playLive(L,j)};inn.append(tl)});S.append(box)}
-function keyTele(k,t){const f=F[t],L=TV[t].list||[];if(!L.length){if(k==="up")toTabs();return}const C=5;
+function keyTele(k,t){const f=F[t],L=tvList(t)||[];if(!L.length){if(k==="up")toTabs();return}const C=5;
   if(k==="left"){if(f.i%C>0)f.i--}else if(k==="right"){if(f.i%C<C-1&&f.i<L.length-1)f.i++}
   else if(k==="up"){if(f.i>=C)f.i-=C;else return toTabs()}else if(k==="down"){if(f.i+C<L.length)f.i+=C;else if(Math.floor(f.i/C)<Math.floor((L.length-1)/C))f.i=L.length-1}
   else if(k==="ok"){playLive(L,f.i);return}
@@ -545,8 +555,8 @@ function drawClub(){
     const L=VC.chans;if(!L.length){showErr("Vidéoclub vide","Rien à regarder pour l'instant.");return}
     const gh=el("div","gh");gh.style.margin="0 4rem 1.2rem";gh.append(el("h1",null,"Vidéoclub"),el("span",null,"Choisis une chaîne, puis ce que tu veux regarder"));S.append(gh);
     const rows=el("div","rows full"),inn=el("div","rowsin");rows.style.top="5rem";rows.append(inn);
-    const per=6,nr=Math.ceil(L.length/per);f.r=Math.min(f.r,nr-1);
-    for(let ri=Math.max(0,f.r-1);ri<Math.min(nr,f.r+3);ri++){const st=el("div","strip");st.style.marginBottom="1.2rem";
+    const per=4,nr=Math.ceil(L.length/per);f.r=Math.min(f.r,nr-1);
+    for(let ri=Math.max(0,f.r-1);ri<Math.min(nr,f.r+2);ri++){const st=el("div","vcg");st.style.gridTemplateColumns="repeat("+per+",1fr)";
       L.slice(ri*per,ri*per+per).forEach((c,k)=>{const j=ri*per+k,t=el("div","tile"+(ZONE==="content"&&j===f.i?" on":""));const th=el("div","th");
         const ps=(c.posters||[])[0];const pi=ps&&cimg("bg",ST()+ps);if(pi)th.append(pi);else th.append(el("div","ph",c.name));
         th.append(el("span","num",c.n+" "+(c.kind==="movies"?"films":"vidéos")));t.append(th);const tx=el("div","tx");tx.append(el("div","t1",c.name.replace(/\s*TV$/i,"")));t.append(tx);
@@ -555,8 +565,8 @@ function drawClub(){
   /* une chaîne : ses films / épisodes */
   const c=f.ch,L=f.items,poster=f.kind==="movies";const gh=el("div","gh");gh.style.margin="0 4rem 1.2rem";gh.append(el("h1",null,c.name.replace(/\s*TV$/i,"")),el("span",null,L.length?L.length+" à regarder · Retour pour revenir":"Chargement…"));S.append(gh);
   const rows=el("div","rows full"),inn=el("div","rowsin");rows.style.top="5rem";rows.append(inn);
-  const per=poster?7:4,nr=Math.ceil(L.length/per),ri0=Math.floor(f.j/per);
-  for(let ri=Math.max(0,ri0-1);ri<Math.min(nr,ri0+2);ri++){const st=el("div","strip");st.style.marginBottom="1.2rem";
+  const per=poster?6:3,nr=Math.ceil(L.length/per),ri0=Math.floor(f.j/per);
+  for(let ri=Math.max(0,ri0-(poster?0:1));ri<Math.min(nr,ri0+2);ri++){const st=el("div","vcg");st.style.gridTemplateColumns="repeat("+per+",1fr)";
     L.slice(ri*per,ri*per+per).forEach((it,k)=>{const j=ri*per+k,t=el("div","tile"+(poster?" poster":"")+(ZONE==="content"&&j===f.j?" on":""));const th=el("div","th");
       const ii=it.img&&cimg("bg",ST()+it.img);if(ii)th.append(ii);else th.append(el("div","ph",it.title));t.append(th);
       const tx=el("div","tx");tx.append(el("div","t1",vshort(it.title,c.name)),el("div","t2",[it.year,it.dur?Math.round(it.dur/60000)+" min":""].filter(Boolean).join(" · ")));t.append(tx);
@@ -566,11 +576,11 @@ async function openClubChan(c){const f=F.club;f.lvl="chan";f.ch=c;f.items=[];f.j
   try{const r=await getJ(ST()+"/tv/vod/chan?num="+c.num,20000);f.items=r.items||[];f.kind=r.kind}catch(e){toast("Je n'arrive pas à ouvrir cette chaîne")}drawClub()}
 async function playClub(it){toast("C'est parti…");try{const r=await getJ(ST()+"/tv/vod/play?ext="+encodeURIComponent(it.jid),20000);let host="";try{host=new URL(TN()).hostname}catch(e){}playVod(r.proxy?ST()+r.proxy:"http://"+host+":"+(r.port||8096)+r.path,r.title||it.title)}catch(e){toast("Cette vidéo ne veut pas démarrer")}}
 function keyClub(k){const f=F.club;
-  if(f.lvl==="chans"){const L=(VC.chans||[]),per=6;if(!L.length){if(k==="up")toTabs();return}
+  if(f.lvl==="chans"){const L=(VC.chans||[]),per=4;if(!L.length){if(k==="up")toTabs();return}
     if(k==="left"){if(f.i%per>0)f.i--}else if(k==="right"){if(f.i%per<per-1&&f.i<L.length-1)f.i++}
     else if(k==="up"){if(f.i>=per)f.i-=per;else return toTabs()}else if(k==="down"){if(f.i+per<L.length)f.i+=per;else if(Math.floor(f.i/per)<Math.floor((L.length-1)/per))f.i=L.length-1}
     else if(k==="ok"){openClubChan(L[f.i]);return}f.r=Math.floor(f.i/per);drawClub();return}
-  const L=f.items,per=f.kind==="movies"?7:4;
+  const L=f.items,per=f.kind==="movies"?6:3;
   if(k==="back"){f.lvl="chans";drawClub();return}
   if(!L.length){if(k==="up")toTabs();return}
   if(k==="left"){if(f.j%per>0)f.j--}else if(k==="right"){if(f.j%per<per-1&&f.j<L.length-1)f.j++}
@@ -620,13 +630,15 @@ function keyShow(k){const s=SH;if(k==="back"||k==="up"){closeShow();return}
 let SET=null;
 function openSet(){SET={f:0};$("set").classList.add("open");drawSet()}
 function closeSet(){SET=null;$("set").classList.remove("open");render()}
-function setItems(){const cs=[];return ["m3u",...ALL.map(c=>c.num),...cs.map(c=>"tnt:"+c.id),...cs.map(c=>"canal:"+c.id),"save","cancel"]}
+function setItems(){return ["m3u",...ALL.map(c=>c.num),...(CFG.m3u?["pick:tnt","pick:canal"]:[]),"save","cancel"]}
 function drawSet(){const S=$("set");S.textContent="";S.append(el("h1",null,"Réglages"));
   const it=setItems(),f=SET.f;
   const s1=el("div","sf");s1.append(el("label",null,"Source M3U pour ajouter d'autres chaînes (lien)"));const inp=el("input"+"");inp.id="m3u";inp.value=SET.m3u!=null?SET.m3u:CFG.m3u;inp.placeholder="http://…/liste.m3u";if(f===0)inp.className="on";inp.oninput=()=>SET.m3u=inp.value;inp.onfocus=()=>{try{FRIPTV.typing(true)}catch(e){}};inp.onblur=()=>{try{FRIPTV.typing(false)}catch(e){}};s1.append(inp);S.append(s1);
   const s2=el("div","sf");s2.append(el("label",null,"Chaînes de Papi (OK pour cocher ou décocher)"));const ck=el("div","chk");SET.chans=SET.chans||CFG.chans.slice();
   ALL.forEach((c,k)=>{const b=el("button",(SET.chans.includes(c.num)?"y":"")+(f===k+1?" on":""),c.num+" · "+c.name.replace(/\s*TV$/i,""));b.onclick=()=>{SET.f=k+1;toggleCh(c.num)};ck.append(b)});s2.append(ck);S.append(s2);
   SET.tc=SET.tc||{tnt:(TABC.tnt||[]).slice(),canal:(TABC.canal||[]).slice()};
+  if(CFG.m3u){const sx=el("div","sf");sx.append(el("label",null,"Choisir les chaînes des onglets"));const ac0=el("div","acts");ac0.style.marginTop="0";
+    ["tnt","canal"].forEach(t=>{const ix=it.indexOf("pick:"+t),n=PICK[t]?PICK[t].length:null;const b=el("button","btn"+(f===ix?" on":""),"Chaînes "+(t==="tnt"?"TNT":"Canal")+(n!=null?" ("+n+")":" (auto)"));b.onclick=()=>{SET.f=ix;openPick(t)};ac0.append(b)});sx.append(ac0);S.append(sx)}
   if(false){
     ["tnt","canal"].forEach(t=>{const sx=el("div","sf");sx.append(el("label",null,"Catégories de l'onglet "+(t==="tnt"?"TNT":"Canal")+" (OK pour cocher)"));
       if(!IP.cats){sx.append(el("div","t2",IP.err||"Je charge les catégories…"))}else{const ck2=el("div","chk");
@@ -639,9 +651,42 @@ function toggleCh(n){const a=SET.chans;const i=a.indexOf(n);if(i>=0)a.splice(i,1
 function saveSet(){const old=CFG.m3u;CFG.m3u=(SET.m3u!=null?SET.m3u:CFG.m3u).trim();if(old!==CFG.m3u){IP.reset();setTabs()}CFG.chans=SET.chans.slice().sort((a,b)=>a-b);LS.set("m3u",CFG.m3u);LS.set("chans",CFG.chans);closeSet();toast("C'est enregistré");VC.chans=null;loadAll()}
 function keySet(k){const it=setItems(),n=it.length;
   if(k==="back"){closeSet();return}
-  if(k==="ok"){const v=it[SET.f];if(v==="m3u"){const i=$("m3u");i._v0=i.value;i.focus();toast("Appuie encore sur OK pour écrire");return}if(v==="save")return saveSet();if(v==="cancel")return closeSet();if(typeof v==="string"){const [t,id]=v.split(":");toggleTc(t,id);return}toggleCh(v);return}
+  if(k==="ok"){const v=it[SET.f];if(v==="m3u"){const i=$("m3u");i._v0=i.value;i.focus();toast("Appuie encore sur OK pour écrire");return}if(v==="save")return saveSet();if(v==="cancel")return closeSet();if(typeof v==="string"&&v.indexOf("pick:")===0){openPick(v.slice(5));return}toggleCh(v);return}
   if(k==="down"||k==="right")SET.f=Math.min(n-1,SET.f+1);else if(k==="up"||k==="left")SET.f=Math.max(0,SET.f-1);
   if(document.activeElement&&document.activeElement.id==="m3u")document.activeElement.blur();drawSet()}
+
+/* ===== Choix des chaînes d'un onglet (TNT / Canal) : on parcourt les catégories et on coche ===== */
+let PK=null;
+async function openPick(t){
+  if(!IP.cats){toast("Je charge tes chaînes…");await ipInit();if(!IP.cats){toast(IP.err||"Lien M3U injoignable");return}}
+  if(!PICK[t]&&!TV[t].list){toast("Un instant…");await loadTvLists()}
+  PK={t,sel:(PICK[t]||TV[t].list||[]).map(c=>Object.assign({},c)),c:-1,i:0,z:"cats",list:null,busy:false};
+  let o=$("pick");if(!o){o=el("div");o.id="pick";document.body.append(o)}o.classList.add("open");pkList()}
+async function pkList(){const P=PK;if(!P)return;
+  if(P.c<0){P.list=P.sel;drawPick();return}
+  const c=IP.cats[P.c];P.list=IP.streams[c.id]||null;
+  if(!P.list){P.busy=true;drawPick();try{P.list=await ipStreams(c.id)}catch(e){P.list=[]}P.busy=false}
+  if(PK===P)drawPick()}
+const pkHas=c=>PK.sel.some(x=>x.id===c.id);
+function drawPick(){const P=PK,o=$("pick");o.textContent="";const nm=P.t==="tnt"?"TNT":"Canal";
+  o.append(el("h1",null,"Chaînes de l'onglet "+nm),el("p",null,"OK pour ajouter ou enlever une chaîne · Retour pour enregistrer"));
+  const yb=el("div","pkc"),names=["✓ Ma sélection ("+P.sel.length+")"].concat(IP.cats.map(c=>c.name)),cur=P.c+1,vis=7,a=Math.max(0,Math.min(cur-3,names.length-vis));
+  names.slice(a,a+vis).forEach((n,k)=>{const j=a+k;yb.append(el("button","yr"+(j===cur?" sel":"")+(P.z==="cats"&&j===cur?" on":""),n))});o.append(yb);
+  if(P.busy||!P.list){o.append(el("div","pkm","Un instant…"));return}
+  if(!P.list.length){o.append(el("div","pkm",P.c<0?"Aucune chaîne choisie : va dans une catégorie et coche avec OK.":"Aucune chaîne ici."));return}
+  const C=4,R=7,row=Math.floor(P.i/C),a2=Math.max(0,row-R+2)*C,g=el("div","pkg");
+  P.list.slice(a2,a2+C*R).forEach((c,k)=>{const j=a2+k,y=pkHas(c);const b=el("button",(y?"y":"")+(P.z==="grid"&&j===P.i?" on":""),c.name);g.append(b)});o.append(g)}
+function keyPick(k){const P=PK;const C=4;
+  if(k==="back"){PICK[P.t]=P.sel;LS.set("pick",PICK);PK=null;$("pick").classList.remove("open");F[P.t].i=0;toast("C'est enregistré");if(SET)drawSet();return}
+  if(P.z==="cats"){
+    if(k==="left"&&P.c>-1){P.c--;P.i=0;return pkList()}if(k==="right"&&P.c<IP.cats.length-1){P.c++;P.i=0;return pkList()}
+    if((k==="down"||k==="ok")&&P.list&&P.list.length)P.z="grid";return drawPick()}
+  const L=P.list||[];
+  if(k==="left"){if(P.i%C>0)P.i--}else if(k==="right"){if(P.i%C<C-1&&P.i<L.length-1)P.i++}
+  else if(k==="up"){if(P.i>=C)P.i-=C;else P.z="cats"}else if(k==="down"){if(P.i+C<L.length)P.i+=C;else if(Math.floor(P.i/C)<Math.floor((L.length-1)/C))P.i=L.length-1}
+  else if(k==="ok"){const c=L[P.i];if(!c)return;const ix=P.sel.findIndex(x=>x.id===c.id);if(ix>=0)P.sel.splice(ix,1);else P.sel.push(Object.assign({},c,{name:chLabel(c.name).replace(/[\s|]*\b(fhd|uhd|4k|hd|sd|hevc|h265)\b/gi,"").trim()||c.name}));
+    if(P.c<0){P.list=P.sel;P.i=Math.min(P.i,P.sel.length-1);if(!P.sel.length)P.z="cats"}}
+  drawPick()}
 
 /* ---------- télécommande ---------- */
 /* Retour : d'abord on revient au début de l'onglet (1re chaîne), puis aux onglets */
@@ -664,6 +709,7 @@ document.addEventListener("keydown",e=>{
   const now=Date.now();if(now-lastKey<70&&k!=="ok")return;lastKey=now; // touche maintenue : on ne s'emballe pas
   if($("pl").classList.contains("open")){if(k==="back")webStop();return}
   if(SH){keyShow(k);return}
+  if(PK){keyPick(k);return}
   if(SET){keySet(k);return}
   if(k==="back"){
     if(TAB==="club"&&F.club.lvl==="chan"&&ZONE==="content"){F.club.lvl="chans";drawClub();return}
