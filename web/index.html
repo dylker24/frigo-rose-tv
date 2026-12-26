@@ -3813,11 +3813,14 @@ document.addEventListener("keydown",e=>{
 
 let rsT=null;window.addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(["home","guide","chaines"].includes(screen))refreshViews();if(screen==="catalogue")renderCat();if(screen==="souvenirs")renderSv()},200)});
 /* Horloges et rafraîchissement */
+let TICK20=0;
 setInterval(()=>{
   const t=hhmm(Date.now());$("clk2").textContent=t;$("clock").textContent=t;
-  if(screen==="guide")renderGuide();
-  if(screen==="home")renderHome(Date.now()-lastKey<5000);
-  if(screen==="chaines")renderChaines();
+  /* on ne reconstruit pas tout pendant qu'on navigue, et l'accueil complet seulement toutes les 2 min (les images ne se rechargent plus sans arrêt) */
+  const idle=Date.now()-lastKey>4000;TICK20=(TICK20||0)+1;
+  if(screen==="guide"&&idle)renderGuide();
+  if(screen==="home")renderHome(!(idle&&TICK20%6===0));
+  if(screen==="chaines"&&idle)renderChaines();
   if(mgOpen)renderMg();
   if(screen==="live"&&!$("liveui").classList.contains("hide-ui"))renderBanner();
 },20000);
