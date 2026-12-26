@@ -919,6 +919,13 @@ body.vpause #video{visibility:hidden}
 .tvapp .hthumb .tntag,.tvapp .hthumb .n{background:rgba(10,10,14,.78)}
 .tvapp .hbg-tint{mix-blend-mode:normal;opacity:.22}
 .tvapp .cb,.tvapp .cb svg,.tvapp .cb .tip{transition-duration:.16s}
+#myc{position:fixed;inset:0;z-index:9000;background:#0b0b0e;padding:4rem 6rem;color:#fff;font-family:inherit}
+#myc h1{font-size:2.6rem;font-weight:900;margin:0}#myc p{font-size:1.4rem;color:#c8c8cf;margin:.5rem 0 1.6rem}#myc .mycn{margin-top:1.4rem}
+.mycg{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.mycg button{font:inherit;text-align:left;padding:1.1rem 1.3rem;border-radius:.6rem;border:0;font-size:1.5rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:.25rem solid transparent;cursor:pointer}
+.mycg button.y{background:#1f3324;color:#fff}.mycg button.y::before{content:"✓ ";color:#5BE37D}
+.mycg button.off{background:#18181c;color:#77777f;text-decoration:line-through}
+.mycg button.f{outline-color:#fff}
 </style>
 </head>
 <body>
@@ -973,7 +980,6 @@ body.vpause #video{visibility:hidden}
       <button class="tab" data-v="catalogue">Vidéoclub</button>
       <button class="tab" data-v="souvenirs">Souvenirs</button>
       <button class="tab" data-v="search">Rechercher</button>
-      <button class="tab" data-v="demandes">Demandes</button>
       <button class="tab" data-v="settings">Réglages</button>
     </nav>
     <span class="demo-pill" id="demopill" hidden>MODE DÉMO</span>
@@ -1060,6 +1066,10 @@ body.vpause #video{visibility:hidden}
           <button class="btn" id="s-logo-reset">Logo de base</button></div>
         <small>Apparaît dans l'intro et en haut de l'appli. Un PNG sans fond rend le mieux.</small>
         <input type="file" id="s-logo-file" accept="image/*" hidden>
+      </div>
+      <div class="fld"><label>Mes chaînes</label>
+        <div class="logo-row"><button class="btn" id="s-chans">Choisir mes chaînes</button></div>
+        <small>Enlève les chaînes que tu ne regardes jamais : elles disparaissent de l'accueil, du guide et du zapping pour ce profil. L'appli est plus légère et plus claire.</small>
       </div>
       <div class="fld"><label>Mode léger</label>
         <div class="logo-row"><button class="btn" id="s-lite"></button></div>
@@ -1193,6 +1203,9 @@ const MIN=60000, WIN=120*MIN;
 const $=id=>document.getElementById(id);
 const video=$("video");
 
+let ALLCH=[];
+const hidOf=()=>(profile&&profile.hide)||[];
+function visCh(list){const h=hidOf();return h.length?list.filter(c=>h.indexOf(norm(c.name))<0):list}
 let channels=[],progs={},demo=LS.get("frtv_demo","0")==="1";
 let cur=-1,prev=-1,hls=null,screen="splash",zone="content",tabIdx=1;
 let bannerT=null,digitBuf="",digitT=null,toastT=null,waitT=null;
@@ -1324,7 +1337,7 @@ async function loadTunarr(){
     try{const c3=new AbortController(),t3=setTimeout(()=>c3.abort(),10000);const r3=await fetch(base+"/api/channels",{signal:c3.signal});clearTimeout(t3);if(r3.ok){TNID={};(await r3.json()).forEach(c=>{TNID[String(c.number)]=c.id})}}catch(e){}
     if(x){const byName={};for(const k in x.names)byName[norm(x.names[k])]=k;const np={};list.forEach(c=>{np[c.id]=x.map[c.key]||x.map[byName[norm(c.name)]]||[]});progs=np;GUIDE_T=Date.now()}
     else{const old=progs;progs={};list.forEach(c=>{progs[c.id]=old[c.id]||[]});try{dbgPush("guide pas reçu, on garde l'ancien")}catch(e){}}
-    channels=list;
+    ALLCH=list;channels=visCh(list);
     return list.length>0;
   }finally{clearTimeout(to)}
 }
@@ -2787,7 +2800,7 @@ function digit(d){
 }
 
 /* ================= Écrans ================= */
-const TABS=["home","chaines","guide","catalogue","souvenirs","search","demandes","settings"];
+const TABS=["home","chaines","guide","catalogue","souvenirs","search","settings"];
 function setScreen(s){
   {const a0=document.activeElement;if(a0&&/^(INPUT|TEXTAREA)$/.test(a0.tagName)&&s!==screen)a0.blur()}
   screen=s;try{rcSoon()}catch(e){}if(s!=="home")hidePeek();if(s!=="chaines")closeMosaic();setTimeout(fxSync,0);if(s!=="chaines"){clearTimeout(chPrevT);setTimeout(chPreviewPos,0)}
@@ -3175,7 +3188,7 @@ function demKey(k){
 
 /* ================= Réglages ================= */
 let sR=0,sC=0;
-const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
+const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-chans")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
 function renderSettings(){
   if(document.activeElement!==$("s-server"))$("s-server").value=cfg.server;
   if(document.activeElement!==$("s-dem"))$("s-dem").value=cfg.demandes;
@@ -3185,6 +3198,7 @@ function renderSettings(){
   $("s-warm").textContent=warmOn()?"Activé":"Désactivé";
   $("s-ident").textContent=identsOn()?"Activé":"Désactivé";
   $("s-fit").textContent=fitLabel();
+  {const n=hidOf().length;$("s-chans").textContent=n?"Choisir mes chaînes ("+n+" masquée"+(n>1?"s":"")+")":"Choisir mes chaînes"}
   const th=curTheme();$("s-theme").innerHTML='<span class="thm-dot" style="background:'+th.a+'"></span>'+(th.chan?"🏆 ":"")+th.name;
   try{renderUnl()}catch(e){}
   $("s-fest").textContent="Déco : "+FESTS_LABEL[festPref()];
@@ -3418,7 +3432,7 @@ function reqNews(){
   profile.reqSeen=Date.now();saveProfiles();
 }
 function chooseProfile(i){setTimeout(()=>{try{loadWatched(true)}catch(e){}},3000);
-  profile=profiles[i];LS.set("frtv_profile",profile.id);updateChip();chime();publishProfiles();
+  profile=profiles[i];LS.set("frtv_profile",profile.id);applyHidden();updateChip();chime();publishProfiles();
   $("profiles").classList.add("leave");
   setTimeout(()=>{$("profiles").classList.remove("leave");hello(proceed);try{reqNews()}catch(e){}try{applyAV()}catch(e){}},420);
 }
@@ -3496,7 +3510,7 @@ $("ed-save").onclick=()=>{
   if(ed.first){chooseProfileFromEdit(i);return}
   showProfiles();pIdx=i;renderProfiles();
 };
-function chooseProfileFromEdit(i){profile=profiles[i];LS.set("frtv_profile",profile.id);updateChip();chime();publishProfiles();hello(proceed)}
+function chooseProfileFromEdit(i){profile=profiles[i];LS.set("frtv_profile",profile.id);applyHidden();updateChip();chime();publishProfiles();hello(proceed)}
 $("ed-cancel").onclick=()=>showProfiles();
 $("ed-del").onclick=()=>{
   if(!delSure){delSure=true;renderEdit();return}
@@ -3595,8 +3609,8 @@ function endIntro(){
 }
 function skipIntro(){if(!introDone)endIntro()}
 function cacheKey(){return "frtv_cache_"+cfg.server}
-function saveCache(){try{const now=Date.now(),lim={};for(const k in progs)lim[k]=progs[k].filter(p=>p.stop>now-3600000&&p.start<now+18*3600000);LS.trySet(cacheKey(),JSON.stringify({t:now,channels,progs:lim}))}catch(e){}}
-function loadCache(){try{const c=JSON.parse(LS.get(cacheKey(),"null"));if(c&&Date.now()-c.t<12*3600000&&c.channels&&c.channels.length){channels=c.channels;channels.forEach(x=>{x.logo=fixLogo(x.logo)});progs=c.progs||{};return true}}catch(e){}return false}
+function saveCache(){try{const now=Date.now(),lim={};for(const k in progs)lim[k]=progs[k].filter(p=>p.stop>now-3600000&&p.start<now+18*3600000);LS.trySet(cacheKey(),JSON.stringify({t:now,channels:ALLCH.length?ALLCH:channels,progs:lim}))}catch(e){}}
+function loadCache(){try{const c=JSON.parse(LS.get(cacheKey(),"null"));if(c&&Date.now()-c.t<12*3600000&&c.channels&&c.channels.length){ALLCH=c.channels;ALLCH.forEach(x=>{x.logo=fixLogo(x.logo)});channels=visCh(ALLCH);progs=c.progs||{};return true}}catch(e){}return false}
 /* Redessin complet seulement quand on ne touche plus la télécommande (sinon ça saccade pendant qu'on navigue) */
 let idleT=0;function whenIdle(fn){clearTimeout(idleT);const go=()=>{const w=Date.now()-lastKey;if(w<2500){idleT=setTimeout(go,2600-w);return}fn()};go()}
 function refreshViews(){if(Date.now()-lastKey<2500){whenIdle(refreshViews);return}if(screen==="home")renderHome();else if(screen==="guide")renderGuide();else if(screen==="chaines")renderChaines();if(mgOpen)renderMg()}
@@ -3746,7 +3760,22 @@ setInterval(()=>{if(!SV.on&&["home","chaines","guide"].includes(screen)&&Date.no
 ["pointerdown","pointermove","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,()=>{if(SV.on&&ev!=="pointermove")saverClose();lastKey=Date.now()},{passive:true,capture:true}));
 window.addEventListener("blur",()=>{clearTimeout(okT);okT=null;okLong=false});
 document.addEventListener("keyup",e=>{if(keyName(e)!=="ok"||!okT)return;clearTimeout(okT);okT=null;if(okLong){okLong=false;return}runOk()});
+/* ===== Mes chaînes : cocher / décocher les chaînes de ce profil ===== */
+const MYC={open:false,i:0,hide:[]};
+function applyHidden(){if(!ALLCH.length)return;const keep=channels[cur]&&channels[cur].id;channels=visCh(ALLCH);const ix=channels.findIndex(c=>c.id===keep);cur=ix>=0?ix:Math.min(Math.max(cur,0),channels.length-1);try{refreshViews()}catch(e){}}
+function openMyc(){if(!profile){toast("Choisis d'abord un profil");return}if(!ALLCH.length){toast("Les chaînes ne sont pas encore chargées");return}MYC.open=true;MYC.i=0;MYC.hide=hidOf().slice();let o=$("myc");if(!o){o=document.createElement("div");o.id="myc";document.body.append(o)}o.hidden=false;drawMyc()}
+function drawMyc(){const o=$("myc");o.textContent="";const h=document.createElement("h1");h.textContent="Mes chaînes · "+profile.name;const p=document.createElement("p");p.textContent="OK pour garder ou enlever une chaîne · Retour pour enregistrer";o.append(h,p);
+  const g=document.createElement("div");g.className="mycg";const C=3,R=7,row=Math.floor(MYC.i/C),a=Math.max(0,row-R+2)*C;
+  ALLCH.slice(a,a+C*R).forEach((c,k)=>{const j=a+k,off=MYC.hide.indexOf(norm(c.name))>=0,b=document.createElement("button");b.className=(off?"off":"y")+(j===MYC.i?" f":"");b.textContent=(c.num?c.num+" · ":"")+c.name;b.onclick=()=>{MYC.i=j;mycToggle()};g.append(b)});
+  o.append(g);const n=ALLCH.length-MYC.hide.length,f=document.createElement("p");f.className="mycn";f.textContent=n+" chaîne"+(n>1?"s":"")+" gardée"+(n>1?"s":"")+" sur "+ALLCH.length;o.append(f)}
+function mycToggle(){const k=norm(ALLCH[MYC.i].name),ix=MYC.hide.indexOf(k);if(ix>=0)MYC.hide.splice(ix,1);else{if(ALLCH.length-MYC.hide.length<=1){toast("Il faut garder au moins une chaîne");return}MYC.hide.push(k)}drawMyc()}
+function closeMyc(){MYC.open=false;$("myc").hidden=true;profile.hide=MYC.hide.slice();saveProfiles();applyHidden();toast(MYC.hide.length?MYC.hide.length+" chaîne"+(MYC.hide.length>1?"s":"")+" masquée"+(MYC.hide.length>1?"s":"")+" pour "+profile.name:"Toutes les chaînes sont affichées");if(screen==="settings")renderSettings()}
+function mycKey(k){const C=3,L=ALLCH.length;if(k==="back"){closeMyc();return}
+  if(k==="left"){if(MYC.i%C>0)MYC.i--}else if(k==="right"){if(MYC.i%C<C-1&&MYC.i<L-1)MYC.i++}else if(k==="up"){if(MYC.i>=C)MYC.i-=C}else if(k==="down"){if(MYC.i+C<L)MYC.i+=C;else MYC.i=L-1}else if(k==="ok"){mycToggle();return}
+  drawMyc()}
+$("s-chans").onclick=()=>openMyc();
 document.addEventListener("keydown",e=>{
+  if(MYC.open){const k=keyName(e);e.preventDefault();e.stopImmediatePropagation();if(k&&!(e.repeat&&(k==="ok"||k==="back")))mycKey(k);return}
   if(SV.on){e.preventDefault();e.stopImmediatePropagation();saverClose();return}
   if(TM&&!$("tvmsg").hidden&&/^(ok|back)$/.test(keyName(e)||"")){e.preventDefault();e.stopImmediatePropagation();hideTvMsg();return}
   if(SO&&screen==="live"&&!mgOpen&&!ctlMode&&!PK.open&&keyName(e)==="back"){e.preventDefault();e.stopImmediatePropagation();backToLive();return}  // une touche réveille la télé, sans rien faire d'autre
