@@ -454,7 +454,7 @@ Gaillac|Domaine de Labarthe||rr|3565461115405
 Jurançon|Viguerie Royale|Cuvée du Baptême|mo|3300943335076
 Côtes de Gascogne|Domaine Tariquet|Rosé de Pressée|ro|3359880100247
 Côtes de Gascogne|Domaine de Joÿ|Saint-André|bx|3760174330637
-Bordeaux|Baron de Lestac||rr|3211203433220
+Bordeaux|Baron de Lestac||rr|3211203433220-d
 Bordeaux|Mouton Cadet||rr|3262151637376
 Bordeaux Supérieur|Léo by Léo||rr|3662312014297
 Côtes de Bourg|Château Relais de la Poste||rr|3455882015029
@@ -473,9 +473,9 @@ Givry|Vignerons de Buxy|Buissonnier|rr|3330540102221
 Crémant de Bourgogne|Veuve Ambal|Grande Cuvée|bu|3299641100010
 Beaujolais|Domaine du Perchoir||rl|3760011901068-d
 Morgon|Arnaud Aucœur|Côte du Py|rr|3760014286209
-Brouilly|Expert Club||rl|3250390290544-d
-Moulin-à-Vent|Arnaud Aucœur||rr|3760014287466-d
-Saint-Amour|Domaine des Préaux||rl|3264380081326
+Brouilly|Expert Club||rl|3250390290544
+Moulin-à-Vent|Arnaud Aucœur||rr|3760014287466
+Saint-Amour|Domaine des Préaux||rl|3264380081326-d
 Côtes du Rhône|E. Guigal||rr|3536650501002
 Côtes du Rhône|Les Combes de Saint-Sauveur||rr|3211203421852
 Côtes du Rhône Villages|Cellier des Dauphins||rr|14001475
@@ -485,14 +485,14 @@ Ventoux|Caroline Bonnefoy|Les 3 Terres|rr|3700412103005
 Luberon|Marrenon|Petula|ro|3256811113911
 Crozes-Hermitage|Cave de Tain|Les 3 Lys|rr|3234783143433
 Saint-Joseph|M. Chapoutier||rp|3222473272303
-Muscat de Beaumes-de-Venise|SCA Rhônes||vd|3280790000054-d
+Muscat de Beaumes-de-Venise|SCA Rhônes||vd|3280790000054
 Saumur-Champigny|Domaine d'Aunis||rl|3149070028587
-Saumur-Champigny|Domaine de la Roberdière||rl|3660989119758-d
+Saumur-Champigny|Domaine de la Roberdière||rl|3660989119758
 Bourgueil|La Cave d'Augustin Florent||rr|3245414712102
 Saint-Nicolas-de-Bourgueil|La Cave d'Augustin Florent||rl|3245415839044
-Anjou|Baron de la Varière||rl|3464670001519-d
+Anjou|Baron de la Varière||rl|3464670001519
 Coteaux du Layon|Expert Club||mo|3250390423881-d
-Vouvray|C. Greffe|Brut|bu|3215190002780-d
+Vouvray|C. Greffe|Brut|bu|3215190002780
 Touraine|Secrets de Chai|Sauvignon|bv|3215190002513-d
 Menetou-Salon|Domaine de Jesmet||bv|3463310025243-d
 Quincy|Domaine Philippe Portier||bv|3544980009914
@@ -516,7 +516,7 @@ Picpoul de Pinet|Ormarine||bv|3186127761219
 Pays d'Oc|Roche Mazet|Merlot|rr|3175520018655
 Banyuls|Itinéraire de nos Régions|Traditionnel|vd|3250390030959-d
 Muscat de Rivesaltes|Château de Caladroy||vd|3576781030675
-Côtes de Provence|Au Bonheur des Dames||ro|3770010350002-d
+Côtes de Provence|Au Bonheur des Dames||ro|3770010350002
 Côtes de Provence|Haussmann|Sélection|ro|3438910871217
 Bandol|La Cave d'Augustin Florent|Rosé|ro|3245415830959
 Vin de Savoie|Domaine Charles Gonnet|Chignin|bv|3416890000100
@@ -524,7 +524,7 @@ Rioja|Marqués de Cáceres||rp|8410406311006-d
 Prosecco|Riccadonna||bu|8000368202605-d
 Porto|Sandeman|Ruby|vd|5601083001585-d
 Chablis|Famille Brocard|Sainte Céline|bv|3436804103413
-Tavel|Château d'Aquéria||ro|3481661065756
+Tavel|Château d'Aquéria||ro|3481661065756-d
 Saumur|Terre de Brézé|Chenin|bv|3760188290514
 Pécharmant|Domaine des Costes|Cuvée Tradition|rp|3502680000020-d
 Pécharmant|Château Corbiac||rp|3760025600087
@@ -539,23 +539,23 @@ Sancerre|Domaine Pierre Martin|Chavignol|bv|3770002602065
 Arbois|Fruitière Vinicole d'Arbois|Savagnin|ba|3305490003546-d
 Pomerol|Château du Tailhas||rp|3660989153066
 Pomerol|Le Carillon de Rouget||rp|3258691587646
-Mercurey|Albert Bichot||rr|3296311134009
+Mercurey|Albert Bichot||rr|3296311134009-d
 Pouilly-Fuissé|Clos Reyssier||ba|3490870262016
 Chinon|Domaine de la Morandière||rr|3512673118755
 Chinon|Prince de la Devinière||rr|3172250000134
 Savennières|Moulin de Chauvigné||ba|3570550000432-d
-Muscadet Sèvre-et-Maine|Château de la Métairie||bv|3586260205111-d
+Muscadet Sèvre-et-Maine|Château de la Métairie||bv|3586260205111
 Muscadet Sèvre-et-Maine|Domaine Gadais|Tradition|bv|3541740001263-d
 Pinot Blanc d'Alsace|Jean-Victor Schutz||bv|3760039905215
 Chianti Classico|Valiano||rr|8007674005074-d
 Saint-Émilion|Château Grand Bigaroux||rp|3192371104214-d
 Saint-Émilion|Léo de la Gaffelière||rp|3662312016949-d
-Pessac-Léognan|Château Olivier||rp|3760072792513-d
+Pessac-Léognan|Château Olivier||rp|3760072792513
 Entre-deux-Mers|La Cave d'Augustin Florent||bv|3245415566780-d
 Fleurie|Domaine de la Madone||rl|3760067610013
 Gewurztraminer d'Alsace|Cave de Turckheim||bx|3274550822260-d
 Chignin-Bergeron|Jean-François Quénard|Au Pied des Tours|bx|2000000069136
-Mendoza|Morador|Malbec|rp|01558098
+Mendoza|Morador|Malbec|rp|01558098-d
 Fronton|Château Saint-Louis||rr|3760081153046
 Pacherenc du Vic-Bilh|Chênaie du Tilh||mo|3270040270139
 Marcillac|Les Burons||rl|3373380000210
@@ -567,10 +567,10 @@ Beaujolais-Villages|Baronne du Chatelard|Vieilles Vignes|rl|3760050613090
 Châteauneuf-du-Pape|Clos de la Font du Pape||rp|3760145709202-d
 Gigondas|Le Forlancier||rp|3453169173288
 Cornas|Cave de Tain|Grand Classique|rp|3234787103907-d
-Condrieu|Roland Grangier|Les Terrasses|bx|3760164011454
+Condrieu|Roland Grangier|Les Terrasses|bx|3760164011454-d
 Beaumes-de-Venise|Rhonéa|Terres du Trias|rp|3280790011531
 Pouilly-Fumé|Domaine Moreux||bv|3453555800057
-Muscat d'Alsace|Wolfberger||bx|3221249550348-d
+Muscat d'Alsace|Wolfberger||bx|3221249550348
 Limoux|Château Villelongue|Chardonnay|ba|3500610112157
 Maury|Reflets de France|Grenat|vd|3245390159090-d
 Rivesaltes|Vabé||vd|3013010005412
