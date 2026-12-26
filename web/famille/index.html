@@ -83,6 +83,18 @@ img{display:block}
 .rgl{flex:none;width:9rem;height:5rem;display:grid;place-items:center}.rgl img{max-width:100%;max-height:100%;object-fit:contain}
 .rgh{margin:1.6rem 4rem .2rem;font-size:1.8rem;font-weight:800}
 .mosa.rgc{position:relative;left:auto;right:auto;top:auto;bottom:auto;margin:0 3rem}
+.rgb{position:absolute;left:0;right:0;top:6.4rem;bottom:0;overflow:hidden}
+.rgmsg{margin:6rem 4rem;text-align:center;font-size:1.9rem;color:#c8c8cf}
+.rgt{margin:0 4rem;display:flex;flex-direction:column;gap:.35rem}
+.rgr{display:grid;grid-template-columns:4rem 1fr 5rem 5rem 5rem 5rem 6rem;align-items:center;height:3.35rem;padding:0 1.4rem;border-radius:.5rem;background:var(--s1);font-size:1.6rem;font-weight:700}
+.rgr.hd{background:none;color:#b5b5bd;font-size:1.3rem;height:2.4rem}
+.rgr.q{background:#1d2230}
+.rgr span{text-align:center}.rgr .tm{text-align:left;display:flex;align-items:center;gap:1rem;white-space:nowrap;overflow:hidden}
+.rgr .tm img{width:2.4rem;height:2.4rem;object-fit:contain}.rgr .rk{color:#b5b5bd}.rgr .pt{font-weight:900;font-size:1.8rem}
+.rgb>.rge{margin:0 4rem 1rem}
+.rsc b{font-size:2rem!important}
+.rgp{margin:0 3rem;display:grid;grid-template-columns:repeat(6,1fr);gap:1.4rem 1.2rem;padding:1rem}
+.rgp .tile{width:auto}
 /* guide TV */
 .guide{position:absolute;inset:0 0 0 0;padding:0 4rem}
 .gh{display:flex;align-items:baseline;gap:1.5rem;margin:.6rem 0 1.4rem}
@@ -238,7 +250,7 @@ let TABS=[];
 function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"],["rugby","Rugby"]]:[],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
 let TAB="chaines",ZONE="content";
 setTabs(); // "tabs" | "content"
-const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"ev",e:0,i:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
+const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:0,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
 function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
 let TI=0;
 function render(){drawTabs();document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("show",s.id==="s-"+TAB));
@@ -413,28 +425,73 @@ async function loadRugby(){
 function rugEvs(){const now=Date.now();let L=(IP.rug&&IP.rug.evs)||[];
   if(!L.length){try{const c=JSON.parse(localStorage.getItem("ftv.rug")||"null");if(c&&Date.now()-c.t<6*3600000)L=c.evs}catch(e){}}
   const seen=new Set();return L.filter(x=>{if(x.e.stop<=now)return false;const k=norm(x.e.title)+x.e.start;if(seen.has(k))return false;seen.add(k);return true}).slice(0,30)}
+/* Rugby en 4 parties : Matchs à la télé · Replays · Classement · Résultats */
+const RGS=["Matchs à la télé","Replays","Classement Top 14","Résultats"];
+const RG={rep:null,repBusy:false,tab:null,res:null,dbBusy:false,dbErr:""};
+async function loadReplays(){
+  if(RG.repBusy||RG.rep)return;RG.repBusy=true;const out=[];
+  try{if(IP.kind==="xt"){
+    const cats=(await getJ(xtApi()+"&action=get_vod_categories",25000))||[];
+    const pick=cats.filter(c=>/rugby/i.test(c.category_name)||(/sport|replay|match/i.test(c.category_name)&&!NOTFR.test(c.category_name)&&!ADULT.test(c.category_name)&&(FRCAT.test(c.category_name)||!/^\s*[a-z]{2,3}\s*[|:\-]/i.test(c.category_name)))).slice(0,8);
+    for(const c of pick){try{const L=(await getJ(xtApi()+"&action=get_vod_streams&category_id="+enc(c.category_id),30000))||[];const all=/rugby/i.test(c.category_name);
+      L.forEach(v=>{if(all||RUGKW.test(v.name))out.push({id:v.stream_id,title:chLabel(v.name),img:v.stream_icon||v.cover||"",added:+v.added||0,url:IP.xt.base+"/movie/"+enc(IP.xt.user)+"/"+enc(IP.xt.pass)+"/"+v.stream_id+"."+(v.container_extension||"mp4")})})}catch(e){}}
+  }}catch(e){}
+  const seen=new Set();RG.rep=out.filter(x=>!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>b.added-a.added).slice(0,240);
+  RG.repBusy=false;if(TAB==="rugby")drawRugby()}
+function season(){const d=new Date(),y=d.getFullYear();return d.getMonth()>=7?y+"-"+(y+1):(y-1)+"-"+y}
+async function loadDb(){ // classement et résultats (TheSportsDB, gratuit)
+  if(RG.dbBusy||RG.tab)return;RG.dbBusy=true;RG.dbErr="";const B="https://www.thesportsdb.com/api/v1/json/123/";
+  try{const t=await getJ(B+"lookuptable.php?l=4430&s="+season(),20000);RG.tab=(t&&t.table)||[]}catch(e){RG.tab=[];RG.dbErr="Classement indisponible pour l'instant"}
+  try{const r=await getJ(B+"eventspastleague.php?id=4430",20000);RG.res=((r&&r.events)||[]).slice().reverse()}catch(e){RG.res=[]}
+  RG.dbBusy=false;if(TAB==="rugby")drawRugby()}
 function drawRugby(){
-  const S=$("s-rugby"),f=F.rugby;S.textContent="";
-  if(!IP.cats){ipInit();showErr(IP.err?"Rugby indisponible":"Je cherche le rugby…",IP.err||"");return}
-  if(IP.err){showErr("Rugby indisponible",IP.err);return}
+  const S=$("s-rugby"),f=F.rugby;S.textContent="";f.s=f.s||0;
+  const yb=el("div","years ipc");RGS.forEach((n,j)=>{const b=el("button","yr"+(j===f.s?" sel":"")+(ZONE==="content"&&f.z==="sec"&&j===f.s?" on":""),n);b.onclick=()=>{f.s=j;f.z="sec";drawRugby()};yb.append(b)});S.append(yb);
+  const body=el("div","rgb");S.append(body);
+  if(f.s===2||f.s===3){if(!RG.tab&&!RG.dbBusy)loadDb();
+    if(!RG.tab){body.append(el("div","rgmsg","Un instant…"));return}
+    if(f.s===2){if(!RG.tab.length){body.append(el("div","rgmsg",RG.dbErr||"Classement indisponible pour l'instant"));return}
+      const T=el("div","rgt");const hd=el("div","rgr hd");["","Équipe","J","G","N","P","Pts"].forEach((x,n)=>hd.append(el("span",n===1?"tm":null,x)));T.append(hd);
+      RG.tab.slice(0,14).forEach(r=>{const row=el("div","rgr"+(+r.intRank<=6?" q":""));const tm=el("span","tm");if(r.strBadge){const im=cimg("",r.strBadge+"/tiny");if(im)tm.append(im)}tm.append(document.createTextNode(r.strTeam));
+        row.append(el("span","rk",r.intRank),tm,el("span",null,r.intPlayed),el("span",null,r.intWin),el("span",null,r.intDraw),el("span",null,r.intLoss),el("span","pt",r.intPoints));T.append(row)});body.append(T);return}
+    const R=RG.res||[];if(!R.length){body.append(el("div","rgmsg","Pas de résultats pour l'instant"));return}
+    f.r=Math.min(f.r||0,R.length-1);const a=Math.max(0,Math.min(f.r-2,R.length-6));
+    R.slice(a,a+6).forEach((e,k)=>{const j=a+k,row=el("div","rge"+(ZONE==="content"&&f.z==="list"&&j===f.r?" on":""));
+      const w=el("div","rgw");const d=e.dateEvent?new Date(e.dateEvent+"T12:00:00"):null;w.append(el("b",null,d?d.getDate()+" "+MOIS[d.getMonth()]:""),el("small",null,e.intRound?"Journée "+e.intRound:""));
+      const m=el("div","rgm rsc");m.append(el("b",null,e.strHomeTeam+"  "+(e.intHomeScore!=null?e.intHomeScore:"–")+" - "+(e.intAwayScore!=null?e.intAwayScore:"–")+"  "+e.strAwayTeam));row.append(w,m);body.append(row)});return}
+  if(!IP.cats){ipInit();body.append(el("div","rgmsg",IP.err||"Je cherche le rugby…"));return}
+  if(IP.err){body.append(el("div","rgmsg",IP.err));return}
+  if(f.s===1){if(!RG.rep&&!RG.repBusy)loadReplays();
+    const L=RG.rep||[];if(!L.length){body.append(el("div","rgmsg",RG.repBusy||!RG.rep?"Je cherche les replays…":"Pas de replay de rugby chez ton fournisseur IPTV."));return}
+    const C=6;f.p=Math.min(f.p||0,L.length-1);const row=Math.floor(f.p/C),a=Math.max(0,row-0)*C;const g=el("div","rgp");
+    L.slice(a,a+C*2).forEach((x,k)=>{const j=a+k,t=el("div","tile poster"+(ZONE==="content"&&f.z==="list"&&j===f.p?" on":"")),th=el("div","th");const im=x.img?cimg("bg",x.img):null;if(im)th.append(im);else th.append(el("div","ph",x.title));
+      const tx=el("div","tx");tx.append(el("div","t1",x.title));t.append(th,tx);t.onclick=()=>{f.p=j;playVod(x.url,x.title)};g.append(t)});body.append(g);return}
   if(!IP.rug&&!IP.rugBusy)loadRugby();
   const E=rugEvs(),CHS=(IP.rug&&IP.rug.chans)||[],now=Date.now();
-  const gh=el("div","gh");gh.style.margin="0 4rem 1rem";gh.append(el("h1",null,"🏉 Rugby"),el("span",null,E.length?"Les matchs à la télé":IP.rugBusy||!IP.rug?"Je cherche les matchs…":"Pas de match trouvé dans le programme pour l'instant"));S.append(gh);
   const ev=el("div","rgev");f.e=Math.min(f.e,Math.max(0,E.length-1));const a=Math.max(0,Math.min(f.e-1,E.length-3));
   E.slice(a,a+3).forEach((x,k)=>{const j=a+k,live=x.e.start<=now,r=el("div","rge"+(live?" live":"")+(ZONE==="content"&&f.z==="ev"&&j===f.e?" on":""));
     const w=el("div","rgw");w.append(el("b",null,live?"EN DIRECT":whenTxt(x.e.start)),el("small",null,live?"jusqu'à "+hm(x.e.stop):hm(x.e.start)+" – "+hm(x.e.stop)));
     const m=el("div","rgm");m.append(el("b",null,x.e.title),el("small",null,x.c.name));
     let lg=null;if(x.c.logo){lg=new Image();lg.decoding="async";lg.src=x.c.logo;lg.onerror=()=>lg.remove()}r.append(w,m);if(lg){const lw=el("div","rgl");lw.append(lg);r.append(lw)}
     r.onclick=()=>{f.e=j;rugPlay(x)};ev.append(r)});
-  if(!E.length){const e=el("div","rge");e.append(el("div","rgm",IP.rugBusy||!IP.rug?"Un instant…":"Aucun match annoncé. Les chaînes de rugby sont juste en dessous."));ev.append(e)}
-  S.append(ev);
-  const h2=el("div","rgh","Les chaînes");S.append(h2);
+  if(!E.length){const e=el("div","rge");e.append(el("div","rgm",IP.rugBusy||!IP.rug?"Je cherche les matchs…":"Aucun match annoncé. Les chaînes de rugby sont juste en dessous."));ev.append(e)}
+  body.append(ev);
+  body.append(el("div","rgh","Les chaînes"));
   const box=el("div","mosa rgc"),inn=el("div","mosin");box.append(inn);const C=5,row=Math.floor(f.i/C),a2=Math.max(0,row)*C;
-  CHS.slice(a2,a2+C).forEach((c,k)=>{const j=a2+k,t=ipTile(c,ZONE==="content"&&f.z==="ch"&&j===f.i);t.onclick=()=>{f.i=j;playLive(CHS,j)};inn.append(t)});S.append(box)}
+  CHS.slice(a2,a2+C).forEach((c,k)=>{const j=a2+k,t=ipTile(c,ZONE==="content"&&f.z==="ch"&&j===f.i);t.onclick=()=>{f.i=j;playLive(CHS,j)};inn.append(t)});body.append(box)}
 function rugPlay(x){if(x.e.start>Date.now()+5*60000){toast("Ça commence "+whenTxt(x.e.start).toLowerCase()+" sur "+x.c.name,4000);return}
   const CHS=(IP.rug&&IP.rug.chans)||[];const i=CHS.findIndex(c=>c.id===x.c.id);if(i>=0)playLive(CHS,i);else playLive([x.c],0)}
-function keyRugby(k){const f=F.rugby,E=rugEvs(),CHS=(IP.rug&&IP.rug.chans)||[],C=5;if(!IP.cats||IP.err){if(k==="up")toTabs();return}
-  if(f.z==="ev"){if(k==="up"){if(f.e>0)f.e--;else return toTabs()}else if(k==="down"){if(f.e<E.length-1)f.e++;else if(CHS.length){f.z="ch";f.i=0}}else if(k==="ok"&&E[f.e]){rugPlay(E[f.e]);return}}
+function keyRugby(k){const f=F.rugby;f.s=f.s||0;
+  if(f.z==="sec"){if(k==="left"&&f.s>0)f.s--;else if(k==="right"&&f.s<RGS.length-1)f.s++;else if(k==="up")return toTabs();
+    else if(k==="down"||k==="ok"){if(f.s===0)f.z="ev";else if(f.s===1&&RG.rep&&RG.rep.length)f.z="list";else if(f.s===3&&RG.res&&RG.res.length)f.z="list"}
+    return drawRugby()}
+  if(f.s===1){const L=RG.rep||[],C=6;
+    if(k==="left"){if(f.p%C>0)f.p--}else if(k==="right"){if(f.p<L.length-1)f.p++}else if(k==="up"){if(f.p>=C)f.p-=C;else f.z="sec"}else if(k==="down"){if(f.p+C<L.length)f.p+=C;else if(Math.floor(f.p/C)<Math.floor((L.length-1)/C))f.p=L.length-1}
+    else if(k==="ok"&&L[f.p]){playVod(L[f.p].url,L[f.p].title);return}return drawRugby()}
+  if(f.s===3){const R=RG.res||[];if(k==="up"){if(f.r>0)f.r--;else f.z="sec"}else if(k==="down"){if(f.r<R.length-1)f.r++}return drawRugby()}
+  if(f.s===2){if(k==="up")f.z="sec";return drawRugby()}
+  const E=rugEvs(),CHS=(IP.rug&&IP.rug.chans)||[],C=5;
+  if(f.z==="ev"){if(k==="up"){if(f.e>0)f.e--;else f.z="sec"}else if(k==="down"){if(f.e<E.length-1)f.e++;else if(CHS.length){f.z="ch";f.i=0}}else if(k==="ok"&&E[f.e]){rugPlay(E[f.e]);return}}
   else{if(k==="left"){if(f.i%C>0)f.i--}else if(k==="right"){if(f.i<CHS.length-1)f.i++}else if(k==="up"){if(f.i>=C)f.i-=C;else f.z="ev"}else if(k==="down"){if(f.i+C<CHS.length)f.i+=C}else if(k==="ok"){playLive(CHS,f.i);return}}
   drawRugby()}
 
@@ -572,6 +629,13 @@ function keySet(k){const it=setItems(),n=it.length;
   if(document.activeElement&&document.activeElement.id==="m3u")document.activeElement.blur();drawSet()}
 
 /* ---------- télécommande ---------- */
+/* Retour : d'abord on revient au début de l'onglet (1re chaîne), puis aux onglets */
+function goStart(){const f=F[TAB];let moved=false;const z=(o,k,v)=>{if(o[k]!==v){o[k]=v;moved=true}};
+  if(TAB==="chaines")z(f,"r",0);else if(TAB==="guide")z(f,"r",0);
+  else if(TAB==="tnt"||TAB==="canal"){if(f.z==="grid"&&f.i!==0)z(f,"i",0);else if(f.c!==0){openCat(TAB,0);f.z="cats";return true}}
+  else if(TAB==="rugby"){z(f,"e",0);z(f,"i",0);z(f,"p",0);z(f,"r",0);if(!moved&&f.z!=="sec")z(f,"z","sec")}
+  else if(TAB==="club")z(f,"i",0);else if(TAB==="souv"){z(f,"i",0);if(!moved)z(f,"z","years")}
+  if(moved)render();return moved}
 function toTabs(){ZONE="tabs";TI=TABS.findIndex(t=>t[0]===TAB);drawTabs();render()}
 function keyTabs(k){
   if(k==="left"&&TI>0)TI--;else if(k==="right"&&TI<TABS.length)TI++;
@@ -588,7 +652,7 @@ document.addEventListener("keydown",e=>{
   if(SET){keySet(k);return}
   if(k==="back"){
     if(TAB==="club"&&F.club.lvl==="chan"&&ZONE==="content"){F.club.lvl="chans";drawClub();return}
-    if(ZONE==="content"){toTabs();return}
+    if(ZONE==="content"){if(goStart())return;toTabs();return}
     if(TAB!=="chaines"){TAB="chaines";TI=0;ZONE="content";render();return}
     if(typeof FRIPTV!=="undefined"&&FRIPTV.exit){FRIPTV.exit()}return}
   if(ZONE==="tabs")keyTabs(k);
