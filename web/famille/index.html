@@ -243,6 +243,7 @@ async function loadAll(){
     LOADED=true;
   }catch(e){if(!CH.length){LOADED=false;showErr("Je n'arrive pas à joindre la télé de la famille","Vérifie que l'ordinateur de Dylan est allumé et que Tailscale est connecté sur la Fire Stick.")}return}
   EXTRA=[];
+  if(CFG.m3u&&!TV.canal.list&&!PICK.canal)ipInit().then(()=>{if(IP.cats)loadTvLists()});
   if(TAB==="chaines"&&MOS.key===chAll().map(c=>c.id).join("|")){drawTabs();refreshChaines();drawChaines()}else render()}
 function showErr(a,b){const s=$("s-"+TAB);s.textContent="";const e=el("div","empty");e.append(el("b",null,a),document.createTextNode(b));s.append(e)}
 
@@ -281,7 +282,8 @@ function tileCh(c,on){
   if(p){const pb=el("div","pb"),b=el("b");b.style.width=Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%";pb.append(b);t.append(pb)}
   const tx=el("div","tx");tx.append(el("div","t1",p?cleanT(p.title):c.name),el("div","t2",p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct")));t.append(tx);return t}
 function chRows(){const R=[{name:"Tes chaînes",list:CH}];if(EXTRA.length){const by={};EXTRA.forEach(c=>{(by[c.group||"Autres chaînes"]=by[c.group||"Autres chaînes"]||[]).push(c)});Object.keys(by).forEach(g=>R.push({name:g,list:by[g]}))}return R.filter(r=>r.list.length)}
-function chAll(){return CH}
+function canalPlus(){if(!CFG.m3u)return null;const L=tvList("canal")||[];const c=L.find(x=>/^canal\+?$/i.test(String(x.name).trim()))||null;return c?Object.assign({},c,{name:"Canal+",num:0,id:"cp_"+c.id}):null}
+function chAll(){const cp=canalPlus();return cp?[cp].concat(CH):CH}
 const MCOL=5;
 /* Mosaïque construite une seule fois : en bougeant, on déplace juste le cadre blanc (aucune image rechargée) */
 const MOS={key:"",tiles:[],box:null,inn:null,cur:-1};
@@ -291,10 +293,11 @@ function smallImg(u){ // les images du guide sont souvent en très grand : on de
   return u||""}
 function fillTile(t,c){
   const p=nowOf(c),R=t._r,img=p&&p.icon?smallImg(p.icon):"";
-  if(R.src!==img){R.src=img;if(img){R.bg.style.visibility="hidden";R.bg.src=img;R.ph.style.display="none"}else{R.bg.removeAttribute("src");R.ph.style.display=""}}
+  if(R.src!==img){R.src=img;if(img){R.bg.style.display="";R.bg.style.visibility="hidden";R.bg.src=img;R.ph.style.display="none"}else{R.bg.removeAttribute("src");R.bg.style.display="none";R.ph.style.display=""}}
   R.b.style.width=p?Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%":"0";
   const t1=p?cleanT(p.title):c.name,t2=p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct");
-  if(R.t1.textContent!==t1)R.t1.textContent=t1;if(R.t2.textContent!==t2)R.t2.textContent=t2}
+  if(R.t1.textContent!==t1)R.t1.textContent=t1;if(R.t2.textContent!==t2)R.t2.textContent=t2;
+  if(!p&&c.sid&&IP.xt)ipEpg(c,2,v=>{const q=v[0];if(q&&q.start<=Date.now()){R.t1.textContent=q.title;R.t2.textContent=c.name+" · jusqu'à "+hm(q.stop)}})}
 function makeTile(c,j,L){
   const t=el("div","tile"),th=el("div","th"),bg=el("img","bg"),ph=el("div","ph",c.name);
   bg.decoding="async";bg.onload=()=>{bg.style.visibility=""};bg.onerror=()=>{bg.style.visibility="hidden";ph.style.display=""};
@@ -360,7 +363,7 @@ async function ipInit(){
     }
     if(!IP.cats.length)IP.err="Aucune chaîne française trouvée dans ce lien M3U.";
   }catch(e){IP.err=/refusé/.test(e.message)?e.message:"Le lien M3U ne répond pas. Vérifie-le dans les réglages (roue)."}
-  IP.busy=false;if(TAB==="tnt"||TAB==="canal"||TAB==="rugby")render();if(SET)drawSet()}
+  IP.busy=false;if(IP.cats&&!IP.err&&!TV.canal.list&&!PICK.canal)loadTvLists();if(TAB==="tnt"||TAB==="canal"||TAB==="rugby")render();if(SET)drawSet()}
 function xtChan(x){return {id:"x"+x.stream_id,sid:x.stream_id,name:chLabel(x.name),logo:x.stream_icon||"",url:IP.xt.base+"/live/"+enc(IP.xt.user)+"/"+enc(IP.xt.pass)+"/"+x.stream_id+"."+IP.fmt,cat:String(x.category_id)}}
 async function ipStreams(cid){
   if(IP.streams[cid])return IP.streams[cid];
@@ -408,7 +411,7 @@ async function loadTvLists(){
       TV.tnt.list=pickList(all,TNTL);TV.canal.list=pickList(all,CANL);
       try{localStorage.setItem(k,JSON.stringify({t:Date.now(),tnt:TV.tnt.list,canal:TV.canal.list}))}catch(e){}}
   }catch(e){TV.tnt.err=TV.canal.err="Je n'arrive pas à charger les chaînes. Réessaie dans un moment."}
-  TV.tnt.busy=TV.canal.busy=false;if(TAB==="tnt"||TAB==="canal")render()}
+  TV.tnt.busy=TV.canal.busy=false;if(TAB==="tnt"||TAB==="canal")render();else if(TAB==="chaines"&&!SH&&!SET)drawChaines()}
 function drawTele(t){
   const S=$("s-"+t),f=F[t],V=TV[t],nm=t==="tnt"?"TNT":"Canal";S.textContent="";
   if(!IP.cats){ipInit();showErr(IP.err?nm+" indisponible":"J'ouvre tes chaînes…",IP.err||"");return}
