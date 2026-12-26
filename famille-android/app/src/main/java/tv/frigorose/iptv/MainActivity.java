@@ -159,6 +159,40 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public void exit() { runOnUiThread(() -> quit()); }
 
+            /** Ouvre une autre appli de la télé (ex. france.tv) : par son nom de paquet, sinon par son nom affiché. */
+            @JavascriptInterface
+            public String openApp(String which) {
+                try {
+                    android.content.pm.PackageManager pm = getPackageManager();
+                    String[] pk = "francetv".equals(which)
+                        ? new String[]{"fr.francetv.pluzz", "fr.francetv.apps.androidtv", "fr.francetv.androidtv", "fr.francetv.pluzz.tv", "fr.francetv.firetv"}
+                        : new String[]{which};
+                    for (String p : pk) {
+                        Intent it = null;
+                        try { it = pm.getLeanbackLaunchIntentForPackage(p); } catch (Exception e) { }
+                        if (it == null) try { it = pm.getLaunchIntentForPackage(p); } catch (Exception e) { }
+                        if (it != null) { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); return "ok"; }
+                    }
+                    if ("francetv".equals(which)) {
+                        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+                            Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(cat);
+                            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
+                                String label = String.valueOf(ri.loadLabel(pm)).toLowerCase();
+                                String pkg = ri.activityInfo.packageName.toLowerCase();
+                                if (pkg.contains("francetv") || (label.contains("france") && label.contains("tv"))) {
+                                    Intent it = new Intent(Intent.ACTION_MAIN); it.addCategory(cat);
+                                    it.setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
+                                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); return "ok";
+                                }
+                            }
+                        }
+                        try { Intent st = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("amzn://apps/android?s=france.tv")); st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(st); return "store"; } catch (Exception e) { }
+                        try { Intent st = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://search?q=france.tv")); st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(st); return "store"; } catch (Exception e) { }
+                    }
+                } catch (Exception e) { }
+                return "none";
+            }
+
             @JavascriptInterface
             public void play(String json) {
                 runOnUiThread(() -> {
