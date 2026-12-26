@@ -1277,16 +1277,22 @@ function cleanTitle0(s){
   return year?name+" ("+year+")":name;
 }
 function parseXMLTV(txt){
-  const doc=new DOMParser().parseFromString(txt,"text/xml");const map={},names={};
-  doc.querySelectorAll("channel").forEach(c=>{names[c.getAttribute("id")]=(c.querySelector("display-name")||{}).textContent||""});
-  doc.querySelectorAll("programme").forEach(p=>{
-    const ch=p.getAttribute("channel");const start=xmlDate(p.getAttribute("start")),stop=xmlDate(p.getAttribute("stop"));
-    if(!ch||isNaN(start)||isNaN(stop))return;
-    const q=s=>{const n=p.querySelector(s);return n?n.textContent.trim():""};
-    const ic=p.querySelector("icon");
-    const cat=[...p.querySelectorAll("category")].map(c=>c.textContent.trim()).filter(Boolean).slice(0,2).join(" · ");
-    (map[ch]=map[ch]||[]).push({start,stop,title:cleanTitle(q("title"))||"Sans titre",sub:cleanTitle(q("sub-title")),desc:q("desc"),icon:ic?ic.getAttribute("src"):"",cat});
-  });
+  /* Lecture rapide du guide, sans construire tout le document XML (gros gain de mémoire et de temps sur la télé) */
+  const map={},names={};
+  const ent=x=>x.indexOf("&")<0?x:x.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi,(m,e)=>e[0]==="#"?String.fromCodePoint(e[1]==="x"||e[1]==="X"?parseInt(e.slice(2),16):+e.slice(1)):({amp:"&",lt:"<",gt:">",quot:'"',apos:"'"})[e.toLowerCase()]);
+  const txtOf=x=>ent(x.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/<[^>]+>/g,"")).trim();
+  const attr=(a,n)=>{const m=new RegExp("\\b"+n+'="([^"]*)"').exec(a);return m?ent(m[1]):""};
+  let m;const rc=/<channel\b([^>]*)>([\s\S]*?)<\/channel>/g;
+  while((m=rc.exec(txt))){const dn=/<display-name[^>]*>([\s\S]*?)<\/display-name>/.exec(m[2]);names[attr(m[1],"id")]=dn?txtOf(dn[1]):""}
+  const rp=/<programme\b([^>]*)>([\s\S]*?)<\/programme>/g;
+  while((m=rp.exec(txt))){
+    const a=m[1],b=m[2],ch=attr(a,"channel"),start=xmlDate(attr(a,"start")),stop=xmlDate(attr(a,"stop"));
+    if(!ch||isNaN(start)||isNaN(stop))continue;
+    const q=t=>{const x=new RegExp("<"+t+"\\b[^>]*>([\\s\\S]*?)</"+t+">").exec(b);return x?txtOf(x[1]):""};
+    const ic=/<icon\b[^>]*\bsrc="([^"]*)"/.exec(b);
+    const cats=[];const rk=/<category\b[^>]*>([\s\S]*?)<\/category>/g;let k;while((k=rk.exec(b))&&cats.length<2){const v=txtOf(k[1]);if(v)cats.push(v)}
+    (map[ch]=map[ch]||[]).push({start,stop,title:cleanTitle(q("title"))||"Sans titre",sub:cleanTitle(q("sub-title")),desc:q("desc"),icon:ic?ent(ic[1]):"",cat:cats.join(" · ")});
+  }
   for(const k in map)map[k].sort((a,b)=>a.start-b.start);
   return {map,names};
 }
@@ -1926,7 +1932,7 @@ function agoDay(t){const d=new Date(t),n=new Date(),day=x=>new Date(x.getFullYea
 async function loadReplay(force){
   if(demo||RP.busy||(!force&&Date.now()-RP.t<10*60000))return;RP.busy=true;
   try{const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),20000);const r=await fetch(studioBase()+"/tv/replay",{signal:ac.signal}).then(x=>x.json());clearTimeout(tt);
-    RP.items=(r.items||[]);RP.t=Date.now();if(screen==="home")renderHome()}catch(e){RP.t=Date.now()-8*60000}
+    RP.items=(r.items||[]);RP.t=Date.now();if(screen==="home")whenIdle(()=>{if(screen==="home")renderHome()})}catch(e){RP.t=Date.now()-8*60000}
   RP.busy=false;
 }
 function replayItems(){
@@ -2613,7 +2619,7 @@ function mgKey(k){
 
 /* Carrousel de l'accueil */
 let lastKey=Date.now(),lastRep=0,keyGap=1e9;
-setInterval(()=>{if(screen==="home"&&zone==="content"&&hRow===0&&Date.now()-lastKey>7000&&channels.length>1){heroI=(heroI+1)%channels.length;renderHome()}},7000);
+setInterval(()=>{if(screen==="home"&&zone==="content"&&hRow===0&&Date.now()-lastKey>7000&&channels.length>1){heroI=(heroI+1)%channels.length;renderHome(true)}},7000);
 
 /* Préchargement des chaînes voisines */
 let warmT=null;const warmed={};
@@ -2930,7 +2936,7 @@ function startFirebase(){
       // une nouveauté arrive pendant qu'on regarde : petit message
       if(prev){const known=new Set(prev.map(n=>n.id));const nw=NEWS.filter(n=>!known.has(n.id)&&n.at>bootT);
         if(nw.length&&!["splash","profiles","pedit","error"].includes(screen))toast("🆕 Nouveau sur "+(nw[0].channel||"Frigo Rosé TV")+" : "+(nw[0].count>1?nw[0].count+" programmes":cleanTitle((nw[0].titles||[])[0]||"")),6000)}
-      updateNewsBadge();if(screen==="home")renderHome();
+      updateNewsBadge();if(screen==="home")whenIdle(()=>{if(screen==="home")renderHome()});
     },()=>{});
     fdb.ref("frigorosetv/studio").on("value",s=>{PCST=s.val()||null;checkPc()},()=>{});
     /* Studio a corrigé l'image d'un film : on oublie les images gardées et on les recharge */
@@ -2939,7 +2945,7 @@ function startFirebase(){
     fdb.ref("frigorosetv/config/demandesUrl").on("value",s=>{autoDem=String(s.val()||"");if(screen==="demandes")renderDemandes();if(screen==="settings")renderSettings()});
     syncChannels();publishProfiles();startProfSync();
     setTimeout(dbgSend,3000);
-    fdb.ref("frigorosetv/stats").on("value",s=>{TOPS=s.val()||{};if(screen==="home")renderHome()},()=>{});
+    fdb.ref("frigorosetv/stats").on("value",s=>{TOPS=s.val()||{};if(screen==="home")whenIdle(()=>{if(screen==="home")renderHome()})},()=>{});
     fdb.ref("frigorosetv/config/message").on("value",s=>{try{onTvMsg(s.val())}catch(e){}},()=>{});
   }catch(e){reqs=null;if(screen==="demandes")renderDemandes()}
 }
@@ -3591,7 +3597,9 @@ function skipIntro(){if(!introDone)endIntro()}
 function cacheKey(){return "frtv_cache_"+cfg.server}
 function saveCache(){try{const now=Date.now(),lim={};for(const k in progs)lim[k]=progs[k].filter(p=>p.stop>now-3600000&&p.start<now+18*3600000);LS.trySet(cacheKey(),JSON.stringify({t:now,channels,progs:lim}))}catch(e){}}
 function loadCache(){try{const c=JSON.parse(LS.get(cacheKey(),"null"));if(c&&Date.now()-c.t<12*3600000&&c.channels&&c.channels.length){channels=c.channels;channels.forEach(x=>{x.logo=fixLogo(x.logo)});progs=c.progs||{};return true}}catch(e){}return false}
-function refreshViews(){if(screen==="home")renderHome();else if(screen==="guide")renderGuide();else if(screen==="chaines")renderChaines();if(mgOpen)renderMg()}
+/* Redessin complet seulement quand on ne touche plus la télécommande (sinon ça saccade pendant qu'on navigue) */
+let idleT=0;function whenIdle(fn){clearTimeout(idleT);const go=()=>{const w=Date.now()-lastKey;if(w<2500){idleT=setTimeout(go,2600-w);return}fn()};go()}
+function refreshViews(){if(Date.now()-lastKey<2500){whenIdle(refreshViews);return}if(screen==="home")renderHome();else if(screen==="guide")renderGuide();else if(screen==="chaines")renderChaines();if(mgOpen)renderMg()}
 async function refreshFromServer(){
   const keep=channels[cur]&&channels[cur].id,keepP=channels[prev]&&channels[prev].id,keepL=channels[lastLive]&&channels[lastLive].id;
   try{if(await loadTunarr()){saveCache();syncChannels();const at=id=>id?channels.findIndex(c=>c.id===id):-1;cur=at(keep);prev=at(keepP);lastLive=at(keepL);refreshViews();if(screen==="live")renderBanner();return true}}catch(e){}
