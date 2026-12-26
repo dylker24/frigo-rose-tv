@@ -253,8 +253,9 @@ async function loadAll(){
 function showErr(a,b){const s=$("s-"+TAB);s.textContent="";const e=el("div","empty");e.append(el("b",null,a),document.createTextNode(b));s.append(e)}
 
 /* ---------- lecture : lecteur natif de l'appli (fluide, change de chaîne avec ▲▼) ---------- */
-function playLive(list,i){
-  const items=list.map(c=>{const p=nowOf(c);return {url:c.url,title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:""}});
+let LASTLIVE=null;
+function playLive(list,i){LASTLIVE=list;
+  const items=list.map(c=>{const p=nowOf(c);return {url:c.url,title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:"",so:!!(c.num&&!c.sid&&/\/stream\/channels\//.test(c.url))}});
   if(NATIVE){FRIPTV.play(JSON.stringify({list:items,index:i,live:true,start:0}));return}
   webPlay(items[i].url)}
 function playVod(url,title){if(NATIVE){FRIPTV.play(JSON.stringify({list:[{url,title,sub:"Vidéoclub",logo:""}],index:0,live:false,start:0}));return}webPlay(url)}
@@ -263,7 +264,14 @@ function webPlay(url){const v=$("vid");$("pl").classList.add("open");
   if(/\.m3u8/.test(url)&&!v.canPlayType("application/vnd.apple.mpegurl")){const go=()=>{HLS&&HLS.destroy();HLS=new Hls();HLS.loadSource(url);HLS.attachMedia(v)};if(window.Hls)go();else{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js";s.onload=go;document.head.append(s)}}
   else{v.src=url;v.play().catch(()=>{})}}
 function webStop(){const v=$("vid");$("pl").classList.remove("open");try{HLS&&HLS.destroy()}catch(e){}HLS=null;v.removeAttribute("src");v.load()}
-window.iptvClosed=()=>{render()};
+window.iptvClosed=r=>{let o={};try{o=JSON.parse(r||"{}")}catch(e){}
+  if(o.restart!=null&&o.restart>=0&&LASTLIVE&&LASTLIVE[o.restart]){startOver(LASTLIVE[o.restart]);return}render()};
+/* « Revoir depuis le début » : Studio retrouve le film / l'épisode en cours sur la chaîne */
+async function startOver(c){toast("Je reprends au début…",4000);let r=null;
+  try{r=await getJ(ST()+"/tv/startover?num="+encodeURIComponent(c.num),12000);if(!r||r.error)throw new Error(r&&r.error||"err")}
+  catch(e){toast(r&&r.error?r.error:"Pour revoir depuis le début, Frigo Rosé Studio doit être ouvert sur le PC",5000);render();return}
+  let host="";try{host=new URL(TN()).hostname}catch(e){}
+  playVod(r.proxy?ST()+r.proxy:"http://"+host+":"+(r.port||8096)+r.path,(r.title||c.name)+" · depuis le début")}
 
 /* ---------- navigation ---------- */
 let TABS=[];

@@ -54,7 +54,8 @@ public class PlayerActivity extends Activity {
     private boolean live;
     private int index;
     private int retries = 0;
-    private TextView title, sub, err, pauseTxt;
+    private TextView title, sub, err, pauseTxt, hint;
+    private int restartIdx = -1;
     private LinearLayout banner;
     private ProgressBar spin, bar;
 
@@ -90,7 +91,7 @@ public class PlayerActivity extends Activity {
             JSONArray l = d.optJSONArray("list");
             for (int i = 0; l != null && i < l.length(); i++) {
                 JSONObject o = l.getJSONObject(i);
-                items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub")});
+                items.add(new String[]{o.optString("url"), o.optString("title"), o.optString("sub"), o.optBoolean("so") ? "1" : ""});
             }
         } catch (Exception e) { }
         if (items.isEmpty()) { finish(); return; }
@@ -118,7 +119,8 @@ public class PlayerActivity extends Activity {
         title = new TextView(this); title.setTextColor(Color.WHITE); title.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(34)); title.setTypeface(Typeface.DEFAULT_BOLD); title.setSingleLine(true);
         sub = new TextView(this); sub.setTextColor(0xFFDDDDDD); sub.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(24)); sub.setSingleLine(true);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000);
-        banner.addView(title); banner.addView(sub);
+        hint = new TextView(this); hint.setTextColor(0xFFFFB547); hint.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp(20)); hint.setText("◀  Revoir depuis le début"); hint.setTypeface(Typeface.DEFAULT_BOLD);
+        banner.addView(title); banner.addView(sub); banner.addView(hint);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(10)); bl.topMargin = dp(12);
         banner.addView(bar, bl);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -202,8 +204,8 @@ public class PlayerActivity extends Activity {
     private void showBanner() {
         String[] it = items.get(index);
         title.setText(it[1]);
-        if (live) { sub.setText(it[2] == null || it[2].isEmpty() ? "En direct" : it[2]); sub.setVisibility(View.VISIBLE); bar.setVisibility(View.GONE); }
-        else { bar.setVisibility(View.VISIBLE); sub.setText(""); updateBar(); }
+        if (live) { sub.setText(it[2] == null || it[2].isEmpty() ? "En direct" : it[2]); sub.setVisibility(View.VISIBLE); bar.setVisibility(View.GONE); hint.setVisibility("1".equals(it[3]) ? View.VISIBLE : View.GONE); }
+        else { bar.setVisibility(View.VISIBLE); sub.setText(""); hint.setVisibility(View.GONE); updateBar(); }
         banner.setVisibility(View.VISIBLE);
         ui.removeCallbacks(hide);
         ui.postDelayed(hide, 4500);
@@ -226,6 +228,7 @@ public class PlayerActivity extends Activity {
         if (live) {
             if (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_CHANNEL_UP) { if (e.getRepeatCount() % 3 == 0) zap(-1); return true; }
             if (c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_CHANNEL_DOWN) { if (e.getRepeatCount() % 3 == 0) zap(1); return true; }
+            if ((c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_MEDIA_REWIND) && "1".equals(items.get(index)[3])) { restartIdx = index; finish(); return true; }
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT
                     || c == KeyEvent.KEYCODE_MENU || c == KeyEvent.KEYCODE_INFO) { showBanner(); return true; }
             return true;
@@ -248,7 +251,7 @@ public class PlayerActivity extends Activity {
 
     @Override
     public void finish() {
-        try { setResult(RESULT_OK, new Intent().putExtra("result", new JSONObject().put("i", index).toString())); } catch (Exception e) { setResult(RESULT_OK); }
+        try { setResult(RESULT_OK, new Intent().putExtra("result", new JSONObject().put("i", index).put("restart", restartIdx).toString())); } catch (Exception e) { setResult(RESULT_OK); }
         super.finish();
     }
 
