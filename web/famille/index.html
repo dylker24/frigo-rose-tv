@@ -255,7 +255,7 @@ function showErr(a,b){const s=$("s-"+TAB);s.textContent="";const e=el("div","emp
 /* ---------- lecture : lecteur natif de l'appli (fluide, change de chaîne avec ▲▼) ---------- */
 let LASTLIVE=null;
 function playLive(list,i){LASTLIVE=list;
-  const items=list.map(c=>{const p=nowOf(c);return {url:c.url,title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:"",so:!!(c.num&&!c.sid&&/\/stream\/channels\//.test(c.url))}});
+  const items=list.map(c=>{const p=nowOf(c);return {url:c.url,title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:"",so:!!((c.num&&!c.sid&&/\/stream\/channels\//.test(c.url))||(c.sid&&c.arc&&IP.xt))}});
   if(NATIVE){FRIPTV.play(JSON.stringify({list:items,index:i,live:true,start:0}));return}
   webPlay(items[i].url)}
 function playVod(url,title){if(NATIVE){FRIPTV.play(JSON.stringify({list:[{url,title,sub:"Vidéoclub",logo:""}],index:0,live:false,start:0}));return}webPlay(url)}
@@ -267,7 +267,18 @@ function webStop(){const v=$("vid");$("pl").classList.remove("open");try{HLS&&HL
 window.iptvClosed=r=>{let o={};try{o=JSON.parse(r||"{}")}catch(e){}
   if(o.restart!=null&&o.restart>=0&&LASTLIVE&&LASTLIVE[o.restart]){startOver(LASTLIVE[o.restart]);return}render()};
 /* « Revoir depuis le début » : Studio retrouve le film / l'épisode en cours sur la chaîne */
-async function startOver(c){toast("Je reprends au début…",4000);let r=null;
+/* chaînes IPTV : le « replay » (rattrapage) du fournisseur, au début du programme en cours */
+function tsFmt(t){const o={year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false};let p;
+  try{p=new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:IP.tz||undefined},o)).formatToParts(new Date(t))}catch(e){p=new Intl.DateTimeFormat("en-GB",o).formatToParts(new Date(t))}
+  const g=k=>(p.find(x=>x.type===k)||{}).value||"00";return g("year")+"-"+g("month")+"-"+g("day")+":"+(g("hour")==="24"?"00":g("hour"))+"-"+g("minute")}
+async function startOverXt(c){toast("Je reprends au début…",4000);
+  let v=null;try{const j=await getJ(xtApi()+"&action=get_short_epg&stream_id="+c.sid+"&limit=3",12000);const now=Date.now();
+    v=((j&&j.epg_listings)||[]).map(e=>({title:b64(e.title),start:(+e.start_timestamp||Date.parse(e.start)/1000)*1000,stop:(+e.stop_timestamp||Date.parse(e.end||e.stop)/1000)*1000})).find(e=>e.start<=now&&e.stop>now)}catch(e){}
+  if(!v){toast("Je ne trouve pas le programme en cours sur cette chaîne",4500);render();return}
+  const dur=Math.max(5,Math.ceil((v.stop-v.start)/60000)+5);
+  const url=IP.xt.base+"/timeshift/"+enc(IP.xt.user)+"/"+enc(IP.xt.pass)+"/"+dur+"/"+tsFmt(v.start)+"/"+c.sid+".ts";
+  playVod(url,(v.title||c.name)+" · depuis le début")}
+async function startOver(c){if(c.sid&&IP.xt)return startOverXt(c);toast("Je reprends au début…",4000);let r=null;
   try{r=await getJ(ST()+"/tv/startover?num="+encodeURIComponent(c.num),12000);if(!r||r.error)throw new Error(r&&r.error||"err")}
   catch(e){toast(r&&r.error?r.error:"Pour revoir depuis le début, Frigo Rosé Studio doit être ouvert sur le PC",5000);render();return}
   let host="";try{host=new URL(TN()).hostname}catch(e){}
@@ -365,7 +376,7 @@ async function ipInit(){
     if(!IP.xt){ // lien court (is.gd…) : on regarde où il mène
       try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch(CFG.m3u,{signal:ac.signal});clearTimeout(tm);IP.xt=xtOf(r.url);if(IP.xt)ac.abort()}catch(e){}}
     if(IP.xt){IP.kind="xt";
-      try{const u=await getJ(xtApi(),20000);const f=(u&&u.user_info&&u.user_info.allowed_output_formats)||[];IP.fmt=f.indexOf("m3u8")>=0?"m3u8":"ts";
+      try{const u=await getJ(xtApi(),20000);IP.tz=(u&&u.server_info&&u.server_info.timezone)||"";const f=(u&&u.user_info&&u.user_info.allowed_output_formats)||[];IP.fmt=f.indexOf("m3u8")>=0?"m3u8":"ts";
         if(u&&u.user_info&&String(u.user_info.auth)==="0")throw new Error("Le lien M3U est refusé (identifiants ?)")}catch(e){if(/refusé/.test(e.message))throw e}
       const cats=await getJ(xtApi()+"&action=get_live_categories",25000);
       IP.cats=(cats||[]).filter(c=>FRCAT.test(c.category_name)&&!NOTFR.test(c.category_name)&&!ADULT.test(c.category_name)).map(c=>({id:String(c.category_id),name:catLabel(c.category_name)}));
@@ -377,7 +388,7 @@ async function ipInit(){
     if(!IP.cats.length)IP.err="Aucune chaîne française trouvée dans ce lien M3U.";
   }catch(e){IP.err=/refusé/.test(e.message)?e.message:"Le lien M3U ne répond pas. Vérifie-le dans les réglages (roue)."}
   IP.busy=false;if(IP.cats&&!IP.err&&!TV.canal.list&&!PICK.canal)loadTvLists();if(TAB==="tnt"||TAB==="canal"||TAB==="rugby")render();if(SET)drawSet()}
-function xtChan(x){return {id:"x"+x.stream_id,sid:x.stream_id,name:chLabel(x.name),logo:x.stream_icon||"",url:IP.xt.base+"/live/"+enc(IP.xt.user)+"/"+enc(IP.xt.pass)+"/"+x.stream_id+"."+IP.fmt,cat:String(x.category_id)}}
+function xtChan(x){return {arc:+x.tv_archive>0?1:0,id:"x"+x.stream_id,sid:x.stream_id,name:chLabel(x.name),logo:x.stream_icon||"",url:IP.xt.base+"/live/"+enc(IP.xt.user)+"/"+enc(IP.xt.pass)+"/"+x.stream_id+"."+IP.fmt,cat:String(x.category_id)}}
 async function ipStreams(cid){
   if(IP.streams[cid])return IP.streams[cid];
   if(IP.kind!=="xt")return [];
@@ -416,7 +427,7 @@ function pickList(all,defs){return defs.map(([num,label,al])=>{let best=null,bs=
   return best?Object.assign({},best,{name:label,num:num||0}):null}).filter(Boolean)}
 async function loadTvLists(){
   if(TV.tnt.busy)return;TV.tnt.busy=TV.canal.busy=true;
-  try{const k="ftv.tc."+CFG.m3u.length+"."+(CFG.m3u.slice(-12));let c=null;try{c=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+  try{const k="ftv.tc2."+CFG.m3u.length+"."+(CFG.m3u.slice(-12));let c=null;try{c=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
     if(c&&Date.now()-c.t<24*3600000){TV.tnt.list=c.tnt;TV.canal.list=c.canal}
     else{let all=[];
       if(IP.kind==="xt"){const fr=new Set(IP.cats.map(x=>x.id));const r=await getJ(xtApi()+"&action=get_live_streams",90000);(r||[]).forEach(x=>{if(fr.has(String(x.category_id))&&!ADULT.test(x.name))all.push(xtChan(x))})}
