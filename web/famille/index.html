@@ -261,7 +261,7 @@ window.iptvClosed=()=>{render()};
 
 /* ---------- navigation ---------- */
 let TABS=[];
-function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"]]:[],[["rugby","Rugby"]],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
+function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"]]:[],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
 let TAB="chaines",ZONE="content";
 setTabs(); // "tabs" | "content"
 const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:null,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
