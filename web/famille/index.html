@@ -19,6 +19,7 @@ img{display:block}
 .tabs{display:flex;gap:2.4rem;height:100%;align-items:center}
 .tab{position:relative;height:100%;display:flex;align-items:center;font-size:1.85rem;font-weight:700;color:var(--mute);padding:0 .2rem}
 .tab.sel{color:#fff}
+.tab.rug{color:#FF8A1F}.tab.rug.sel{color:#FF8A1F}.tab.rug.sel::after{background:#FF8A1F}.tab.rug.on span{background:#FF8A1F;color:#000}
 .tab.sel::after{content:"";position:absolute;left:0;right:0;bottom:1.3rem;height:.25rem;border-radius:.2rem;background:#fff}
 .tab.on{color:#fff}.tab.on span{background:#fff;color:#000;border-radius:.4rem;padding:.25rem .7rem;margin:0 -.7rem}
 .gear{margin-left:auto;width:3rem;height:3rem;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
@@ -85,7 +86,11 @@ img{display:block}
 .mosa.rgc{position:relative;left:auto;right:auto;top:auto;bottom:auto;margin:0 3rem}
 .rgb{position:absolute;left:0;right:0;top:6.4rem;bottom:0;overflow:hidden}
 .rgmsg{margin:6rem 4rem;text-align:center;font-size:1.9rem;color:#c8c8cf}
-.rgt{margin:0 4rem;display:flex;flex-direction:column;gap:.35rem}
+.rgw2{display:grid;grid-template-columns:1.7fr 1fr;gap:2rem;margin:0 4rem}
+.rgside{display:flex;flex-direction:column;gap:.6rem}.rgsh{font-size:1.6rem;font-weight:800;color:#FF8A1F;margin:.4rem 0 .3rem}
+.rgres{display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:center;background:var(--s1);border-radius:.5rem;padding:.9rem 1rem;font-size:1.35rem}
+.rgres b:last-child{text-align:right}.rgres .sc{font-weight:900;font-size:1.6rem;color:#fff}
+.rgt{margin:0;display:flex;flex-direction:column;gap:.35rem}
 .rgr{display:grid;grid-template-columns:4rem 1fr 5rem 5rem 5rem 5rem 6rem;align-items:center;height:3.35rem;padding:0 1.4rem;border-radius:.5rem;background:var(--s1);font-size:1.6rem;font-weight:700}
 .rgr.hd{background:none;color:#b5b5bd;font-size:1.3rem;height:2.4rem}
 .rgr.q{background:#1d2230}
@@ -119,7 +124,8 @@ img{display:block}
 .btn.on{background:#fff;color:#000}
 .years{position:absolute;left:4rem;right:4rem;top:7.4rem;display:flex;gap:.8rem;overflow:hidden}
 .yr{flex:none;padding:.7rem 1.4rem;border-radius:99rem;background:var(--s1);font-size:1.7rem;font-weight:800;color:var(--mute)}
-.yr.sel{background:var(--s3);color:#fff}.yr.on{background:#fff;color:#000}
+.yr.sel{background:var(--s3);color:#fff}
+#s-rugby .yr.on{background:#FF8A1F;color:#000}.yr.on{background:#fff;color:#000}
 .svgrid{position:absolute;left:4rem;right:4rem;top:13.2rem;bottom:0;overflow:hidden}
 .svin{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;transition:transform .2s ease-out}
 .svp{position:relative;aspect-ratio:4/3;border-radius:.5rem;overflow:hidden;background:var(--s2);outline:.25rem solid transparent;outline-offset:.12rem}
@@ -251,7 +257,7 @@ function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["
 let TAB="chaines",ZONE="content";
 setTabs(); // "tabs" | "content"
 const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:null,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
-function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
+function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k==="rugby"?" rug":"")+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
 let TI=0;
 function render(){drawTabs();document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("show",s.id==="s-"+TAB));
   if(!LOADED&&(TAB==="chaines"||TAB==="guide")){showErr("Un instant…","J'allume la télé de la famille.");return}
@@ -432,7 +438,7 @@ function rugEvs(){const now=Date.now();let L=(IP.rug&&IP.rug.evs)||[];
   if(!L.length){try{const c=JSON.parse(localStorage.getItem("ftv.rug")||"null");if(c&&Date.now()-c.t<6*3600000)L=c.evs}catch(e){}}
   const seen=new Set();return L.filter(x=>{if(x.e.stop<=now)return false;const k=norm(x.e.title)+x.e.start;if(seen.has(k))return false;seen.add(k);return true}).slice(0,30)}
 /* Rugby en 4 parties : Matchs à la télé · Replays · Classement · Résultats */
-const RGS=["Matchs à la télé","Replays","Classement Top 14","Résultats"];
+const RGS=["Matchs","Replays","Classement"];
 const RG={rep:null,repBusy:false,tab:null,res:null,dbBusy:false,dbErr:""};
 async function loadReplays(){
   if(RG.repBusy||RG.rep)return;RG.repBusy=true;const out=[];
@@ -454,12 +460,15 @@ function drawRugby(){
   const S=$("s-rugby"),f=F.rugby;S.textContent="";if(f.s==null)f.s=CFG.m3u?0:2;
   const yb=el("div","years ipc");RGS.forEach((n,j)=>{const b=el("button","yr"+(j===f.s?" sel":"")+(ZONE==="content"&&f.z==="sec"&&j===f.s?" on":""),n);b.onclick=()=>{f.s=j;f.z="sec";drawRugby()};yb.append(b)});S.append(yb);
   const body=el("div","rgb");S.append(body);
-  if(f.s===2||f.s===3){if(!RG.tab&&!RG.dbBusy)loadDb();
+  if(f.s===2){if(!RG.tab&&!RG.dbBusy)loadDb();
     if(!RG.tab){body.append(el("div","rgmsg","Un instant…"));return}
     if(f.s===2){if(!RG.tab.length){body.append(el("div","rgmsg",RG.dbErr||"Classement indisponible pour l'instant"));return}
       const T=el("div","rgt");const hd=el("div","rgr hd");["","Équipe","J","G","N","P","Pts"].forEach((x,n)=>hd.append(el("span",n===1?"tm":null,x)));T.append(hd);
       RG.tab.slice(0,14).forEach(r=>{const row=el("div","rgr"+(+r.intRank<=6?" q":""));const tm=el("span","tm");if(r.strBadge){const im=cimg("",r.strBadge+"/tiny");if(im)tm.append(im)}tm.append(document.createTextNode(r.strTeam));
-        row.append(el("span","rk",r.intRank),tm,el("span",null,r.intPlayed),el("span",null,r.intWin),el("span",null,r.intDraw),el("span",null,r.intLoss),el("span","pt",r.intPoints));T.append(row)});body.append(T);return}
+        row.append(el("span","rk",r.intRank),tm,el("span",null,r.intPlayed),el("span",null,r.intWin),el("span",null,r.intDraw),el("span",null,r.intLoss),el("span","pt",r.intPoints));T.append(row)});
+      const W=el("div","rgw2"),side=el("div","rgside");side.append(el("div","rgsh","Derniers résultats"));
+      (RG.res||[]).slice(0,7).forEach(e=>{const it=el("div","rgres");it.append(el("b",null,e.strHomeTeam),el("span","sc",(e.intHomeScore!=null?e.intHomeScore:"–")+" - "+(e.intAwayScore!=null?e.intAwayScore:"–")),el("b",null,e.strAwayTeam));side.append(it)});
+      W.append(T,side);body.append(W);return}
     const R=RG.res||[];if(!R.length){body.append(el("div","rgmsg","Pas de résultats pour l'instant"));return}
     f.r=Math.min(f.r||0,R.length-1);const a=Math.max(0,Math.min(f.r-2,R.length-6));
     R.slice(a,a+6).forEach((e,k)=>{const j=a+k,row=el("div","rge"+(ZONE==="content"&&f.z==="list"&&j===f.r?" on":""));
@@ -490,12 +499,11 @@ function rugPlay(x){if(x.e.start>Date.now()+5*60000){toast("Ça commence "+whenT
   const CHS=(IP.rug&&IP.rug.chans)||[];const i=CHS.findIndex(c=>c.id===x.c.id);if(i>=0)playLive(CHS,i);else playLive([x.c],0)}
 function keyRugby(k){const f=F.rugby;if(f.s==null)f.s=CFG.m3u?0:2;
   if(f.z==="sec"){if(k==="left"&&f.s>0)f.s--;else if(k==="right"&&f.s<RGS.length-1)f.s++;else if(k==="up")return toTabs();
-    else if(k==="down"||k==="ok"){if(f.s===0)f.z="ev";else if(f.s===1&&RG.rep&&RG.rep.length)f.z="list";else if(f.s===3&&RG.res&&RG.res.length)f.z="list"}
+    else if(k==="down"||k==="ok"){if(f.s===0)f.z="ev";else if(f.s===1&&RG.rep&&RG.rep.length)f.z="list";}
     return drawRugby()}
   if(f.s===1){const L=RG.rep||[],C=6;
     if(k==="left"){if(f.p%C>0)f.p--}else if(k==="right"){if(f.p<L.length-1)f.p++}else if(k==="up"){if(f.p>=C)f.p-=C;else f.z="sec"}else if(k==="down"){if(f.p+C<L.length)f.p+=C;else if(Math.floor(f.p/C)<Math.floor((L.length-1)/C))f.p=L.length-1}
     else if(k==="ok"&&L[f.p]){playVod(L[f.p].url,L[f.p].title);return}return drawRugby()}
-  if(f.s===3){const R=RG.res||[];if(k==="up"){if(f.r>0)f.r--;else f.z="sec"}else if(k==="down"){if(f.r<R.length-1)f.r++}return drawRugby()}
   if(f.s===2){if(k==="up")f.z="sec";return drawRugby()}
   const E=rugEvs(),CHS=(IP.rug&&IP.rug.chans)||[],C=5;
   if(f.z==="ev"){if(k==="up"){if(f.e>0)f.e--;else f.z="sec"}else if(k==="down"){if(f.e<E.length-1)f.e++;else if(CHS.length){f.z="ch";f.i=0}}else if(k==="ok"&&E[f.e]){rugPlay(E[f.e]);return}}
