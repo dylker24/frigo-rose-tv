@@ -1954,7 +1954,7 @@ async function playReplay(it){
   try{dbgPush("replay : "+it.p.title)}catch(e){}
   playVod(ch,{url:r.proxy?base+r.proxy:"http://"+host+":"+(r.port||8096)+r.path,title:it.p.title,dur:r.dur,start:Date.now(),replay:true});
 }
-setInterval(()=>{if(screen==="home")loadReplay()},60000);
+setInterval(()=>{if(screen==="home")loadReplay()},5*60000);
 
 /* ================= Voix claires (comme « Améliorer les dialogues » d'Apple TV) et Image vive ================= */
 /* Le son passe par un petit studio dans la télé : voix (centre) mises en avant, côtés (musique, ambiance) baissés,
@@ -2072,7 +2072,7 @@ function updateFavBtn(){const b=$("cb-fav");if(!b)return;const on=isFav(channels
 const WT={acc:{},last:0,flushAt:Date.now()};
 function wtKey(x){return norm(x).slice(0,50)||"x"}
 setInterval(()=>{
-  const now=Date.now(),dt=WT.last?Math.min(20,(now-WT.last)/1000):0;WT.last=now;
+  const now=Date.now(),dt=WT.last?Math.min(75,(now-WT.last)/1000):0;WT.last=now;
   const ch=channels[cur];
   if(dt&&screen==="live"&&profile&&ch&&videoOk&&!demo&&!video.paused&&!document.hidden){
     const p=SO?{title:SO.title||""}:progAt(ch,now),t=p&&!p.synthetic?showOf(p):"";
@@ -2081,7 +2081,7 @@ setInterval(()=>{
     if(t){const tk=wtKey(t);a.t[tk]=a.t[tk]||{n:t,c:ch.name,s:0};a.t[tk].s+=dt}
   }
   if(now-WT.flushAt>=60000)wtFlush();
-},10000);
+},60000);
 function wtFlush(){
   WT.flushAt=Date.now();if(!fdb||demo||!window.firebase)return;
   const inc=n=>firebase.database.ServerValue.increment(Math.round(n));
@@ -2169,7 +2169,7 @@ function renderUnl(){
     if(!x.ok){const pb=el("div","pb"),i=el("i");i.style.width=Math.min(100,x.s/(UNL_H*36))+"%";pb.append(i);d.append(pb)}
     u.append(sw,d);box.append(u)});
 }
-setInterval(()=>{loadWatched();checkUnlocks()},60000);
+setInterval(()=>{loadWatched();checkUnlocks()},10*60000);
 /* ================= Habillage des chaînes ================= */
 const ID={shown:{},t:null,on:false};
 function identsOn(){return LS.get("frtv_idents","1")!=="0"}
@@ -2195,7 +2195,7 @@ setInterval(()=>{
   if(nx&&!nx.synthetic&&p.stop-now<=62000&&p.stop-now>45000){const k="s|"+ch.id+"|"+nx.start;if(!ID.shown[k]){ID.shown[k]=1;if($("liveui").classList.contains("hide-ui"))showIdent(ch,"soon",nx)}}
   // « Tout de suite » : le programme qui commence
   if(now-p.start>=0&&now-p.start<15000&&Date.now()-watchStart>now-p.start+25000){const k="n|"+ch.id+"|"+p.start;if(!ID.shown[k]){ID.shown[k]=1;hideIdent();setTimeout(()=>showIdent(ch,"now",p),ID.on?550:0)}}
-},2000);
+},10000);
 
 /* ================= Accueil ================= */
 let hRow=0,hCol={},hBtn=0,heroI=0,heroKey="",prevT=null,lastOff={},rowGeom={};
@@ -2619,7 +2619,7 @@ function mgKey(k){
 
 /* Carrousel de l'accueil */
 let lastKey=Date.now(),lastRep=0,keyGap=1e9;
-setInterval(()=>{if(screen==="home"&&zone==="content"&&hRow===0&&Date.now()-lastKey>7000&&channels.length>1){heroI=(heroI+1)%channels.length;renderHome(true)}},7000);
+/* bandeau d'accueil : ne tourne plus tout seul (plus léger) */
 
 /* Préchargement des chaînes voisines */
 let warmT=null;const warmed={};
@@ -2945,7 +2945,7 @@ function startFirebase(){
     fdb.ref("frigorosetv/config/demandesUrl").on("value",s=>{autoDem=String(s.val()||"");if(screen==="demandes")renderDemandes();if(screen==="settings")renderSettings()});
     syncChannels();publishProfiles();startProfSync();
     setTimeout(dbgSend,3000);
-    fdb.ref("frigorosetv/stats").on("value",s=>{TOPS=s.val()||{};if(screen==="home")whenIdle(()=>{if(screen==="home")renderHome()})},()=>{});
+    fdb.ref("frigorosetv/stats").once("value").then(s=>{TOPS=s.val()||{};if(screen==="home")whenIdle(()=>{if(screen==="home")renderHome()})}).catch(()=>{});
     fdb.ref("frigorosetv/config/message").on("value",s=>{try{onTvMsg(s.val())}catch(e){}},()=>{});
   }catch(e){reqs=null;if(screen==="demandes")renderDemandes()}
 }
