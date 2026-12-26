@@ -62,9 +62,11 @@ img{display:block}
 .tile.poster{width:12.5rem}.tile.poster .th{aspect-ratio:2/3}
 .tile.photo{width:17rem}.tile.photo .th{aspect-ratio:4/3}
 .tile.photo .tx{display:none}
-.mosa{position:absolute;left:3rem;right:3rem;top:.4rem;bottom:0;overflow:hidden}
-.mosin{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem 1.4rem;padding:1rem}
-.mosin .tile.on{transform:scale(1.04)}
+.mosa{position:absolute;left:3rem;right:3rem;top:0;bottom:0;overflow:hidden}
+.mosin{display:grid;grid-template-columns:repeat(5,1fr);gap:1.4rem 1.2rem;padding:1rem;transition:transform .18s ease-out}
+.mosin .tile{transition:none}.mosin .tile.on{transform:none;outline-width:.3rem}
+.tile .th img.bg{object-position:center 25%;background:var(--s2)}
+.tile .th img.bg{transform:translateZ(0)}
 .mosin .tile{width:auto}
 /* guide TV */
 .guide{position:absolute;inset:0 0 0 0;padding:0 4rem}
@@ -148,6 +150,10 @@ img{display:block}
 <script>
 "use strict";
 /* ---------- réglages ---------- */
+/* images gardées en mémoire : en naviguant on réutilise la même image au lieu de la recharger */
+const IMGC=new Map();
+function cimg(cls,src,onerr){let i=IMGC.get(src);if(!i){i=new Image();i.decoding="async";i.src=src;i.onerror=()=>{i._bad=1;i.remove();onerr&&onerr()};IMGC.set(src,i);if(IMGC.size>400)IMGC.delete(IMGC.keys().next().value)}
+  i.className=cls||"";return i._bad?null:i}
 const LS={get(k,d){try{const v=localStorage.getItem("ftv."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("ftv."+k,JSON.stringify(v))}catch(e){}}};
 const PAPI=[1,2,5,6,11,15,22,24,34,37,38,39,40,46]; // les chaînes de Papi Jean-Mi (numéros Tunarr)
 const CFG={server:LS.get("server","http://100.107.91.60:8000"),studio:LS.get("studio",""),m3u:LS.get("m3u",""),chans:LS.get("chans",PAPI)};
@@ -192,7 +198,7 @@ async function loadAll(){
     LOADED=true;
   }catch(e){if(!CH.length){LOADED=false;showErr("Je n'arrive pas à joindre la télé de la famille","Vérifie que l'ordinateur de Dylan est allumé et que Tailscale est connecté sur la Fire Stick.")}return}
   if(CFG.m3u){try{EXTRA=parseM3U(await getT(CFG.m3u,25000),false).slice(0,400)}catch(e){EXTRA=[];toast("La source M3U ne répond pas")}}else EXTRA=[];
-  render()}
+  if(TAB==="chaines"&&MOS.key===chAll().map(c=>c.id).join("|")){drawTabs();refreshChaines();drawChaines()}else render()}
 function showErr(a,b){const s=$("s-"+TAB);s.textContent="";const e=el("div","empty");e.append(el("b",null,a),document.createTextNode(b));s.append(e)}
 
 /* ---------- lecture : lecteur natif de l'appli (fluide, change de chaîne avec ▲▼) ---------- */
@@ -229,16 +235,40 @@ function tileCh(c,on){
   const tx=el("div","tx");tx.append(el("div","t1",p?cleanT(p.title):c.name),el("div","t2",p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct")));t.append(tx);return t}
 function chRows(){const R=[{name:"Tes chaînes",list:CH}];if(EXTRA.length){const by={};EXTRA.forEach(c=>{(by[c.group||"Autres chaînes"]=by[c.group||"Autres chaînes"]||[]).push(c)});Object.keys(by).forEach(g=>R.push({name:g,list:by[g]}))}return R.filter(r=>r.list.length)}
 function chAll(){return CH.concat(EXTRA)}
-const MCOL=4;
+const MCOL=5;
+/* Mosaïque construite une seule fois : en bougeant, on déplace juste le cadre blanc (aucune image rechargée) */
+const MOS={key:"",tiles:[],box:null,inn:null,cur:-1};
+function smallImg(u){ // les images du guide sont souvent en très grand : on demande une version légère
+  const m=/\/Items\/([0-9a-f]{32})\/Images\/(\w+)/i.exec(u||"");if(m)return ST()+"/tv/img?id="+m[1]+"&t="+m[2]+"&w=480";
+  if(/\/api\/metadata\/external/.test(u||"")&&!/[?&]width=/.test(u))return u+(u.indexOf("?")<0?"?":"&")+"width=480";
+  return u||""}
+function fillTile(t,c){
+  const p=nowOf(c),R=t._r,img=p&&p.icon?smallImg(p.icon):"";
+  if(R.src!==img){R.src=img;if(img){R.bg.style.visibility="hidden";R.bg.src=img;R.ph.style.display="none"}else{R.bg.removeAttribute("src");R.ph.style.display=""}}
+  R.b.style.width=p?Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%":"0";
+  const t1=p?cleanT(p.title):c.name,t2=p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct");
+  if(R.t1.textContent!==t1)R.t1.textContent=t1;if(R.t2.textContent!==t2)R.t2.textContent=t2}
+function makeTile(c,j,L){
+  const t=el("div","tile"),th=el("div","th"),bg=el("img","bg"),ph=el("div","ph",c.name);
+  bg.decoding="async";bg.onload=()=>{bg.style.visibility=""};bg.onerror=()=>{bg.style.visibility="hidden";ph.style.display=""};
+  th.append(ph,bg);
+  if(c.logo){const l=el("img","lg");l.decoding="async";l.src=c.logo;l.onerror=()=>l.remove();th.append(l)}
+  if(c.num)th.append(el("span","num",String(c.num)));
+  const pb=el("div","pb"),b=el("b");pb.append(b);const tx=el("div","tx"),t1=el("div","t1"),t2=el("div","t2");tx.append(t1,t2);
+  t.append(th,pb,tx);t._r={bg,ph,b,t1,t2,src:null};t.onclick=()=>{F.chaines.r=j;playLive(L,j)};fillTile(t,c);return t}
 function drawChaines(){
-  /* mosaïque : toutes les chaînes d'un coup, le programme en cours dans chaque case */
-  const S=$("s-chaines"),L=chAll(),f=F.chaines;S.textContent="";
-  if(!L.length){showErr("Aucune chaîne","Ajoute des chaînes dans les réglages (roue en haut à droite).");return}
+  const S=$("s-chaines"),L=chAll(),f=F.chaines;
+  if(!L.length){MOS.key="";S.textContent="";showErr("Aucune chaîne","Ajoute des chaînes dans les réglages (roue en haut à droite).");return}
+  const key=L.map(c=>c.id).join("|");
+  if(MOS.key!==key||!S.contains(MOS.box)){
+    S.textContent="";MOS.key=key;MOS.cur=-1;MOS.box=el("div","mosa");MOS.inn=el("div","mosin");MOS.box.append(MOS.inn);
+    MOS.tiles=L.map((c,j)=>makeTile(c,j,L));MOS.tiles.forEach(t=>MOS.inn.append(t));S.append(MOS.box)}
   f.r=Math.max(0,Math.min(f.r,L.length-1));
-  const box=el("div","mosa"),inn=el("div","mosin");box.append(inn);
-  const row=Math.floor(f.r/MCOL),a=Math.max(0,row-1)*MCOL;
-  L.slice(a,a+MCOL*4).forEach((c,k)=>{const j=a+k,t=tileCh(c,ZONE==="content"&&j===f.r);t.onclick=()=>{f.r=j;playLive(L,j)};inn.append(t)});
-  S.append(box)}
+  const want=ZONE==="content"?f.r:-1;
+  if(MOS.cur!==want){if(MOS.tiles[MOS.cur])MOS.tiles[MOS.cur].classList.remove("on");if(MOS.tiles[want])MOS.tiles[want].classList.add("on");MOS.cur=want}
+  const row=Math.floor(f.r/MCOL),t0=MOS.tiles[Math.max(0,row-2)*MCOL];
+  MOS.inn.style.transform=row>2&&t0?"translateY(-"+(t0.offsetTop-MOS.tiles[0].offsetTop)+"px)":""}
+function refreshChaines(){const L=chAll();if(MOS.key&&MOS.key===L.map(c=>c.id).join("|"))MOS.tiles.forEach((t,j)=>fillTile(t,L[j]))}
 function keyChaines(k){const L=chAll(),f=F.chaines;if(!L.length){if(k==="up")toTabs();return}
   if(k==="left"){if(f.r%MCOL>0)f.r--}else if(k==="right"){if(f.r%MCOL<MCOL-1&&f.r<L.length-1)f.r++}
   else if(k==="up"){if(f.r>=MCOL)f.r-=MCOL;else return toTabs()}
@@ -254,7 +284,7 @@ function drawGuide(){
   const box=el("div","glist"),inn=el("div","glin");box.append(inn);f.r=Math.min(f.r,L.length-1);
   const a=Math.max(0,f.r-3);
   L.slice(a,a+9).forEach((c,k)=>{const j=a+k,r=el("div","gr"+(ZONE==="content"&&j===f.r?" on":""));
-    const gc=el("div","gc");if(c.logo){const i=el("img");i.src=c.logo;i.onerror=()=>i.remove();gc.append(i)}const nm=el("div");if(c.num)nm.append(el("b",null,String(c.num)),el("br"));nm.append(el("em",null,c.name));gc.append(nm);r.append(gc);
+    const gc=el("div","gc");if(c.logo){const i=cimg("",c.logo);if(i)gc.append(i)}const nm=el("div");if(c.num)nm.append(el("b",null,String(c.num)),el("br"));nm.append(el("em",null,c.name));gc.append(nm);r.append(gc);
     const p=nowOf(c),nx=nextOf(c,2);
     const g1=el("div","gp now");g1.append(el("div","h",p?"Maintenant · "+hm(p.start)+" – "+hm(p.stop):"En direct"),el("div","n",p?cleanT(p.title):"Programme en cours"));
     if(p){const pb=el("div","pb");pb.style.width=Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%";g1.append(pb)}r.append(g1);
@@ -284,7 +314,7 @@ function drawClub(){
     const per=6,nr=Math.ceil(L.length/per);f.r=Math.min(f.r,nr-1);
     for(let ri=Math.max(0,f.r-1);ri<Math.min(nr,f.r+3);ri++){const st=el("div","strip");st.style.marginBottom="1.2rem";
       L.slice(ri*per,ri*per+per).forEach((c,k)=>{const j=ri*per+k,t=el("div","tile"+(ZONE==="content"&&j===f.i?" on":""));const th=el("div","th");
-        const ps=(c.posters||[])[0];if(ps){const i=el("img","bg");i.loading="lazy";i.src=ST()+ps;i.onerror=()=>i.remove();th.append(i)}else th.append(el("div","ph",c.name));
+        const ps=(c.posters||[])[0];const pi=ps&&cimg("bg",ST()+ps);if(pi)th.append(pi);else th.append(el("div","ph",c.name));
         th.append(el("span","num",c.n+" "+(c.kind==="movies"?"films":"vidéos")));t.append(th);const tx=el("div","tx");tx.append(el("div","t1",c.name.replace(/\s*TV$/i,"")));t.append(tx);
         t.onclick=()=>{f.i=j;openClubChan(c)};st.append(t)});inn.append(st)}
     S.append(rows);return}
@@ -294,7 +324,7 @@ function drawClub(){
   const per=poster?7:4,nr=Math.ceil(L.length/per),ri0=Math.floor(f.j/per);
   for(let ri=Math.max(0,ri0-1);ri<Math.min(nr,ri0+2);ri++){const st=el("div","strip");st.style.marginBottom="1.2rem";
     L.slice(ri*per,ri*per+per).forEach((it,k)=>{const j=ri*per+k,t=el("div","tile"+(poster?" poster":"")+(ZONE==="content"&&j===f.j?" on":""));const th=el("div","th");
-      if(it.img){const i=el("img","bg");i.loading="lazy";i.src=ST()+it.img;i.onerror=()=>{i.remove();th.append(el("div","ph",it.title))};th.append(i)}else th.append(el("div","ph",it.title));t.append(th);
+      const ii=it.img&&cimg("bg",ST()+it.img);if(ii)th.append(ii);else th.append(el("div","ph",it.title));t.append(th);
       const tx=el("div","tx");tx.append(el("div","t1",vshort(it.title,c.name)),el("div","t2",[it.year,it.dur?Math.round(it.dur/60000)+" min":""].filter(Boolean).join(" · ")));t.append(tx);
       t.onclick=()=>{f.j=j;playClub(it)};st.append(t)});inn.append(st)}
   S.append(rows)}
@@ -333,7 +363,7 @@ function drawSouv(){
   const L=Y[f.y].list,cols=6,box=el("div","svgrid"),inn=el("div","svin");box.append(inn);
   f.i=Math.min(f.i,L.length-1);const row=Math.floor(f.i/cols),a2=Math.max(0,row-1)*cols;let lastM=-1;
   if(a2>0)lastM=L[a2-1].t.getMonth();
-  L.slice(a2,a2+cols*4).forEach((x,k)=>{const j=a2+k,p=el("div","svp"+(ZONE==="content"&&f.z==="grid"&&j===f.i?" on":""));const im=el("img");im.loading="lazy";im.src=vimg(x.id,360);im.onerror=()=>im.remove();p.append(im);
+  L.slice(a2,a2+cols*4).forEach((x,k)=>{const j=a2+k,p=el("div","svp"+(ZONE==="content"&&f.z==="grid"&&j===f.i?" on":""));const im=cimg("",vimg(x.id,360))||el("i");p.append(im);
     const m=x.t.getMonth();if(m!==lastM&&x.yo!==1)p.append(el("span","mo",MOIS[m]));lastM=m;p.onclick=()=>{f.i=j;openShow(L,j,false)};inn.append(p)});
   S.append(box)}
 function keySouv(k){const f=F.souv,Y=years();if(!Y.length){if(k==="up")toTabs();return}const L=Y[f.y].list,cols=6;
@@ -399,7 +429,7 @@ $("gear").onclick=openSet;
 /* ---------- horloge, rafraîchissements ---------- */
 function tick(){$("clock").textContent=hm(Date.now())}
 tick();setInterval(tick,15000);
-setInterval(()=>{if(!SH&&!SET&&(TAB==="chaines"||TAB==="guide"))render()},60000);   // barres de progression
+setInterval(()=>{if(SH||SET)return;if(TAB==="chaines")refreshChaines();else if(TAB==="guide")render()},60000);   // barres de progression
 setInterval(()=>{if(!SH)loadAll()},10*60000);                                       // nouveau guide toutes les 10 min
 render();loadAll();
 </script>

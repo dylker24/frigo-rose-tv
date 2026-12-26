@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
         s.setUserAgentString(s.getUserAgentString() + " FrigoRoseIPTV/2 FamilleTV/1" + (isTv() ? "" : " FrigoRoseTablet"));
 
         web.setWebChromeClient(new WebChromeClient() {
