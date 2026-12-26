@@ -62,6 +62,10 @@ img{display:block}
 .tile.poster{width:12.5rem}.tile.poster .th{aspect-ratio:2/3}
 .tile.photo{width:17rem}.tile.photo .th{aspect-ratio:4/3}
 .tile.photo .tx{display:none}
+.mosa{position:absolute;left:3rem;right:3rem;top:.4rem;bottom:0;overflow:hidden}
+.mosin{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem 1.4rem;padding:1rem}
+.mosin .tile.on{transform:scale(1.04)}
+.mosin .tile{width:auto}
 /* guide TV */
 .guide{position:absolute;inset:0 0 0 0;padding:0 4rem}
 .gh{display:flex;align-items:baseline;gap:1.5rem;margin:.6rem 0 1.4rem}
@@ -207,7 +211,7 @@ window.iptvClosed=()=>{render()};
 /* ---------- navigation ---------- */
 const TABS=[["chaines","Chaînes"],["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"]];
 let TAB="chaines",ZONE="content"; // "tabs" | "content"
-const F={chaines:{r:0,c:[0,0]},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
+const F={chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
 function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
 let TI=0;
 function render(){drawTabs();document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("show",s.id==="s-"+TAB));
@@ -224,29 +228,22 @@ function tileCh(c,on){
   if(p){const pb=el("div","pb"),b=el("b");b.style.width=Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%";pb.append(b);t.append(pb)}
   const tx=el("div","tx");tx.append(el("div","t1",p?cleanT(p.title):c.name),el("div","t2",p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct")));t.append(tx);return t}
 function chRows(){const R=[{name:"Tes chaînes",list:CH}];if(EXTRA.length){const by={};EXTRA.forEach(c=>{(by[c.group||"Autres chaînes"]=by[c.group||"Autres chaînes"]||[]).push(c)});Object.keys(by).forEach(g=>R.push({name:g,list:by[g]}))}return R.filter(r=>r.list.length)}
+function chAll(){return CH.concat(EXTRA)}
+const MCOL=4;
 function drawChaines(){
-  const S=$("s-chaines"),R=chRows(),f=F.chaines;S.textContent="";
-  if(!R.length){showErr("Aucune chaîne","Ajoute des chaînes dans les réglages (roue en haut à droite).");return}
-  f.r=Math.min(f.r,R.length-1);while(f.c.length<R.length)f.c.push(0);
-  const cur=R[f.r].list[Math.min(f.c[f.r],R[f.r].list.length-1)];
-  /* bandeau */
-  const h=el("div","hero"),pic=el("div","pic"),p=nowOf(cur);const im=p&&p.icon?p.icon:cur.logo;if(im)pic.style.backgroundImage="url('"+im+"')";h.append(pic);
-  const inf=el("div","info");inf.append(el("span","live","En direct"));const cn=el("div","chn");if(cur.logo){const l=el("img");l.src=cur.logo;cn.append(l)}cn.append(document.createTextNode((cur.num?cur.num+" · ":"")+cur.name));inf.append(cn);
-  inf.append(el("h1",null,p?cleanT(p.title):cur.name));
-  if(p){inf.append(el("div","meta",[p.sub&&cleanT(p.sub),hm(p.start)+" – "+hm(p.stop)].filter(Boolean).join(" · ")));const bar=el("div","bar"),b=el("b");b.style.width=Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%";bar.append(b);inf.append(bar);const n=nextOf(cur)[0];if(n)inf.append(el("div","next","Ensuite à "+hm(n.start)+" : "+cleanT(n.title)))}
-  h.append(inf);S.append(h);
-  /* rangées */
-  const rows=el("div","rows"),inn=el("div","rowsin");rows.append(inn);
-  R.forEach((row,ri)=>{const r=el("div","row");r.append(el("h2",null,row.name));const st=el("div","strip");
-    const ci=Math.min(f.c[ri],row.list.length-1),a=Math.max(0,ci-3);
-    row.list.slice(a,a+9).forEach((c,k)=>{const j=a+k,t=tileCh(c,ZONE==="content"&&ri===f.r&&j===ci);t.onclick=()=>{f.r=ri;f.c[ri]=j;playLive(row.list,j)};st.append(t)});
-    r.append(st);inn.append(r)});
-  S.append(rows);const fr=inn.children[f.r];if(fr)inn.style.transform="translateY(-"+fr.offsetTop+"px)"}
-function keyChaines(k){const R=chRows(),f=F.chaines;if(!R.length){if(k==="up")toTabs();return}
-  const L=R[f.r].list;
-  if(k==="left"){if(f.c[f.r]>0)f.c[f.r]--}else if(k==="right"){if(f.c[f.r]<L.length-1)f.c[f.r]++}
-  else if(k==="up"){if(f.r>0)f.r--;else return toTabs()}else if(k==="down"){if(f.r<R.length-1)f.r++}
-  else if(k==="ok"){playLive(L,Math.min(f.c[f.r],L.length-1));return}
+  /* mosaïque : toutes les chaînes d'un coup, le programme en cours dans chaque case */
+  const S=$("s-chaines"),L=chAll(),f=F.chaines;S.textContent="";
+  if(!L.length){showErr("Aucune chaîne","Ajoute des chaînes dans les réglages (roue en haut à droite).");return}
+  f.r=Math.max(0,Math.min(f.r,L.length-1));
+  const box=el("div","mosa"),inn=el("div","mosin");box.append(inn);
+  const row=Math.floor(f.r/MCOL),a=Math.max(0,row-1)*MCOL;
+  L.slice(a,a+MCOL*4).forEach((c,k)=>{const j=a+k,t=tileCh(c,ZONE==="content"&&j===f.r);t.onclick=()=>{f.r=j;playLive(L,j)};inn.append(t)});
+  S.append(box)}
+function keyChaines(k){const L=chAll(),f=F.chaines;if(!L.length){if(k==="up")toTabs();return}
+  if(k==="left"){if(f.r%MCOL>0)f.r--}else if(k==="right"){if(f.r%MCOL<MCOL-1&&f.r<L.length-1)f.r++}
+  else if(k==="up"){if(f.r>=MCOL)f.r-=MCOL;else return toTabs()}
+  else if(k==="down"){if(f.r+MCOL<L.length)f.r+=MCOL;else if(Math.floor(f.r/MCOL)<Math.floor((L.length-1)/MCOL))f.r=L.length-1}
+  else if(k==="ok"){playLive(L,f.r);return}
   drawChaines()}
 
 /* ===== Guide TV : maintenant, ensuite, puis — clair et gros ===== */
