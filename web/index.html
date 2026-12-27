@@ -963,6 +963,32 @@ body.vpause #video{visibility:hidden}
 .home:not(.deep)::after{display:none}
 #hbg .hbg-art img.pic{width:100%;height:100%}
 #hbg .hbg-shade{background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.7) 32%,rgba(0,0,0,.15) 65%,rgba(0,0,0,0) 100%),linear-gradient(0deg,#000 0%,rgba(0,0,0,.85) 30%,rgba(0,0,0,0) 62%),linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,0) 18%)!important}
+
+/* ===== Vidéoclub plein écran ===== */
+.ct2{flex:1;min-height:0;display:flex;flex-direction:column}
+.ct2 .ct2-hero{max-width:50rem;padding-top:2rem;gap:.7rem;display:flex;flex-direction:column}
+.ct2 .ht{font-size:3.4rem}
+.ct2 .hd{-webkit-line-clamp:3;max-width:40rem;font-size:1.05rem;line-height:1.5}
+.ct2 .hm span+span::before{content:"·";margin-right:.9rem;color:rgba(255,255,255,.4)}
+.ct2-view{overflow:hidden;margin:0 -3rem;padding:.6rem 3rem 1.4rem}
+.ct2-track{display:flex;gap:1rem;align-items:flex-end;min-height:13rem}
+.ct2-track.wide{min-height:9.5rem}
+.ct2c{flex:none;width:8.2rem;display:flex;flex-direction:column;gap:.45rem;transition:transform .16s ease-out}
+.ct2c .po{position:relative;width:100%;aspect-ratio:2/3;border-radius:.8rem;overflow:hidden;background:#17171c}
+.ct2c.wide{width:13.5rem}.ct2c.wide .po{aspect-ratio:16/9}
+.ct2c .po img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.ct2c .po img.in{opacity:1}
+.ct2c .po .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:.3rem;padding:.8rem;font-weight:800;font-size:1rem;background:linear-gradient(160deg,#2a2a33,#121216)}
+.ct2c .po .ph small{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-t)}
+.ct2c .tag{position:absolute;right:.45rem;bottom:.45rem;background:rgba(0,0,0,.75);font:700 .72rem var(--ui,inherit);padding:.18rem .45rem;border-radius:.35rem}
+.ct2c b{font-size:.95rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ddd}
+.ct2c.f{transform:scale(1.08);transform-origin:center bottom}
+.ct2c.f .po{box-shadow:0 0 0 .22rem #fff}
+.ct2c.f b{color:#fff}
+.ct2-wait{font-size:1.2rem;color:var(--mute);padding:4rem 0}
+.hpills span.more{color:rgba(255,255,255,.35)}
+#hbg .hbg-art img.pic.poster{width:42%;left:auto;right:6%;object-fit:contain}
+#hbg .hbg-art img.pic{opacity:0;transition:opacity .6s}#hbg .hbg-art img.pic.in{opacity:1}
 </style>
 </head>
 <body>
@@ -1074,7 +1100,11 @@ body.vpause #video{visibility:hidden}
     <div class="sv-time" id="sv-time"></div>
     <div class="sv-grid" id="sv-grid"></div>
   </section>
-  <section id="v-catalogue" hidden><div class="ct-h"><h1 id="ct-h1">Vidéoclub</h1><span id="ct-count"></span></div><div class="ct-chips" id="ct-chips"></div><div class="ct-grid" id="ct-grid"></div></section>
+  <section id="v-catalogue" hidden class="ct2">
+    <div class="hero ct2-hero" id="ct2-hero"><div class="hk" id="ct2-kick"></div><h1 class="ht" id="ct2-title"></h1><div class="hm" id="ct2-meta"></div><p class="hd" id="ct2-desc"></p></div>
+    <div class="hpills" id="ct2-pills"></div>
+    <div class="ct2-view"><div class="ct2-track" id="ct2-track"></div></div>
+  </section>
   <section id="v-search" hidden style="flex:1;min-height:0">
     <div class="q-wrap">
       <h1>Rechercher</h1>
@@ -1806,78 +1836,73 @@ const VKIND={movies:["Films","film"],series:["Séries","épisode"],videos:["Vid�
 function catFilters(){const F=[["all","Tout"]];["movies","series","videos"].forEach(k=>{if(CT.chans.some(c=>c.kind===k))F.push([k,VKIND[k][0]])});return F}
 function catList(){return CT.chans.filter(c=>CT.f==="all"||c.kind===CT.f)}
 function catChIdx(num){return channels.findIndex(c=>String(c.num)===String(num))}
-function openCatalogue(){CT.level="chans";CT.zone="grid";zone="content";setScreen("catalogue");loadCat()}
+function openCatalogue(){CT.zone="grid";zone="content";setScreen("catalogue");loadCat()}
 function vodShort(x,chName){let t=x.title||"";const parts=t.split(" · ");if(parts.length>1&&norm(chName).indexOf(norm(parts[0]))>=0)t=parts.slice(1).join(" · ");return t}
 function catGeom(g,minW,ratio,extra){
   const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,W=g.clientWidth||900,H=g.clientHeight||400,gap=1.1*rem;
   const cols=Math.max(2,Math.floor((W-1.6*rem+gap)/(minW*rem+gap)));const cw=(W-1.6*rem-(cols-1)*gap)/cols,chh=cw*ratio+extra*rem;
   return {cols,rows:Math.max(1,Math.floor((H-2*rem+1.3*rem)/(chh+1.3*rem)))}}
+/* ===== Vidéoclub façon plateforme : fond plein écran, une rangée par chaîne, on fait défiler les affiches ===== */
+const C2={r:0,c:{},items:{},busy:{},cards:{},bgT:0,key:""};
+const ctName=c=>c.name.replace(/\s+TV\s*$/i,"");
+const bigImg=(u,w,t)=>u?studioBase()+u.replace(/w=\d+/,"w="+w)+(t&&u.indexOf("t=")<0?"&t="+t:""):"";
+async function c2Load(c){const k=c.num;if(C2.items[k]||C2.busy[k])return;C2.busy[k]=1;
+  try{const d=await vodGet("/tv/vod/chan?num="+encodeURIComponent(k));C2.items[k]=d.items||[];C2.kind=C2.kind||{};C2.kind[k]=d.kind||c.kind}catch(e){C2.items[k]=[];C2.err=e.message}
+  C2.busy[k]=0;if(screen==="catalogue")renderCat()}
+function c2Card(x,c,wide){const id=c.num+"|"+x.jid;let b=C2.cards[id];if(b)return b;
+  b=el("div","ct2c"+(wide?" wide":""));const po=el("div","po"),t=vodShort(x,c.name);
+  const ph=()=>{po.textContent="";const q=el("div","ph");q.append(el("small",null,ctName(c)),document.createTextNode(t));po.append(q)};
+  if(x.img){const im=el("img");im.alt="";im.decoding="async";im.onerror=ph;im.onload=()=>im.classList.add("in");im.src=studioBase()+x.img.replace(/w=\d+/,"w="+(wide?400:300));po.append(im)}else ph();
+  if(wide&&x.dur)po.append(el("span","tag",dur(x.dur)));
+  b.append(po);if(wide)b.append(el("b",null,t));
+  C2.cards[id]=b;return b}
+function c2Bg(x,c,wide){const art=$("hbg-art");if(!art)return;const u=x&&x.img?bigImg(x.img,LITE?960:1280):"",k="ct:"+u;if(art.dataset.k===k){art.classList.remove("off");return}
+  art.dataset.k=k;art.textContent="";const ci=catChIdx(c.num),col=ci>=0?chColor(channels[ci]):"#333";
+  const f=el("div","fill");f.style.background="radial-gradient(ellipse at 72% 30%,"+col+"88,rgba(0,0,0,0) 62%),linear-gradient(160deg,"+col+"44,#000 70%)";art.append(f);
+  if(u){const im=el("img","pic"+(wide?"":" poster"));im.alt="";im.decoding="async";im.onload=()=>im.classList.add("in");im.onerror=()=>im.remove();
+    if(!wide&&x.img){const bd=studioBase()+x.img.replace(/t=Primary/,"t=Backdrop").replace(/w=\d+/,"w="+(LITE?960:1280));im.onerror=()=>{if(im.src!==u){im.src=u;im.classList.add("poster")}else im.remove()};im.src=bd;im.classList.remove("poster")}else im.src=u;
+    art.append(im)}
+  art.classList.remove("off")}
 function renderCat(){
-  const g=$("ct-grid"),cb=$("ct-chips"),hd=$("ct-h1"),sub=$("ct-count");if(!g)return;
-  g.textContent="";cb.textContent="";const sb=studioBase(),foc=j=>zone==="content"&&CT.zone==="grid"&&j===(CT.level==="chans"?CT.i:CT.j);
-  if(CT.level==="chan"){
-    const c=CT.ch,d=CT.data;hd.textContent="";const ci=catChIdx(c.num);
-    if(ci>=0&&channels[ci].logo){const lg=el("img","ct-lg");setLogo(lg,channels[ci].logo);lg.alt="";lg.onerror=()=>lg.remove();try{plateIfNeeded(lg,channels[ci].logo)}catch(e){}hd.append(lg)}
-    hd.append(document.createTextNode(c.name.replace(/\s+TV\s*$/i,"")));
-    sub.textContent=d?d.items.length+" "+VKIND[d.kind][1]+(d.items.length>1?"s":"")+" à regarder quand tu veux":"";
-    cb.append(el("span","ct-back","◀ Retour aux chaînes"));
-    $("v-catalogue").style.setProperty("--uc",ci>=0?chColor(channels[ci]):"#333");$("v-catalogue").classList.add("uni");
-    if(!d){const e=el("div","ct-empty");e.append(el("b",null,CT.err||"J'ouvre la chaîne…"));g.append(e);return}
-    const poster=d.kind==="movies",G=poster?catGeom(g,6.9,1.5,2.2):catGeom(g,13,.5625,2.6);CT.cols=G.cols;CT.rows=G.rows;g.style.setProperty("--cols",CT.cols);g.classList.toggle("wide",!poster);
-    CT.j=Math.max(0,Math.min(CT.j,d.items.length-1));const row=Math.floor(CT.j/CT.cols);if(row<CT.jtop)CT.jtop=row;if(row>=CT.jtop+CT.rows)CT.jtop=row-CT.rows+1;
-    d.items.slice(CT.jtop*CT.cols,(CT.jtop+CT.rows+1)*CT.cols).forEach((x,k)=>{const j=CT.jtop*CT.cols+k;
-      const b=el("button","ctc"+(foc(j)?" f":""));b.type="button";const po=el("div","po");
-      const t=vodShort(x,c.name),ph=()=>{const q=el("div","ph");q.append(el("small",null,c.name),document.createTextNode(t));po.style.background="linear-gradient(160deg,var(--uc)cc,#141418 80%)";po.append(q)};
-      if(x.img){const im=el("img");im.alt="";im.loading="lazy";im.decoding="async";im.onerror=()=>{im.remove();ph()};im.src=sb+x.img;po.append(im)}else ph();
-      if(!poster&&x.dur)po.append(el("span","tag",dur(x.dur)));
-      b.append(po,el("b",null,t),el("small",null,[x.year&&poster?x.year:"",poster&&x.dur?dur(x.dur):"",(x.genres||[])[0]||""].filter(Boolean).join(" · ")||" "));
-      b.onclick=()=>{CT.j=j;CT.zone="grid";vodFiche(x)};g.append(b)});
-    return}
-  $("v-catalogue").classList.remove("uni");hd.textContent="Vidéoclub";
-  if(!CT.chans.length&&!CT.busy&&!CT.err)loadCat();
-  const F=catFilters();CT.chip=Math.max(0,Math.min(CT.chip,F.length-1));
-  F.forEach(([v,t],j)=>{const b=el("button","ct-chip"+(CT.f===v?" on":"")+(zone==="content"&&CT.zone==="chips"&&j===CT.chip?" f":""),t);b.type="button";
-    b.onclick=()=>{CT.chip=j;CT.f=v;CT.i=0;CT.top=0;zone="content";CT.zone="chips";renderCat()};cb.append(b)});
-  const list=catList();sub.textContent=CT.chans.length?"Choisis une chaîne, puis regarde ce que tu veux":"";
-  if(!list.length){const e=el("div","ct-empty");if(CT.busy||(!CT.chans.length&&!CT.err))e.append(el("b",null,"J'ouvre le Vidéoclub…"),document.createTextNode("Ça prend quelques secondes la première fois."));
-    else e.append(el("b",null,CT.err?"Vidéoclub indisponible":"Rien ici"),document.createTextNode(CT.err||""));g.append(e);return}
-  const G=catGeom(g,17,.5,3.2);CT.cols=G.cols;CT.rows=G.rows;g.style.setProperty("--cols",CT.cols);g.classList.remove("wide");
-  CT.i=Math.max(0,Math.min(CT.i,list.length-1));const row=Math.floor(CT.i/CT.cols);if(row<CT.top)CT.top=row;if(row>=CT.top+CT.rows)CT.top=row-CT.rows+1;
-  list.slice(CT.top*CT.cols,(CT.top+CT.rows+1)*CT.cols).forEach((c,k)=>{const j=CT.top*CT.cols+k,ci=catChIdx(c.num),ch=ci>=0?channels[ci]:null;
-    const b=el("button","vch"+(foc(j)?" f":""));b.type="button";const art=el("div","va");art.style.setProperty("--uc",ch?chColor(ch):"#444");
-    const fan=el("div","fan");(c.posters||[]).slice(0,3).forEach((u,n)=>{const im=el("img","p"+n);im.alt="";im.loading="lazy";im.decoding="async";im.onerror=()=>im.remove();im.src=sb+u;fan.append(im)});
-    art.append(fan);
-    if(ch&&ch.logo){const lg=el("img","vlg");setLogo(lg,ch.logo);lg.alt="";lg.onerror=()=>{lg.remove();art.append(el("span","vnum",String(c.num)))};try{plateIfNeeded(lg,ch.logo)}catch(e){}art.append(lg)}else art.append(el("span","vnum",String(c.num)));
-    b.append(art,el("b",null,c.name.replace(/\s+TV\s*$/i,"")),el("small",null,c.n+" "+VKIND[c.kind][1]+(c.n>1?"s":"")));
-    b.onclick=()=>{CT.i=j;openVodChan(c)};g.append(b)});
+  const tr=$("ct2-track"),pl=$("ct2-pills");if(!tr)return;
+  const rows=CT.chans;
+  if(!rows.length){tr.textContent="";pl.textContent="";$("ct2-kick").textContent="Vidéoclub";$("ct2-meta").textContent="";
+    $("ct2-title").textContent=CT.busy||(!CT.err)?"J'ouvre le Vidéoclub…":"Vidéoclub indisponible";$("ct2-desc").textContent=CT.err||"Ça prend quelques secondes la première fois.";
+    if(!CT.busy&&!CT.err)loadCat();return}
+  C2.r=Math.max(0,Math.min(C2.r,rows.length-1));const c=rows[C2.r];
+  // les noms des chaînes : on garde celle choisie bien visible
+  {pl.textContent="";const vis=6,a=Math.max(0,Math.min(C2.r-2,rows.length-vis));rows.slice(a,a+vis).forEach((r,k)=>pl.append(el("span",a+k===C2.r?"on":"",ctName(r))));if(a+vis<rows.length)pl.append(el("span","more","›"))}
+  const items=C2.items[c.num];if(!items){c2Load(c);tr.textContent="";tr.append(el("div","ct2-wait","Chargement de "+ctName(c)+"…"));$("ct2-title").textContent=ctName(c);$("ct2-meta").textContent="";$("ct2-desc").textContent="";return}
+  if(rows[C2.r+1])c2Load(rows[C2.r+1]); // la suivante est prête quand on descend
+  if(!items.length){tr.textContent="";tr.append(el("div","ct2-wait",C2.err||"Rien sur cette chaîne pour l'instant"));return}
+  const wide=(C2.kind&&C2.kind[c.num]||c.kind)!=="movies";
+  let ci=C2.c[c.num]||0;ci=Math.max(0,Math.min(ci,items.length-1));C2.c[c.num]=ci;
+  const x=items[ci],t=vodShort(x,c.name);
+  // infos du haut
+  const kk=$("ct2-kick");kk.textContent="";const chi=catChIdx(c.num);if(chi>=0&&channels[chi].logo)kk.append(logoImg(channels[chi].logo));
+  kk.append(el("span",null,"Vidéoclub · "+ctName(c)+" · "+(ci+1)+"/"+items.length));
+  $("ct2-title").textContent=t;
+  const m=$("ct2-meta");m.textContent="";[x.se?"Saison "+x.se[0]+" · Épisode "+x.se[1]:"",x.year?String(x.year):"",x.dur?dur(x.dur):"",(x.genres||[]).slice(0,2).join(" · ")].filter(Boolean).forEach(v=>m.append(el("span",null,v)));
+  $("ct2-desc").textContent=x.desc||"";
+  // la rangée : seulement les cartes autour de celle choisie (les images déjà chargées sont réutilisées)
+  const before=wide?1:2,a=Math.max(0,ci-before),list=items.slice(a,a+(wide?8:13));
+  const key=c.num+"|"+a+"|"+ci;if(key!==C2.key){C2.key=key;tr.textContent="";tr.classList.toggle("wide",wide);
+    list.forEach((it,k)=>{const b=c2Card(it,c,wide);b.classList.toggle("f",zone==="content"&&a+k===ci);b.onclick=()=>{C2.c[c.num]=a+k;c2Play(it,c)};tr.append(b)})}
+  else [...tr.children].forEach((b,k)=>b.classList.toggle("f",zone==="content"&&a+k===ci));
+  clearTimeout(C2.bgT);C2.bgT=setTimeout(()=>{if(screen==="catalogue")c2Bg(x,c,wide)},keyGap<350?320:0);
 }
-async function openVodChan(c){
-  CT.level="chan";CT.ch=c;CT.data=null;CT.err="";CT.j=0;CT.jtop=0;CT.zone="grid";renderCat();
-  try{const d=await vodGet("/tv/vod/chan?num="+encodeURIComponent(c.num));if(CT.ch===c){CT.data=d}}catch(e){if(CT.ch===c)CT.err=e.message}
-  if(screen==="catalogue"&&CT.level==="chan")renderCat()}
+function c2Play(x,c){CT.ch=c;const i=catChIdx(c.num);if(i<0){toast("Cette chaîne n'est plus dans la liste");return}
+  playVodItem({i,ch:channels[i],p:{title:x.title,start:0,stop:0,desc:x.desc||""},kind:"vod",vod:x,poster:x.img,vodDur:x.dur})}
 function ctKey(k){
-  if(CT.level==="chan"){
-    const d=CT.data,n=d?d.items.length:0,c=CT.cols;
-    if(k==="up"){if(CT.j<c){zone="tabs";renderTabs()}else CT.j-=c}
-    else if(k==="down"){if(CT.j+c<n)CT.j+=c;else if(Math.floor(CT.j/c)<Math.floor((n-1)/c))CT.j=n-1}
-    else if(k==="left")CT.j=Math.max(0,CT.j-1);
-    else if(k==="right")CT.j=Math.min(n-1,CT.j+1);
-    else if(k==="ok"&&d&&d.items[CT.j]){vodFiche(d.items[CT.j]);return}
-    renderCat();return}
-  const F=catFilters(),list=catList();
-  if(CT.zone==="chips"){
-    if(k==="up"){zone="tabs";renderTabs();renderCat();return}
-    if(k==="left"||k==="right"){CT.chip=Math.max(0,Math.min(F.length-1,CT.chip+(k==="left"?-1:1)));CT.f=F[CT.chip][0];CT.i=0;CT.top=0}
-    else if((k==="down"||k==="ok")&&list.length)CT.zone="grid";
-  }else{
-    const c=CT.cols;
-    if(k==="up"){if(CT.i<c){CT.zone="chips";CT.chip=Math.max(0,F.findIndex(f=>f[0]===CT.f))}else CT.i-=c}
-    else if(k==="down"){if(CT.i+c<list.length)CT.i+=c;else if(Math.floor(CT.i/c)<Math.floor((list.length-1)/c))CT.i=list.length-1}
-    else if(k==="left")CT.i=Math.max(0,CT.i-1);
-    else if(k==="right")CT.i=Math.min(list.length-1,CT.i+1);
-    else if(k==="ok"){const x=list[CT.i];if(x)openVodChan(x);return}
-  }
+  const rows=CT.chans;if(!rows.length){if(k==="up"){zone="tabs";renderTabs()}return}
+  const c=rows[C2.r],items=C2.items[c.num]||[];
+  if(k==="up"){if(C2.r===0){zone="tabs";renderTabs();C2.key="";renderCat();return}C2.r--}
+  else if(k==="down"){if(C2.r<rows.length-1)C2.r++}
+  else if(k==="left")C2.c[c.num]=Math.max(0,(C2.c[c.num]||0)-1);
+  else if(k==="right")C2.c[c.num]=Math.min(items.length-1,(C2.c[c.num]||0)+1);
+  else if(k==="ok"){const x=items[C2.c[c.num]||0];if(x)c2Play(x,c);return}
   renderCat()}
+async function openVodChan(c){const i=CT.chans.indexOf(c);if(i>=0)C2.r=i;renderCat()}
 function vodFiche(x){
   const c=CT.ch,i=catChIdx(c.num);if(i<0){toast("Cette chaîne n'est plus dans la liste");return}
   const ch=channels[i],now=Date.now(),cur0=progAt(ch,now),t=norm(x.title);
@@ -2852,7 +2877,7 @@ function setScreen(s){
   else if(!demo&&!videoOk&&channels[cur]&&channels[cur].url&&$("lerr").hidden)$("loading").hidden=false;
   ["home","chaines","guide","catalogue","souvenirs","search","demandes","settings"].forEach(v=>$("v-"+v).hidden=v!==s);
   if(s!=="souvenirs"){svClose();$("sv-bg").classList.remove("on")}
-  $("panel").classList.toggle("is-home",s==="home");$("hbg").hidden=s!=="home";$("hints").hidden=s==="home";
+  $("panel").classList.toggle("is-home",s==="home");$("hbg").hidden=!(s==="home"||s==="catalogue");$("hints").hidden=s==="home"||s==="catalogue";
   if(s!=="live"){$("zapfx").classList.remove("on");closeMg();ctlMode=false;$("pauseind").hidden=true;document.body.classList.remove("idle")}
   $("demopill").hidden=!demo;
   if(inPanel){tabIdx=TABS.indexOf(s);renderTabs();renderHints()}

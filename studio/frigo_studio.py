@@ -3095,7 +3095,11 @@ def _vod_index(perch, info):
             ok.add(e)
         if not items:
             continue
-        movies = sum(1 for x in items if x["type"] == "Movie")
+        pst = conf.get("vod_posters") or {}
+        for x in items:
+            if pst.get(x["jid"]) == 1 and x["img"]:
+                x["img"] += "&p=1"  # nouvelle affiche : on évite l'ancienne image gardée en cache par la télé
+        movies = sum(1 for x in items if x["type"] == "Movie" or pst.get(x["jid"]) == 1)
         eps = sum(1 for x in items if x["se"])
         kind = "movies" if movies * 2 >= len(items) else "series" if eps * 2 >= len(items) else "videos"
         if kind == "series":
@@ -3106,6 +3110,75 @@ def _vod_index(perch, info):
         chans.append({"num": num, "name": name, "n": len(items), "kind": kind, "posters": posters})
         by[str(num)] = {"num": num, "name": name, "kind": kind, "items": items}
     _vod.update(chans=chans, by=by, ok=ok)
+
+
+VPOST = {"state": "", "done": 0, "total": 0, "found": 0, "err": ""}
+_YEAR = re.compile(r"\b(19[3-9]\d|20[0-4]\d)\b")
+
+
+def _poster_query(title):
+    t = re.sub(r"\[[^\]]*\]|\([^)]*(?:1080|720|2160|x26|hevc|web|multi|vff|french)[^)]*\)", " ", title or "", flags=re.I)
+    t = re.sub(r"^\s*\d{1,3}\s*[-–.]\s*", "", t)
+    y = _YEAR.search(t)
+    t = _YEAR.sub(" ", t)
+    t = re.sub(r"(?i)\b(1080p|720p|2160p|4k|x26[45]|hevc|web(rip|-dl)?|bluray|multi|vff|truefrench|french|ac3|aac)\b.*$", " ", t)
+    t = re.sub(r"[._]+", " ", t)
+    return re.sub(r"\s{2,}", " ", t).strip(" -·"), (y.group(1) if y else "")
+
+
+def vod_posters_run(nums=None):
+    """Vidéoclub : met une vraie affiche de film sur les vidéos qui n'en ont pas (Les Tuche, La Bande à Fifi…)."""
+    try:
+        VPOST.update(state="cherche", done=0, total=0, found=0, err="")
+        if not _vod["by"]:
+            tv_catalog()
+        pst = conf.setdefault("vod_posters", {})
+        todo = []
+        for c in _vod["by"].values():
+            if nums and str(c["num"]) not in nums:
+                continue
+            if c["kind"] == "series":
+                continue
+            for x in c["items"]:
+                if x["type"] == "Movie" or x["se"] or x["jid"] in pst:
+                    continue
+                todo.append(x)
+        VPOST["total"] = len(todo)
+        for x in todo:
+            try:
+                q, y = _poster_query(x["title"])
+                best, score = None, 0
+                if len(q) >= 2:
+                    for c in media_idsearch(x["jid"], "Movie", q, y or x.get("year") or "")[:6]:
+                        if not c.get("ImageUrl"):
+                            continue
+                        sc = difflib.SequenceMatcher(None, _nt_n(q), _nt_n(c.get("Name"))).ratio()
+                        yy = y or x.get("year")
+                        if yy and c.get("ProductionYear"):
+                            dy = abs(int(c["ProductionYear"]) - int(yy))
+                            sc += .15 if dy == 0 else .05 if dy == 1 else -.3
+                        if sc > score:
+                            best, score = c, sc
+                if best and score >= .8:
+                    jf("/Items/%s/RemoteImages/Download?Type=Primary&ImageUrl=%s%s" % (
+                        x["jid"], quote(best["ImageUrl"], safe=""),
+                        ("&ProviderName=" + quote(best["SearchProviderName"])) if best.get("SearchProviderName") else ""), "POST", timeout=60)
+                    pst[x["jid"]] = 1
+                    VPOST["found"] += 1
+                else:
+                    pst[x["jid"]] = 0
+            except Exception as e:
+                VPOST["err"] = str(e)[:200]
+            VPOST["done"] += 1
+        save_conf(conf)
+        _info_cache.clear()
+        try:
+            _catalog.update(t=time.time(), items=_catalog_build())
+        except Exception:
+            _catalog.update(t=0)
+        VPOST["state"] = "fini"
+    except Exception as e:
+        VPOST.update(state="erreur", err=str(e)[:200])
 
 
 def tv_vod_play(ext):
@@ -5388,6 +5461,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, tv_info((qs.get("pid") or [""])[0], (qs.get("ext") or [""])[0]), headers=cors)
             except Exception as e:
                 return self.send(400, {"error": str(e)}, headers=cors)
+        if u.path == "/api/vod/posters" and self.local():
+            return self.send(200, VPOST)
         if u.path == "/api/tidy" and self.local():
             return self.send(200, {k: TIDY[k] for k in ("state", "done", "total", "err", "plan")})
         if u.path == "/tv/cats":
@@ -6002,6 +6077,13 @@ class H(BaseHTTPRequestHandler):
                     save_conf(conf)
                     return self.send(200, {"ok": True, "queued": n})
             return self.send(400, {"error": "?"})
+        if u.path == "/api/vod/posters":
+            if VPOST["state"] == "cherche":
+                return self.send(409, {"error": "Déjà en cours"})
+            if b.get("reset"):
+                conf["vod_posters"] = {k: v for k, v in (conf.get("vod_posters") or {}).items() if v == 1}
+            threading.Thread(target=vod_posters_run, args=(set(str(n) for n in (b.get("nums") or [])) or None,), daemon=True).start()
+            return self.send(200, {"ok": True})
         if u.path == "/api/tidy":
             if b.get("plan"):
                 try:
