@@ -4330,8 +4330,11 @@ def tn_create_channel(name, number=None):
           "transcodeConfigId": base.get("transcodeConfigId") or "00000000-0000-0000-0000-000000000000", "subtitlesEnabled": False}
     if base.get("watermark"):
         ch["watermark"] = dict(base["watermark"], url="")
-    tn("/api/channels", "POST", {"type": "new", "channel": ch}, timeout=30)
-    return {"id": ch["id"], "name": name, "number": number}
+    r = tn("/api/channels", "POST", {"type": "new", "channel": ch}, timeout=30)
+    cid = (r or {}).get("id") if isinstance(r, dict) else None
+    if not cid:    # Tunarr choisit son propre identifiant : on le relit par le numéro
+        cid = next((c["id"] for c in (tn("/api/channels") or []) if c.get("number") == number), ch["id"])
+    return {"id": cid, "name": name, "number": number}
 
 
 def _usage_quick(m, timeout=4):
