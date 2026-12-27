@@ -976,9 +976,9 @@ body.vpause #video{visibility:hidden}
     <nav class="tabs" id="tabs">
       <button class="tab" data-v="home">Accueil</button>
       <button class="tab" data-v="chaines">Chaînes</button>
-      <button class="tab" data-v="guide">Guide TV</button>
       <button class="tab" data-v="catalogue">Vidéoclub</button>
       <button class="tab" data-v="souvenirs">Souvenirs</button>
+      <button class="tab" data-v="guide">Guide TV</button>
       <button class="tab" data-v="settings">Réglages</button>
     </nav>
     <span class="demo-pill" id="demopill" hidden>MODE DÉMO</span>
@@ -2799,7 +2799,7 @@ function digit(d){
 }
 
 /* ================= Écrans ================= */
-const TABS=["home","chaines","guide","catalogue","souvenirs","settings"];
+const TABS=["home","chaines","catalogue","souvenirs","guide","settings"];
 function setScreen(s){
   {const a0=document.activeElement;if(a0&&/^(INPUT|TEXTAREA)$/.test(a0.tagName)&&s!==screen)a0.blur()}
   screen=s;try{rcSoon()}catch(e){}if(s!=="home")hidePeek();if(s!=="chaines")closeMosaic();setTimeout(fxSync,0);if(s!=="chaines"){clearTimeout(chPrevT);setTimeout(chPreviewPos,0)}
