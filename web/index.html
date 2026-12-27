@@ -2245,15 +2245,12 @@ function homeRows(){
   channels.forEach((ch,i)=>{let p=progAt(ch,now);for(let k=0;k<2;k++){p=progAfter(ch,p);if(!p.synthetic&&p.start-now<4*60*MIN)next.push({i,ch,p,kind:"next"})}});
   next.sort((a,b)=>a.p.start-b.p.start);
   const rows=[];const fav=nowRow.filter(x=>isFav(x.ch));
-  const nw=newsItems(now);
-  const tn=tonightItems(now);if(tn.length)rows.push({id:"tonight",title:"Ce soir sur Frigo Rosé TV",hint:"vers 21h",list:tn,live:false,tonight:true});
+  const tn=tonightItems(now);if(tn.length)rows.push({id:"tonight",title:"Ce soir",hint:"vers 21h",list:tn,live:false,tonight:true});
   const rec=recents().map(id=>nowRow.find(x=>x.ch.id===id)).filter(Boolean);
   if(rec.length)rows.push({id:"rec",title:"Reprendre",list:rec,live:true});
-  if(fav.length)rows.push({id:"fav",title:"Tes chaînes favorites",list:fav,live:true});
-  const top=topItems(now);if(top.length)rows.push({id:"top",title:"Top 10 de la maison",hint:"les plus regardés chez vous",list:top,live:false,top:true});
-  const rp=replayItems();if(rp.length)rows.push({id:"replay",title:"Replay",hint:"ce qui est passé ces 7 derniers jours",list:rp,live:false,replay:true});
-  rows.push({id:"now",title:"En ce moment sur Frigo Rosé TV",list:nowRow,live:true});
-  if(nw.length)rows.push({id:"news",title:"Nouveau sur Frigo Rosé TV",list:nw,live:false,news:true});
+  if(fav.length)rows.push({id:"fav",title:"Favoris",list:fav,live:true});
+  const rp=replayItems();if(rp.length)rows.push({id:"replay",title:"Replay",hint:"7 derniers jours",list:rp,live:false,replay:true});
+  rows.push({id:"now",title:"En ce moment",list:nowRow,live:true});
   if(next.length)rows.push({id:"next",title:"À suivre",list:next.slice(0,14),live:false});
   return {rows,nowRow};
 }
