@@ -3146,6 +3146,9 @@ def vod_posters_run(nums=None):
             for x in c["items"]:
                 if x["type"] == "Movie" or x["se"] or x["jid"] in pst:
                     continue
+                # seulement ce qui ressemble à un film ou un spectacle : assez long, et un vrai titre
+                if (x.get("dur") or 0) < 55 * 60000 or len(re.sub(r"[^A-Za-zÀ-ÿ]", "", x["title"] or "")) < 4:
+                    continue
                 todo.append(x)
         VPOST["total"] = len(todo)
         # Jellyfin ne cherche pas d'affiche pour une simple « vidéo » : on fait la recherche au nom d'un vrai film de la médiathèque
@@ -6095,6 +6098,23 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/vod/posters":
             if VPOST["state"] == "cherche":
                 return self.send(409, {"error": "Déjà en cours"})
+            if b.get("undo"):
+                undo = [str(j) for j in b.get("undo") or []]
+                pst = conf.setdefault("vod_posters", {})
+                for j in undo:
+                    try:
+                        jf("/Items/%s/Images/Primary" % j, "DELETE", timeout=20)
+                    except Exception:
+                        pass
+                    try:
+                        jf("/Items/%s/Refresh?MetadataRefreshMode=Default&ImageRefreshMode=FullRefresh&ReplaceAllImages=true" % j, "POST", timeout=20)
+                    except Exception:
+                        pass
+                    pst[j] = 0
+                save_conf(conf)
+                _info_cache.clear()
+                _catalog.update(t=0)
+                return self.send(200, {"ok": True, "n": len(undo)})
             if b.get("reset"):
                 conf["vod_posters"] = {k: v for k, v in (conf.get("vod_posters") or {}).items() if v == 1}
             threading.Thread(target=vod_posters_run, args=(set(str(n) for n in (b.get("nums") or [])) or None,), daemon=True).start()
