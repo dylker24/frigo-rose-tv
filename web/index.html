@@ -1087,7 +1087,7 @@ body.vpause #video{visibility:hidden}
         <input type="file" id="s-logo-file" accept="image/*" hidden>
       </div>
       <div class="fld"><label>Application</label>
-        <div class="logo-row"><button class="btn" id="s-upd">Mettre à jour</button><span id="s-ver" style="align-self:center;color:var(--mute);font-size:1rem"></span></div>
+        <div class="logo-row"><button class="btn" id="s-upd">Mettre à jour</button><button class="btn" id="s-apk" hidden>Installer la grosse mise à jour</button><span id="s-ver" style="align-self:center;color:var(--mute);font-size:1rem"></span></div>
         <small>Vérifie s'il y a une nouvelle version et redémarre l'appli avec.</small>
       </div>
       <div class="fld"><label>Mes chaînes</label>
@@ -3208,7 +3208,7 @@ function demKey(k){
 
 /* ================= Réglages ================= */
 let sR=0,sC=0;
-const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-upd")],[$("s-chans")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
+const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-upd"),$("s-apk")],[$("s-chans")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
 function renderSettings(){
   if(document.activeElement!==$("s-server"))$("s-server").value=cfg.server;
   if(document.activeElement!==$("s-dem"))$("s-dem").value=cfg.demandes;
@@ -3218,7 +3218,7 @@ function renderSettings(){
   $("s-warm").textContent=warmOn()?"Activé":"Désactivé";
   $("s-ident").textContent=identsOn()?"Activé":"Désactivé";
   $("s-fit").textContent=fitLabel();
-  $("s-ver").textContent=APPV.indexOf("__")===0?"Version intégrée":"Version n°"+APPV;
+  $("s-ver").textContent=(APPV.indexOf("__")===0?"Version intégrée":"Version n°"+APPV)+" · appli v"+NATV;$("s-apk").hidden=!NEEDAPK;
   {const n=hidOf().length;$("s-chans").textContent=n?"Choisir mes chaînes ("+n+" masquée"+(n>1?"s":"")+")":"Choisir mes chaînes"}
   const th=curTheme();$("s-theme").innerHTML='<span class="thm-dot" style="background:'+th.a+'"></span>'+(th.chan?"🏆 ":"")+th.name;
   try{renderUnl()}catch(e){}
@@ -3788,11 +3788,24 @@ async function checkUpdate(){const b=$("s-upd");b.textContent="Vérification…"
   try{const r=await fetch(ONLINE_URL+"studio-version.json?v="+Date.now(),{cache:"no-store"});v=String((await r.json()).version||"")}catch(e){}
   b.textContent="Mettre à jour";
   if(!v){toast("Pas de connexion pour vérifier les mises à jour");return}
-  if(v===APPV){toast("Tu as déjà la dernière version (n°"+v+")");return}
+  if(v===APPV){toast(NEEDAPK?"Pour la suite, il faut la grosse mise à jour : bouton à côté":"Tu as déjà la dernière version (n°"+v+")");return}
   toast("Nouvelle version n°"+v+" : l'appli redémarre…",3000);
   setTimeout(()=>{try{if(window.FRTV&&FRTV.restart){FRTV.restart();return}}catch(e){}
     toast("Ferme et relance l'appli pour finir la mise à jour",6000);try{if(window.FRTV&&FRTV.exit)setTimeout(()=>FRTV.exit(),2500)}catch(e){}},1500)}
 $("s-upd").onclick=()=>checkUpdate();
+/* Grosse mise à jour (il faut réinstaller l'appli) : un bouton s'affiche, l'appli se télécharge et s'installe toute seule */
+let NATV=1;try{if(window.FRTV&&FRTV.nativeVersion)NATV=+FRTV.nativeVersion()||1}catch(e){}
+let NEEDAPK=false;
+async function checkNative(){try{const r=await fetch(ONLINE_URL+"tv-native.json?v="+Date.now(),{cache:"no-store"});const j=await r.json();
+  if(+j.min>NATV){NEEDAPK=true;if(screen==="settings")renderSettings();const d=new Date().toDateString();if(LS.get("frtv_apknag","")!==d){LS.set("frtv_apknag",d);setTimeout(()=>toast("Grosse mise à jour disponible : va dans Réglages → Installer la grosse mise à jour",7000),6000)}}}catch(e){}}
+function installApk(){
+  if(!(window.FRTV&&FRTV.installUpdate)){toast("Tape dylker24.github.io/frigo-rose-tv/tv.apk dans Downloader pour l'installer",9000);return}
+  toast("Téléchargement de la mise à jour…",8000);
+  setTimeout(()=>{let r="err";try{r=FRTV.installUpdate()}catch(e){}
+    if(r==="perm")toast("Autorise « Installer des applis inconnues » pour Frigo Rosé TV, puis réappuie sur le bouton",9000);
+    else if(r!=="ok")toast("Téléchargement raté. Tape dylker24.github.io/frigo-rose-tv/tv.apk dans Downloader",9000)},400)}
+$("s-apk").onclick=()=>installApk();
+setTimeout(checkNative,4000);
 const MYC={open:false,i:0,hide:[]};
 function applyHidden(){if(!ALLCH.length)return;const keep=channels[cur]&&channels[cur].id;channels=visCh(ALLCH);const ix=channels.findIndex(c=>c.id===keep);cur=ix>=0?ix:Math.min(Math.max(cur,0),channels.length-1);try{refreshViews()}catch(e){}}
 function openMyc(){if(!profile){toast("Choisis d'abord un profil");return}if(!ALLCH.length){toast("Les chaînes ne sont pas encore chargées");return}MYC.open=true;MYC.i=0;MYC.hide=hidOf().slice();let o=$("myc");if(!o){o=document.createElement("div");o.id="myc";document.body.append(o)}o.hidden=false;drawMyc()}

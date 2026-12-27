@@ -81,6 +81,31 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void exit() { runOnUiThread(() -> quit()); }
+            /** Numéro de l'appli installée : on le monte quand il faut réinstaller (grosse mise à jour). */
+            @JavascriptInterface
+            public int nativeVersion() { return 2; }
+
+            /** Grosse mise à jour : télécharge la nouvelle appli et ouvre l'installeur. Renvoie "ok", "perm" ou "err". */
+            @JavascriptInterface
+            public String installUpdate() {
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        android.content.Intent s = new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()));
+                        s.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(s); return "perm";
+                    }
+                    byte[] b = download("https://dylker24.github.io/frigo-rose-tv/tv.apk?v=" + System.currentTimeMillis());
+                    if (b == null || b.length < 500000) return "err";
+                    File f = new File(getCacheDir(), "update.apk");
+                    FileOutputStream o = new FileOutputStream(f); o.write(b); o.close();
+                    android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                    android.net.Uri u = android.os.Build.VERSION.SDK_INT >= 24 ? android.net.Uri.parse("content://tv.frigorose.app.apk/update.apk") : android.net.Uri.fromFile(f);
+                    if (android.os.Build.VERSION.SDK_INT < 24) f.setReadable(true, false);
+                    it.setDataAndType(u, "application/vnd.android.package-archive");
+                    it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(it); return "ok";
+                } catch (Exception e) { return "err"; }
+            }
+
             @JavascriptInterface
             public void restart() { runOnUiThread(() -> { try { web.loadUrl("about:blank"); } catch (Exception e) { } recreate(); }); }
         }, "FRTV");
