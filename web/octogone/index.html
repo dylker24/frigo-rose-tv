@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Roulette de l'Octogone</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#17181b">
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17181b;--up:#232529;--line:#3b3e45;--ink:#f5f4f0;--dim:#b4b6bd;--red:#d92b2b;--blue:#2a62e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:32px}h2{font-size:32px}h3{font-size:23px}p{margin:0}
+main,header{max-width:900px;margin:auto;padding:16px}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--up);color:var(--ink);padding:8px 14px}
+input,select{width:100%}button{cursor:pointer;font-weight:600}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#17181b;border-color:var(--ink)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.go{background:var(--ink);color:#17181b;border:0}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dim{color:var(--dim);font-size:14px}.grid{display:grid;gap:12px}form{display:grid;gap:10px;margin-top:12px}
+label{font-size:14px;color:var(--dim);display:grid;gap:4px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+details{background:var(--up);border-radius:8px;padding:4px 14px}details[open]{padding-bottom:14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details input,details select{background:var(--bg)}.d{color:#ff7b74}.s{color:#8fb0ff}[hidden]{display:none!important}
+section{display:grid;gap:18px}#msg{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:460px;background:var(--ink);color:#17181b;padding:12px 16px;border-radius:8px;font-weight:600;z-index:9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:grid;gap:14px;padding-bottom:4px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}nav button{padding:8px 4px}
+#moi button[aria-pressed=true]{color:#fff;background:var(--red);border-color:var(--red)}#moi button+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue)}
+</style>
+<header><div class="top"><h1>Roulette de l'Octogone</h1>
+<div class="row" id="moi"><span class="dim">Je suis</span><button data-me="d">Dylan</button><button data-me="s">Sofian</button></div></div>
+<nav role="tablist"><button role="tab" data-tab="roulette">Roulette</button><button role="tab" data-tab="ko">Nos KO</button><button role="tab" data-tab="pronos">Pronos</button></nav></header>
+<main>
+<style>
+.oct{position:relative;padding:3px;background:var(--ink);clip-path:polygon(12% 0,88% 0,100% 18%,100% 82%,88% 100%,12% 100%,0 82%,0 18%)}
+.in{clip-path:inherit;background:linear-gradient(90deg,var(--red) 50%,var(--blue) 50%);display:grid}
+.fight{display:grid;grid-template-columns:1fr 1fr;min-height:clamp(200px,42vw,300px);align-items:center;position:relative;text-align:center}
+
+
+.side{padding:14px 26px 14px 8%}.side+.side{padding:14px 8% 14px 26px}.side .big{font-size:clamp(23px,5.6vw,44px);overflow-wrap:break-word}.side p{font-size:14px;margin-bottom:4px}
+.vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bg);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 20px "Barlow Condensed",sans-serif}
+#spin{font:800 28px "Barlow Condensed",sans-serif;min-height:64px;width:100%}
+#cats button{flex:1 1 auto}.names{columns:2;font-size:15px;margin-top:10px}.names div{break-inside:avoid;display:flex;justify-content:space-between;align-items:center;gap:6px}.names button{min-height:44px;border:0;background:none;color:var(--dim);font-size:14px;padding:4px 8px}.off span{text-decoration:line-through;color:var(--dim)}
+</style>
+<section id="roulette">
+<div class="row" id="cats"></div>
+<div class="oct" id="oct"><div class="in" id="ring"></div></div>
+<button class="go" id="spin">Lancer la roulette</button>
+<div class="row"><button id="leg">Avec les légendes</button></div>
+<details><summary id="rt">Les combattants</summary><p class="dim">Liste du site d'EA, hommes uniquement. Un nom manque ou n'est pas dans la bonne catégorie ? Corrige ici, ça change pour vous deux.</p>
+<form id="fr"><div class="two"><label>Nom<input id="rn" required maxlength="50"></label><label>Catégorie<select id="rc"></select></label></div><button class="go">Ajouter</button></form><div class="names" id="names"></div></details>
+</section>
+<style>
+.ko{background:var(--up);border-radius:8px;overflow:hidden}.ko iframe{display:block;width:100%;aspect-ratio:16/9;border:0}.ko img{display:block;width:100%;max-height:440px;background:#000;object-fit:contain}.ko>div{padding:14px;display:grid;gap:8px}
+.ko a{color:var(--ink)}.empty{border:2px dashed var(--line);border-radius:8px;padding:28px 16px;text-align:center;color:var(--dim)}
+</style>
+<section id="ko" hidden><h2>Nos plus beaux KO</h2>
+<details id="kd"><summary>Ajouter un KO</summary><form id="fk">
+<div class="two"><label>Ton combattant<input id="kf" list="dl" required maxlength="50"></label><label>Mis KO<input id="kv" list="dl" required maxlength="50"></label></div>
+<div class="two"><label>Le coup<input id="kh" maxlength="60" placeholder="High kick, uppercut…"></label><label>Round<select id="kr"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+<label id="fl">Capture du KO<input id="kfile" type="file" accept="image/*"></label><label>Lien de la vidéo (YouTube, TikTok, X…)<input id="ku" type="url" placeholder="https://"></label>
+<button class="go" id="kb">Ajouter le KO</button></form></details><datalist id="dl"></datalist><div class="grid" id="kl"></div></section>
+<style>
+.score{display:grid;grid-template-columns:1fr 1fr;border-radius:8px;overflow:hidden}.score div{padding:16px;background:var(--red)}.score div+div{background:var(--blue);text-align:right}.score .big{font-size:52px}
+.ev{display:grid;gap:10px}.bout{background:var(--up);border-radius:8px;padding:14px;display:grid;gap:10px}.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick button{background:var(--bg);font:800 20px/1.1 "Barlow Condensed",sans-serif;min-height:56px}
+.pick button[aria-pressed=true],.how button[aria-pressed=true]{background:var(--ink)}.how button{flex:1;padding:8px 6px;font-size:15px;background:var(--bg)}
+</style>
+<section id="pronos" hidden><h2>Qui a les meilleurs pronos ?</h2><div class="score" id="score"></div>
+<p class="dim">Bon vainqueur : 2 points. Bonne façon de gagner en plus : 1 point. Le prono de l'autre reste caché jusqu'au début de la soirée.</p>
+<div class="grid" id="evs"></div>
+<details><summary>Ajouter une soirée ou un combat</summary>
+<form id="fe"><div class="two"><label>Soirée<input id="en" required maxlength="60" placeholder="UFC 337"></label><label>Début (heure de Paris)<input id="ed" type="datetime-local" required></label></div><button class="go">Créer la soirée</button></form>
+<form id="ff"><label>Soirée<select id="fv" required></select></label><div class="two"><label>Coin rouge<input id="fa" required maxlength="50"></label><label>Coin bleu<input id="fb" required maxlength="50"></label></div><button class="go">Ajouter le combat</button></form></details></section>
+</main><div id="msg" role="status" hidden></div>
+<script>
+{
+// * = légende. Liste : hub officiel EA, décembre 2026.
+const BASE={
+'Mouche':'Alexandre Pantoja,Joshua Van,Amir Albazi,Brandon Moreno,Demetrious Johnson*,Kai Asakura,Manel Kape,Tim Elliott,Tatsuro Taira,Asu Almabayev,Charles Johnson,Brandon Royval,Lone\'er Kavanagh,Kyoji Horiguchi',
+'Coq':'Sean O\'Malley,Petr Yan,TJ Dillashaw*,Dominick Cruz*,Mario Bautista,Pedro Munhoz,Cody Garbrandt,Umar Nurmagomedov,Marlon Vera,Merab Dvalishvili,Cory Sandhagen,Song Yadong,Deiveson Figueiredo,Henry Cejudo*,Aiemann Zahabi',
+'Plume':'Alexander Volkanovski,Chan Sung Jung*,Yair Rodriguez,Jose Aldo*,Brian Ortega,Lerone Murphy,Jean Silva,Diego Lopes,Aljamain Sterling,Movsar Evloev,Youssef Zalal,David Onama,Patricio Pitbull,Kevin Vallejos,Aaron Pico,Tommy McMillen',
+'Léger':'Ilia Topuria,Charles Oliveira,Max Holloway,Conor McGregor,Mauricio Ruffy,Arman Tsarukyan,Clay Guida,Benoit Saint Denis,Beneil Dariush,Donald Cerrone*,Michael Chandler,Tony Ferguson*,King Green,Jalin Turner,Dustin Poirier,Khabib Nurmagomedov*,Renato Moicano,Ignacio Bahamondes,Mateusz Gamrot,Edson Barboza,Justin Gaethje,Rafael Fiziev,Dan Hooker,Frankie Edgar*,Quillan Salkilld,Grant Dawson,Benson Henderson*,Takanori Gomi*',
+'Mi-moyen':'Islam Makhachev,Belal Muhammad,Stephen Thompson,Rafael dos Anjos,Matt Hughes*,Shavkat Rakhmonov,Kamaru Usman,Georges St-Pierre*,Ian Machado Garry,Sean Brady,Tyron Woodley*,Joaquin Buckley,Kevin Holland,Michael Page,Robbie Lawler*,Jorge Masvidal*,Leon Edwards,Vicente Luque,Jack Della Maddalena,Gabriel Bonfim,Uroš Medić,Yaroslav Amosov,Royce Gracie*',
+'Moyen':'Khamzat Chimaev,Israel Adesanya,Anthony Hernandez,Sean Strickland,Bo Nickal,Caio Borralho,Dricus Du Plessis,Dan Henderson*,Anderson Silva*,Chris Weidman*,Nassourdine Imavov,Nick Diaz*,Vitor Belfort*,Robert Whittaker,Reinier De Ridder,Gregory Rodrigues,Chris Leben*,Yoel Romero*,Rich Franklin*,Kazushi Sakuraba*',
+'Mi-lourd':'Alex Pereira,Tito Ortiz*,Glover Teixeira*,Dominick Reyes,Jiří Procházka,Daniel Cormier*,Magomed Ankalaev,Paulo Costa,Aleksandar Rakić,Carlos Ulberg,Chuck Liddell*,Jan Błachowicz,Alexander Gustafsson*,Navajo Stirling,Bogdan Guskov,Mauricio "Shogun" Rua*,Quinton "Rampage" Jackson*,Wanderlei Silva*',
+'Lourd':'Jon Jones,Stipe Miocic*,Tom Aspinall,Ciryl Gane,Fedor Emelianenko*,Antônio Rodrigo Nogueira*,Jailton Almeida,Curtis Blaydes,Derrick Lewis,Alexander Volkov,Waldo Cortes Acosta,Shamil Gaziev,Josh Hokit,Valter Walker,Frank Mir*,Tank Abbott*,Ken Shamrock*,Randy Couture*,Alistair Overeem*,Mark Kerr*,Mark Coleman*,Kevin Randleman*,Butterbean*,Bob Sapp*,Josh Barnett*,Mirko Cro Cop*'};
+const CATS=Object.keys(BASE),KG=[57,61,66,70,77,84,93,120],N={d:'Dylan',s:'Sofian'},HOW=['KO/TKO','Soumission','Décision'];
+const $=i=>document.getElementById(i),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let st={};try{st=JSON.parse(localStorage.octo||'{}')}catch{}
+st={cat:'Léger',leg:true,tab:'roulette',me:null,...st};
+const save=()=>{try{localStorage.octo=JSON.stringify(st)}catch{}};
+const D={events:[],fights:[],picks:[],kos:[],roster:[]};let db=null,state='load',draw=null,timer=null,mt;
+const say=t=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,4500)};
+const write=async f=>{if(!db){say(state==='load'?'Connexion en cours, réessaie dans un instant.':'Pas de connexion, recharge la page.');return false}try{await Promise.race([f(),new Promise((_,k)=>setTimeout(k,10000))]);return true}catch(e){say('Pas enregistré, vérifie ta connexion.');return false}};
+const needMe=()=>st.me||(say('Choisis d\'abord qui tu es, en haut.'),null);
+
+const pool=(cat,all)=>{const m=new Map();for(const x of BASE[cat].split(',')){const l=x.endsWith('*'),n=l?x.slice(0,-1):x;m.set(n,{n,l,off:false})}
+ for(const r of D.roster)if(r.cat===cat){const o=m.get(r.name)||{n:r.name,l:false};m.set(r.name,{...o,off:!!r.off})}
+ return [...m.values()].filter(x=>all||!x.off&&(st.leg||!x.l))};
+const cur=()=>st.cat==='Au hasard'?CATS[Math.floor(Math.random()*8)]:st.cat;
+function pick(cat){const p=pool(cat).map(x=>x.n);for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return{cat,n:p.slice(0,2)}}
+function ring(){const n=draw?.n||[],side=(l,x)=>`<div class="side"><p>${l}</p><div class="big">${esc(x||'?')}</div></div>`;
+ $('ring').innerHTML=`<div class="fight">${side('Tu joues',n[0])}${side('Contre',n[1])}<div class="vs">VS</div></div>`}
+function spin(){if(timer)return;const c=cur();if(pool(c).length<2)return say('Pas assez de combattants dans cette catégorie.');
+ const end=()=>{draw=pick(c);ring();$('spin').textContent='Relancer · '+c;$('spin').disabled=false;timer=null};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return end();
+ $('spin').disabled=true;let i=0;const step=()=>{if(i++>20)return end();draw=pick(c);ring();timer=setTimeout(step,45+i*i*.7)};step()}
+function ui(){for(const t of['roulette','ko','pronos'])$(t).hidden=st.tab!==t;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===st.tab));
+ document.querySelectorAll('[data-me]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.me===st.me));
+ $('leg').setAttribute('aria-pressed',st.leg);
+ $('cats').innerHTML=['Au hasard',...CATS].map((c,i)=>`<button data-cat="${c}" aria-pressed="${c===st.cat}">${c}${i?` <span style="font-weight:400">${KG[i-1]} kg</span>`:''}</button>`).join('')}
+function names(){const c=st.cat==='Au hasard'?null:st.cat,p=c?pool(c,true).sort((a,b)=>a.n.localeCompare(b.n)):[];$('rt').textContent=c?`Les combattants · ${c} (${p.filter(x=>!x.off).length})`:'Les combattants';
+ $('names').innerHTML=c?p.map(x=>`<div class="${x.off?'off':''}"><span>${esc(x.n)}</span><button data-off="${esc(x.n)}">${x.off?'Remettre':'Retirer'}</button></div>`).join(''):'<p class="dim">Choisis une catégorie pour voir la liste.</p>'}
+const rid=(c,n)=>CATS.indexOf(c)+'-'+[...n].map(x=>x.codePointAt(0).toString(36)).join('').slice(0,90);
+const setR=(name,cat,off)=>write(()=>db.doc('roster/'+rid(cat,name)).set({name,cat,off}));
+
+const wait=()=>state==='load'?'Chargement…':state==='off'?'Pas de connexion. Recharge la page.':null;
+function kos(){const w=wait(),l=[...D.kos].sort((a,b)=>b.at-a.at);
+ $('kl').innerHTML=w?`<div class="empty">${w}</div>`:l.length?l.map(k=>{const y=/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(k.url||'')?.[1],src=/^data:image\/jpeg;base64,[\w+/=]+$/.test(k.photo||'')?k.photo:'',li=['d','s'].filter(p=>k['l_'+p]).map(p=>N[p]);
+ return `<article class="ko">${y?`<iframe src="https://www.youtube-nocookie.com/embed/${y}" loading="lazy" allowfullscreen title="Vidéo du KO"></iframe>`:src?`<img src="${src}" alt="Capture du KO">`:''}<div><h3>${esc(k.f)} éteint ${esc(k.v)}</h3><p><b class="${k.who==='s'?'s':'d'}">${N[k.who]||''}</b> · round ${esc(k.round)}${k.how?' · '+esc(k.how):''}</p>${/^https:\/\//.test(k.url||'')?`<p><a href="${esc(k.url)}" target="_blank" rel="noopener">Voir la vidéo</a></p>`:''}<div class="row"><button data-like="${esc(k.id)}" aria-pressed="${!!k['l_'+st.me]}">Respect</button><span class="dim">${li.join(' et ')}</span><button data-del="kos/${esc(k.id)}" style="margin-left:auto">Supprimer</button></div></div></article>`}).join(''):'<div class="empty">Aucun KO pour l\'instant. Le premier qui éteint quelqu\'un l\'ajoute ici.</div>'}
+const pk=(f,p)=>D.picks.find(x=>x.f===f&&x.p===p),pts=(f,p)=>{const k=pk(f.id,p);return !k||!f.win||f.win==='x'||k.w!==f.win?0:2+(k.how&&k.how===f.how?1:0)};
+function pronos(){const w=wait(),tot=p=>D.fights.reduce((s,f)=>s+pts(f,p),0),ok=p=>D.fights.filter(f=>pts(f,p)).length,done=p=>D.fights.filter(f=>f.win&&f.win!=='x'&&pk(f.id,p)).length;
+ $('score').innerHTML=['d','s'].map(p=>`<div><h3>${N[p]}</h3><div class="big">${tot(p)}</div>${ok(p)} bons sur ${done(p)}</div>`).join('');
+ const evs=[...D.events].sort((a,b)=>{const n=Date.now(),pa=a.t+864e5<n,pb=b.t+864e5<n;return pa-pb||(pa?b.t-a.t:a.t-b.t)});
+ $('evs').innerHTML=w?`<div class="empty">${w}</div>`:evs.length?evs.map(e=>{const lock=Date.now()>=e.t,fs=D.fights.filter(f=>f.ev===e.id).sort((a,b)=>a.n-b.n);
+ return `<div class="ev"><div class="top"><div><h3>${esc(e.name)}</h3><p class="dim">${lock?'Pronos fermés · ':'Pronos ouverts jusqu\'au '}${new Date(e.t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})}</p></div>${fs.length?'':`<button data-del="events/${esc(e.id)}">Supprimer</button>`}</div>${fs.map(f=>bout(f,lock)).join('')}</div>`}).join(''):'<div class="empty">Aucune soirée. Ajoutes-en une juste en dessous.</div>';
+ const v=$('fv').value;$('fv').innerHTML=evs.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');if(evs.some(e=>e.id===v))$('fv').value=v}
+function bout(f,lock){const m=pk(f.id,st.me),id=esc(f.id),nm=x=>x==='a'?f.a:x==='b'?f.b:'Nul',o=(k,v)=>`<option value="${k}" ${f.win&&(f.win+'|'+(f.how||''))===k?'selected':''}>${esc(v)}</option>`;
+ const line=p=>{const k=pk(f.id,p),c=p;return `<span><b class="${c}">${N[p]}</b> : ${!k?'pas de prono':lock||p===st.me?esc(nm(k.w))+(k.how?', '+esc(k.how):''):'prono fait'}${f.win?` (+${pts(f,p)})`:''}</span>`};
+ return `<div class="bout">${f.cat?`<p class="dim">${esc(f.cat)}</p>`:''}<div class="pick">${['a','b'].map(x=>`<button data-w="${x}" data-f="${id}" aria-pressed="${m?.w===x}" ${lock?'disabled':''}>${esc(f[x])}</button>`).join('')}</div>
+ ${lock?'':`<div class="how row">${HOW.map(h=>`<button data-h="${h}" data-f="${id}" aria-pressed="${m?.how===h}">${h}</button>`).join('')}</div>`}<p class="row" style="gap:4px 18px;font-size:15px">${line('d')}${line('s')}</p>
+ ${lock?`<div class="two"><label>Résultat<select id="r-${id}"><option value="">Pas encore</option>${['a','b'].flatMap(x=>HOW.map(h=>o(x+'|'+h,f[x]+' · '+h))).join('')}${o('x|','Nul ou annulé')}</select></label><button data-res="${id}" style="align-self:end">Valider</button></div>`:`<button data-del="fights/${id}" style="justify-self:end;font-size:14px;background:none;border:0;color:var(--dim)">Retirer ce combat</button>`}</div>`}
+const all=()=>{ui();names();kos();pronos()};
+
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){st.tab=d.tab;save();ui()}
+ else if(d.me){st.me=d.me;save();all()}
+ else if(d.cat){if(timer)return;st.cat=d.cat;draw=null;$('spin').textContent='Lancer la roulette';save();ui();names();ring()}
+ else if(b.id==='leg'){st.leg=!st.leg;save();ui()}
+ else if(b.id==='spin')spin();
+ else if(d.off){const x=pool(st.cat,true).find(x=>x.n===d.off);if(x)setR(x.n,st.cat,!x.off)}
+ else if(d.w||d.h){const p=needMe();if(!p)return;const f=D.fights.find(x=>x.id===d.f),e=D.events.find(x=>x.id===f?.ev),m=pk(d.f,p);if(!e||Date.now()>=e.t){say('Trop tard, la soirée a commencé.');return pronos()}
+  if(d.h&&!m)return say('Choisis d\'abord le vainqueur.');write(()=>db.doc('picks/'+d.f+'_'+p).set({f:d.f,p,w:d.w||m.w,how:d.h?(m.how===d.h?'':d.h):m?.how||''}))}
+ else if(d.res){const[w,h]=$('r-'+d.res).value.split('|');if(await write(()=>db.doc('fights/'+d.res).update({win:w||'',how:h||''})))say('Résultat enregistré.')}
+ else if(d.like){const p=needMe(),k=D.kos.find(x=>x.id===d.like);if(p&&k)write(()=>db.doc('kos/'+k.id).update({['l_'+p]:!k['l_'+p]}))}
+ else if(d.del){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sûr ?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Supprimer'}},3500);return}
+  write(()=>db.doc(d.del).delete())}});
+$('fr').onsubmit=async e=>{e.preventDefault();const n=$('rn').value.trim();if(n&&await setR(n,$('rc').value,false)){$('rn').value='';say(n+' ajouté.')}};
+$('fe').onsubmit=async e=>{e.preventDefault();if(await write(()=>db.doc('events/'+uid()).set({name:$('en').value.trim(),t:new Date($('ed').value).getTime()}))){e.target.reset();say('Soirée créée, ajoute les combats.')}};
+$('ff').onsubmit=async e=>{e.preventDefault();const v=$('fv').value;if(!v)return say('Crée d\'abord une soirée.');if(await write(()=>db.doc('fights/'+uid()).set({ev:v,a:$('fa').value.trim(),b:$('fb').value.trim(),n:Date.now(),win:'',how:''}))){$('fa').value=$('fb').value='';say('Combat ajouté.')}};
+$('fk').onsubmit=async e=>{e.preventDefault();const p=needMe();if(!p)return;const f=$('kfile').files[0],u=$('ku').value.trim();if(u&&!u.startsWith('https://'))return say('Le lien doit commencer par https://');
+ if(!db)return write(()=>{});
+ $('kb').disabled=true;$('kb').textContent='Envoi…';
+ try{const photo=f?await shrink(f):'';
+  if(await write(()=>db.doc('kos/'+uid()).set({who:p,f:$('kf').value.trim(),v:$('kv').value.trim(),how:$('kh').value.trim(),round:$('kr').value,url:u,photo,at:Date.now()}))){e.target.reset();$('kd').open=false;say('KO ajouté au mur.')}}
+ catch(x){say('Cette image ne passe pas, essaie une autre capture.')}$('kb').disabled=false;$('kb').textContent='Ajouter le KO'};
+
+$('rc').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');$('dl').innerHTML=CATS.flatMap(c=>pool(c,true)).map(x=>`<option value="${esc(x.n)}">`).join('');
+draw=pick(cur());ring();all();
+async function shrink(f){const u=URL.createObjectURL(f),i=new Image();try{await new Promise((ok,ko)=>{i.onload=ok;i.onerror=ko;i.src=u});const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}}
+// Soirées fournies avec l'appli ; ce qui est dans Firebase passe par-dessus.
+const F=(n,a,b,cat)=>({ev:'ufc336',n,a,b,cat,win:'',how:''}),DEF={events:{ufc336:{name:'UFC 336, Toronto',t:1801346400000}},fights:{
+ u336a:F(1,'Joshua Van','Manel Kape','Mouche, titre'),u336b:F(2,'Carlos Prates','Michael Morales','Mi-moyen, titre intérimaire'),u336c:F(3,'Cameron Nelson','Sean Clancy Jr.','Mi-moyen'),u336d:F(4,'Michael Johnson','Lance Gibson Jr.','Léger'),u336e:F(5,'Gable Steveson','Terrance Chatman','Lourd'),u336f:F(6,'Marc-André Barriault','Tresean Gore','Moyen'),u336g:F(7,'Tanner Boser','Jose Montanha','Lourd'),u336h:F(8,'Julien Leblanc','Vlasto Cepo','Moyen'),u336i:F(9,'Serhiy Sidey','Louis Lee Scott','')}};
+const FBC={apiKey:"AIzaSyC54a8ejVmz8--xvWu3KtZfqPGrabM_-E0",authDomain:"nosrecettes-ede01.firebaseapp.com",databaseURL:"https://nosrecettes-ede01-default-rtdb.europe-west1.firebasedatabase.app",projectId:"nosrecettes-ede01",storageBucket:"nosrecettes-ede01.firebasestorage.app",messagingSenderId:"230506326823",appId:"1:230506326823:web:784e4b36ada74f1a3e1702"};
+addEventListener('DOMContentLoaded',()=>{const off=()=>{if(state!=='on'){state='off';all()}};try{firebase.initializeApp(FBC);const R=p=>firebase.database().ref('octogone/'+p);
+ db={doc:p=>{const[c,i]=p.split('/');return{set:d=>R(p).set(d),update:d=>R(p).update(d),delete:()=>DEF[c]?.[i]?R(p).set({off:true}):R(p).remove()}}};
+ const got=new Set();setTimeout(off,10000);
+ for(const c of Object.keys(D))R(c).on('value',s=>{const v=s.val()||{},base=DEF[c]||{};D[c]=[...new Set([...Object.keys(base),...Object.keys(v)])].map(id=>({...base[id],...v[id],id})).filter(x=>c==='roster'||!x.off);got.add(c);
+  if(got.size===5&&state!=='on'){state='on';all()}else if(c==='roster')names();else if(c==='kos')kos();else pronos()},off);
+}catch(e){db=null;off()}});
+}
+</script>
+</body></html>
