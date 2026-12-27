@@ -3694,7 +3694,7 @@ def channel_logo(cid, data, filename="logo.png"):
     ext = os.path.splitext(filename)[1].lower() or ".png"
     ctype = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml"}.get(ext, "image/png")
     bnd = "----frs" + secrets.token_hex(8)
-    body = ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n" % (bnd, "logo" + ext, ctype)).encode() + data + ("\r\n--%s--\r\n" % bnd).encode()
+    body = ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n" % (bnd, re.sub(r"[^0-9A-Za-z-]", "", cid)[:40] + "_logo" + ext, ctype)).encode() + data + ("\r\n--%s--\r\n" % bnd).encode()
     req = urllib.request.Request(_fast(conf.get("tunarr_url", "http://localhost:8000")) + "/api/upload/image", data=body, method="POST",
                                  headers={"Content-Type": "multipart/form-data; boundary=" + bnd})
     try:
