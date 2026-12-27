@@ -88,7 +88,9 @@ jobs:
           name: studio
           path: web
       - name: Numéro de version de Studio
-        run: echo '{"version":"${{ github.run_number }}"}' > web/studio-version.json
+        run: |
+          echo '{"version":"${{ github.run_number }}"}' > web/studio-version.json
+          sed -i 's/__APPV__/${{ github.run_number }}/' web/index.html
       - name: Publication de l'APK
         uses: softprops/action-gh-release@v2
         with:

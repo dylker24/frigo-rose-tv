@@ -1086,6 +1086,10 @@ body.vpause #video{visibility:hidden}
         <small>Apparaît dans l'intro et en haut de l'appli. Un PNG sans fond rend le mieux.</small>
         <input type="file" id="s-logo-file" accept="image/*" hidden>
       </div>
+      <div class="fld"><label>Application</label>
+        <div class="logo-row"><button class="btn" id="s-upd">Mettre à jour</button><span id="s-ver" style="align-self:center;color:var(--mute);font-size:1rem"></span></div>
+        <small>Vérifie s'il y a une nouvelle version et redémarre l'appli avec.</small>
+      </div>
       <div class="fld"><label>Mes chaînes</label>
         <div class="logo-row"><button class="btn" id="s-chans">Choisir mes chaînes</button></div>
         <small>Enlève les chaînes que tu ne regardes jamais : elles disparaissent de l'accueil, du guide et du zapping pour ce profil. L'appli est plus légère et plus claire.</small>
@@ -3204,7 +3208,7 @@ function demKey(k){
 
 /* ================= Réglages ================= */
 let sR=0,sC=0;
-const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-chans")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
+const SROWS=()=>[[$("s-theme"),$("s-fest")],[$("s-fit")],[$("s-server")],[$("s-dem")],[$("s-logo"),$("s-logo-reset")],[$("s-upd")],[$("s-chans")],[$("s-lite")],[$("s-ident")],[$("s-warm")],[$("s-refresh"),$("s-save"),$("s-demo"),$("s-prof"),$("s-quit")]];
 function renderSettings(){
   if(document.activeElement!==$("s-server"))$("s-server").value=cfg.server;
   if(document.activeElement!==$("s-dem"))$("s-dem").value=cfg.demandes;
@@ -3214,6 +3218,7 @@ function renderSettings(){
   $("s-warm").textContent=warmOn()?"Activé":"Désactivé";
   $("s-ident").textContent=identsOn()?"Activé":"Désactivé";
   $("s-fit").textContent=fitLabel();
+  $("s-ver").textContent=APPV.indexOf("__")===0?"Version intégrée":"Version n°"+APPV;
   {const n=hidOf().length;$("s-chans").textContent=n?"Choisir mes chaînes ("+n+" masquée"+(n>1?"s":"")+")":"Choisir mes chaînes"}
   const th=curTheme();$("s-theme").innerHTML='<span class="thm-dot" style="background:'+th.a+'"></span>'+(th.chan?"🏆 ":"")+th.name;
   try{renderUnl()}catch(e){}
@@ -3777,6 +3782,17 @@ setInterval(()=>{if(!SV.on&&["home","chaines","guide"].includes(screen)&&Date.no
 window.addEventListener("blur",()=>{clearTimeout(okT);okT=null;okLong=false});
 document.addEventListener("keyup",e=>{if(keyName(e)!=="ok"||!okT)return;clearTimeout(okT);okT=null;if(okLong){okLong=false;return}runOk()});
 /* ===== Mes chaînes : cocher / décocher les chaînes de ce profil ===== */
+/* ===== Mise à jour de l'appli depuis les réglages ===== */
+const APPV="__APPV__",ONLINE_URL="https://dylker24.github.io/frigo-rose-tv/";
+async function checkUpdate(){const b=$("s-upd");b.textContent="Vérification…";let v="";
+  try{const r=await fetch(ONLINE_URL+"studio-version.json?v="+Date.now(),{cache:"no-store"});v=String((await r.json()).version||"")}catch(e){}
+  b.textContent="Mettre à jour";
+  if(!v){toast("Pas de connexion pour vérifier les mises à jour");return}
+  if(v===APPV){toast("Tu as déjà la dernière version (n°"+v+")");return}
+  toast("Nouvelle version n°"+v+" : l'appli redémarre…",3000);
+  setTimeout(()=>{try{if(window.FRTV&&FRTV.restart){FRTV.restart();return}}catch(e){}
+    toast("Ferme et relance l'appli pour finir la mise à jour",6000);try{if(window.FRTV&&FRTV.exit)setTimeout(()=>FRTV.exit(),2500)}catch(e){}},1500)}
+$("s-upd").onclick=()=>checkUpdate();
 const MYC={open:false,i:0,hide:[]};
 function applyHidden(){if(!ALLCH.length)return;const keep=channels[cur]&&channels[cur].id;channels=visCh(ALLCH);const ix=channels.findIndex(c=>c.id===keep);cur=ix>=0?ix:Math.min(Math.max(cur,0),channels.length-1);try{refreshViews()}catch(e){}}
 function openMyc(){if(!profile){toast("Choisis d'abord un profil");return}if(!ALLCH.length){toast("Les chaînes ne sont pas encore chargées");return}MYC.open=true;MYC.i=0;MYC.hide=hidOf().slice();let o=$("myc");if(!o){o=document.createElement("div");o.id="myc";document.body.append(o)}o.hidden=false;drawMyc()}

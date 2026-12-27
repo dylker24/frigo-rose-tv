@@ -81,6 +81,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void exit() { runOnUiThread(() -> quit()); }
+            @JavascriptInterface
+            public void restart() { runOnUiThread(() -> { try { web.loadUrl("about:blank"); } catch (Exception e) { } recreate(); }); }
         }, "FRTV");
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
