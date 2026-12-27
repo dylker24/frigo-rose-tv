@@ -3113,6 +3113,10 @@ def _vod_index(perch, info):
 
 
 VPOST = {"state": "", "done": 0, "total": 0, "found": 0, "err": ""}
+
+
+def _nt_n2(s):
+    return re.sub(r"[^a-z0-9 ]", " ", unicodedata.normalize("NFD", (s or "").lower()).encode("ascii", "ignore").decode())
 _YEAR = re.compile(r"\b(19[3-9]\d|20[0-4]\d)\b")
 
 
@@ -3144,15 +3148,26 @@ def vod_posters_run(nums=None):
                     continue
                 todo.append(x)
         VPOST["total"] = len(todo)
+        # Jellyfin ne cherche pas d'affiche pour une simple « vidéo » : on fait la recherche au nom d'un vrai film de la médiathèque
+        ctx = next((x["jid"] for c in _vod["by"].values() for x in c["items"] if x["type"] == "Movie"), "")
+        nums_of = lambda t: re.findall(r"\d+", _nt_n2(t))
         for x in todo:
             try:
                 q, y = _poster_query(x["title"])
                 best, score = None, 0
                 if len(q) >= 2:
-                    for c in media_idsearch(x["jid"], "Movie", q, y or x.get("year") or "")[:6]:
+                    for c in media_idsearch(ctx or x["jid"], "Movie", q, y or x.get("year") or "")[:8]:
                         if not c.get("ImageUrl"):
                             continue
-                        sc = difflib.SequenceMatcher(None, _nt_n(q), _nt_n(c.get("Name"))).ratio()
+                        nq, nc = _nt_n(q), _nt_n(c.get("Name"))
+                        sc = difflib.SequenceMatcher(None, nq, nc).ratio()
+                        if len(nq) >= 5 and nc.startswith(nq):
+                            sc = max(sc, .86)
+                        dq, dc = nums_of(q), nums_of(c.get("Name"))
+                        if dq and dq[-1:] != dc[-1:] and dq[-1] not in dc and not (dq[-1] == "1" and not dc):
+                            continue  # Les Tuche 3 n'est pas Les Tuche 4
+                        if not dq and dc:
+                            sc -= .2
                         yy = y or x.get("year")
                         if yy and c.get("ProductionYear"):
                             dy = abs(int(c["ProductionYear"]) - int(yy))
