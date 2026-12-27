@@ -517,8 +517,6 @@ def same_name(a, b):
         return False
     if fa == fb_:
         return True
-    if re.findall(r"\d+", fa) != re.findall(r"\d+", fb_):    # « Comédie FR TV » n'est pas « Comédie FR 2 TV »
-        return False
     import difflib
     return difflib.SequenceMatcher(None, fa, fb_).ratio() >= 0.9
 
@@ -4369,7 +4367,7 @@ def media_drives():
     return {"drives": out, "folder": os.path.basename(base) or "TV 2424"}
 
 
-def media_newlib(name, kind, make_channel=True, number=None, drive="", path=""):
+def media_newlib(name, kind, make_channel=True, number=None, drive=""):
     _need_key()
     name = re.sub(r"\s+", " ", (name or "").strip())
     if not name:
@@ -4387,10 +4385,6 @@ def media_newlib(name, kind, make_channel=True, number=None, drive="", path=""):
         if not dv["current"]:
             base = os.path.join(dv["path"], os.path.basename(base) or "TV 2424")
     folder = os.path.join(base, safe_name(name))
-    if path:    # un dossier qui existe déjà (ex. rempli à la main sur la carte SD)
-        if not os.path.isdir(path):
-            raise RuntimeError("Dossier introuvable : %s" % path)
-        folder = os.path.abspath(path)
     os.makedirs(folder, exist_ok=True)
     jf("/Library/VirtualFolders?" + urlencode({"name": name, "collectionType": JF_TYPES.get(kind, "homevideos"), "paths": folder, "refreshLibrary": "true"}),
        "POST", {"LibraryOptions": {"EnableRealtimeMonitor": True, "PathInfos": [{"Path": folder}]}}, timeout=30)
@@ -4407,20 +4401,12 @@ def media_newlib(name, kind, make_channel=True, number=None, drive="", path=""):
     return res
 
 
-def media_addpath(name, drive, path=""):
+def media_addpath(name, drive):
     """Ajoute à une médiathèque un dossier sur un autre disque : pour la chaîne, ça reste une seule médiathèque."""
     _need_key()
     libs = [l for l in jf_libraries(force=True)["libs"] if l["name"] == name]
     if not libs:
         raise RuntimeError("Médiathèque introuvable")
-    if path:    # ajouter un dossier qui existe déjà, où qu'il soit
-        if not os.path.isdir(path):
-            raise RuntimeError("Dossier introuvable : %s" % path)
-        if any(_norm_p(l["path"]) == _norm_p(path) for l in libs):
-            raise RuntimeError("Ce dossier est déjà dans la médiathèque")
-        jf("/Library/VirtualFolders/Paths?refreshLibrary=true", "POST", {"Name": name, "PathInfo": {"Path": os.path.abspath(path)}}, timeout=30)
-        jf_libraries(force=True)
-        return {"path": os.path.abspath(path)}
     dv = next((d for d in media_drives()["drives"] if d["drive"].upper() == str(drive or "").upper()), None)
     if not dv:
         raise RuntimeError("Ce disque n'est pas branché")
@@ -5908,9 +5894,9 @@ class H(BaseHTTPRequestHandler):
                 if act == "empty":
                     return self.send(200, {"n": trash_empty(set(b["ids"]) if b.get("ids") else None)})
                 if act == "newlib":
-                    return self.send(200, media_newlib(b.get("name") or "", b.get("kind") or "videos", b.get("channel", True) is not False, int(b["number"]) if str(b.get("number") or "").isdigit() else None, b.get("drive") or "", b.get("path") or ""))
+                    return self.send(200, media_newlib(b.get("name") or "", b.get("kind") or "videos", b.get("channel", True) is not False, int(b["number"]) if str(b.get("number") or "").isdigit() else None, b.get("drive") or ""))
                 if act == "addpath":
-                    return self.send(200, media_addpath(b.get("name") or "", b.get("drive") or "", b.get("path") or ""))
+                    return self.send(200, media_addpath(b.get("name") or "", b.get("drive") or ""))
                 if act == "photos":
                     r = photos_setup(b.get("drive") or "")
                     if b.get("open") and WIN:
