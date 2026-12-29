@@ -5545,7 +5545,9 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send(400, {"error": str(e)}, headers=cors)
         if u.path == "/tv/famille/cfg":    # lien M3U de Famille TV, gardé ici pour ne jamais le perdre
-            return self.send(200, {"m3u": conf.get("famille_m3u", "")}, headers={"Access-Control-Allow-Origin": "*"})
+            fs = conf.get("famille_set") or {}
+            return self.send(200, {"m3u": conf.get("famille_m3u", ""), "chans": fs.get("chans") or [], "pick": fs.get("pick") or {}},
+                             headers={"Access-Control-Allow-Origin": "*"})
         if u.path == "/tv/startover":
             cors = {"Access-Control-Allow-Origin": "*"}
             try:
@@ -5740,6 +5742,21 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, iptv_sync(inc if isinstance(inc, dict) else {}), headers=cors)
             except Exception as e:
                 return self.send(400, {"error": str(e)}, headers=cors)
+        if urlparse(self.path).path == "/tv/famille/cfg":    # Famille TV enregistre ses réglages ici (télés du réseau Tailscale)
+            cors = {"Access-Control-Allow-Origin": "*"}
+            b = self.body()
+            if not isinstance(b, dict):
+                b = {}
+            fs = dict(conf.get("famille_set") or {})
+            if isinstance(b.get("chans"), list):
+                fs["chans"] = [str(x) for x in b["chans"] if isinstance(x, str) and x.strip()][:200]
+            if isinstance(b.get("pick"), dict):
+                fs["pick"] = {t: v for t, v in b["pick"].items() if t in ("tnt", "canal") and (v is None or isinstance(v, list))}
+            if isinstance(b.get("m3u"), str) and b["m3u"].strip():
+                conf["famille_m3u"] = b["m3u"].strip()
+            conf["famille_set"] = fs
+            save_conf(conf)
+            return self.send(200, {"ok": True}, headers=cors)
         if not self.guard():
             return self.send(403, {"error": "refusé"})
         u = urlparse(self.path)
