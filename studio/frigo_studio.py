@@ -258,6 +258,117 @@ def probe(path):
     return json.loads(r.stdout)
 
 
+AD_RE = re.compile(r"(\bAD\b|audio[\s_.-]*descr|malvoyant|visual|description)", re.I)
+
+
+def is_ad(a):
+    """Piste d'audiodescription (une voix décrit l'image pour les malvoyants) ?"""
+    t = a.get("tags") or {}
+    return bool((a.get("disposition") or {}).get("visual_impaired")) or bool(AD_RE.search(t.get("title") or "") or AD_RE.search(t.get("handler_name") or ""))
+
+
+def audio_check(info):
+    """Ce qui peut gêner la lecture d'un film sur la télé."""
+    st = info.get("streams", [])
+    auds = [a for a in st if a.get("codec_type") == "audio"]
+    vids = [v for v in st if v.get("codec_type") == "video" and not (v.get("disposition") or {}).get("attached_pic")]
+    out = []
+    if not vids:
+        out.append("pas d'image")
+    if not auds:
+        out.append("pas de son")
+    elif is_ad(auds[0]) and any(not is_ad(a) for a in auds):
+        out.append("audiodescription en premier")
+    elif all(is_ad(a) for a in auds):
+        out.append("seulement l'audiodescription")
+    if vids:
+        v = vids[0]
+        if (v.get("height") or 0) > 1100:
+            out.append("4K")
+        if (v.get("color_transfer") or "") in ("smpte2084", "arib-std-b67"):
+            out.append("HDR")
+        if v.get("codec_name") == "av1":
+            out.append("AV1")
+    return out
+
+
+_audit = {"state": "", "done": 0, "total": 0, "items": [], "fixed": 0, "t": 0}
+
+
+def media_audit_run(fix=True):
+    """Passe en revue tous les films des médiathèques ; remet la vraie VF devant l'audiodescription."""
+    files = []
+    seen = set()
+    for l in jf_libraries(force=True)["libs"]:
+        root = l.get("path") or ""
+        if not root or not os.path.isdir(root) or TRASH_DIR in root:
+            continue
+        for d, dirs, fs in os.walk(root):
+            dirs[:] = [x for x in dirs if x != TRASH_DIR]
+            for f in fs:
+                pth = os.path.join(d, f)
+                if os.path.splitext(f)[1].lower() in VIDEO_EXT and ".part" not in f.lower() and not f.endswith((".new.mp4", ".conv.mp4")) and ".fix." not in f and pth not in seen:
+                    seen.add(pth)
+                    files.append((l["name"], pth))
+    _audit.update(state="en cours", done=0, total=len(files), items=[], fixed=0, t=time.time())
+    for lib, pth in files:
+        try:
+            info = probe(pth)
+            pb = audio_check(info)
+        except Exception as e:
+            info, pb = None, ["illisible : %s" % str(e)[:80]]
+        rec = {"lib": lib, "path": pth, "pb": pb}
+        if fix and info and "audiodescription en premier" in pb:
+            try:
+                fix_audio(pth, info)
+                rec["fixed"] = True
+                _audit["fixed"] += 1
+            except Exception as e:
+                rec["err"] = str(e)[:120]
+        if pb:
+            _audit["items"].append(rec)
+        _audit["done"] += 1
+    _audit["state"] = "fini"
+    try:
+        with open(os.path.join(DATA, "audit.json"), "w", encoding="utf-8") as fh:
+            json.dump(_audit, fh, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def fix_audio(pth, info=None):
+    """Remet la VF normale en premier et enlève l'audiodescription, sans réencoder (rapide). L'original part dans la corbeille."""
+    info = info or probe(pth)
+    st = info.get("streams", [])
+    auds = [a for a in st if a.get("codec_type") == "audio"]
+    keep = [a for a in auds if not is_ad(a)]
+    if not keep or len(keep) == len(auds):
+        return False
+    base, ext = os.path.splitext(pth)
+    tmp = base + ".fix" + ext
+    args = [tool("ffmpeg"), "-y", "-v", "error", "-i", pth]
+    for x in st:
+        if x.get("codec_type") != "audio":
+            args += ["-map", "0:%d" % x["index"]]
+    for a in keep:
+        args += ["-map", "0:%d" % a["index"]]
+    args += ["-c", "copy", "-disposition:a:0", "default"] + sum((["-disposition:a:%d" % i, "0"] for i in range(1, len(keep))), [])
+    if ext.lower() in (".mp4", ".m4v", ".mov"):
+        args += ["-movflags", "+faststart"]
+    args += [tmp]
+    r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=NOWIN, env=run_env())
+    if r.returncode != 0 or not os.path.isfile(tmp) or os.path.getsize(tmp) < os.path.getsize(pth) * 0.5:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise RuntimeError("ffmpeg : %s" % (r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "échec"))
+    media_trash([pth], unlink=False)
+    os.replace(tmp, pth)
+    _after_change([pth])
+    return True
+
+
 EMOJI_RE = "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0E\uFE0F\u200D\u20E3]+"
 
 TEXT_SUBS = {"subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"}
@@ -314,7 +425,7 @@ def plan_conversion(info):
             args += ["-vf", ",".join(vf)]
     # la version française en premier (c'est celle que lit la télé)
     fr = lambda a: ((a.get("tags") or {}).get("language") or "").lower() in ("fre", "fra", "fr")
-    auds = sorted(auds, key=lambda a: 0 if fr(a) else 1)
+    auds = sorted(auds, key=lambda a: (2 if is_ad(a) else 0) + (0 if fr(a) else 1))    # audiodescription toujours en dernier
     for i, a in enumerate(auds):
         args += ["-map", "0:%d" % a["index"]]
         if a.get("codec_name") in ("aac", "mp3"):
@@ -5585,6 +5696,8 @@ class H(BaseHTTPRequestHandler):
             q = parse_qs(u.query)
             a = lambda k: (q.get(k) or [""])[0]
             try:
+                if u.path == "/api/media/audit":
+                    return self.send(200, dict(_audit, items=_audit["items"][:400]))
                 if u.path == "/api/media/libs":
                     return self.send(200, {"libs": media_libs()})
                 if u.path == "/api/media/ls":
@@ -5909,6 +6022,11 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/api/media/"):
             try:
                 act = u.path[len("/api/media/"):]
+                if act == "audit":
+                    if _audit["state"] == "en cours":
+                        return self.send(200, {"ok": True, "already": True})
+                    threading.Thread(target=media_audit_run, args=(b.get("fix", True) is not False,), daemon=True).start()
+                    return self.send(200, {"ok": True})
                 if act == "idsearch":
                     return self.send(200, {"results": media_idsearch(b.get("id") or "", b.get("kind") or "", b.get("q") or "", b.get("year") or "")})
                 if act == "idapply":
