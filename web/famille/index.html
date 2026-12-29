@@ -254,8 +254,10 @@ function showErr(a,b){const s=$("s-"+TAB);s.textContent="";const e=el("div","emp
 
 /* ---------- lecture : lecteur natif de l'appli (fluide, change de chaîne avec ▲▼) ---------- */
 let LASTLIVE=null;
+/* chaînes du PC : adresse en .m3u8 pour que le lecteur natif reconnaisse tout de suite le direct */
+function hlsUrl(u){const m=/^(.*\/stream\/channels\/[0-9a-f-]{20,})(\?[^#]*)?$/i.exec(u||"");return m?m[1]+".m3u8":u}
 function playLive(list,i){LASTLIVE=list;
-  const items=list.map(c=>{const p=nowOf(c);return {url:c.url,title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:"",so:!!((c.num&&!c.sid&&/\/stream\/channels\//.test(c.url))||(c.sid&&c.arc&&IP.xt))}});
+  const items=list.map(c=>{const p=nowOf(c);return {url:hlsUrl(c.url),title:c.name,sub:p?cleanT(p.title):"",logo:c.logo||"",cid:"",so:!!((c.num&&!c.sid&&/\/stream\/channels\//.test(c.url))||(c.sid&&c.arc&&IP.xt))}});
   if(NATIVE){FRIPTV.play(JSON.stringify({list:items,index:i,live:true,start:0}));return}
   webPlay(items[i].url)}
 function playVod(url,title){if(NATIVE){FRIPTV.play(JSON.stringify({list:[{url,title,sub:"Vidéoclub",logo:""}],index:0,live:false,start:0}));return}webPlay(url)}
