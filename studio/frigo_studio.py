@@ -5544,6 +5544,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, tv_photos(bool(parse_qs(u.query).get("force"))), headers=cors)
             except Exception as e:
                 return self.send(400, {"error": str(e)}, headers=cors)
+        if u.path == "/tv/famille/cfg":    # lien M3U de Famille TV, gardé ici pour ne jamais le perdre
+            return self.send(200, {"m3u": conf.get("famille_m3u", "")}, headers={"Access-Control-Allow-Origin": "*"})
         if u.path == "/tv/startover":
             cors = {"Access-Control-Allow-Origin": "*"}
             try:
@@ -5823,6 +5825,11 @@ class H(BaseHTTPRequestHandler):
             _tn["t"] = 0
             libs = jf_libraries(force=True)
             return self.send(200, {"ok": True, "libs": libs["libs"], "jf_error": libs["error"]})
+        if u.path == "/api/famille":
+            if isinstance(b.get("m3u"), str):
+                conf["famille_m3u"] = b["m3u"].strip()
+                save_conf(conf)
+            return self.send(200, {"ok": True, "m3u": bool(conf.get("famille_m3u"))})
         if u.path == "/api/convert_dir":
             root = (b.get("path") or "").strip()
             if not os.path.isdir(root):

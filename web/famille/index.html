@@ -758,6 +758,8 @@ function tick(){$("clock").textContent=hm(Date.now())}
 tick();setInterval(tick,15000);
 setInterval(()=>{if(SH||SET)return;if(TAB==="chaines")refreshChaines();else if(TAB==="guide")render()},60000);   // barres de progression
 setInterval(()=>{if(!SH)loadAll()},10*60000);                                       // nouveau guide toutes les 10 min
-render();loadAll();
+/* Lien M3U gardé sur le PC (Studio) : s'il est effacé de la Fire Stick, il revient tout seul */
+async function m3uSync(){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);const r=await fetch(ST()+"/tv/famille/cfg",{signal:ac.signal});clearTimeout(tm);const j=await r.json();const m=String((j&&j.m3u)||"").trim();if(m&&m!==CFG.m3u){CFG.m3u=m;LS.set("m3u",m);IP.reset();setTabs();render()}}catch(e){}}
+render();m3uSync().finally(loadAll);
 </script>
 </body></html>
