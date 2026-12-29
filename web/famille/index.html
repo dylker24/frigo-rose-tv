@@ -56,7 +56,7 @@ img{display:block}
 .tile.on{outline-color:#fff;transform:scale(1.06);z-index:2}
 .tile{transition:transform .15s ease-out}
 .tile .th{position:relative;aspect-ratio:16/9;background:var(--s2)}
-.tile .th img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .th img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile .th.por img.bg{object-fit:contain}
 .tile .th img.lg{position:absolute;left:.8rem;bottom:.8rem;height:2.2rem;max-width:6.5rem;object-fit:contain;filter:drop-shadow(0 0 .4rem rgba(0,0,0,.8))}
 .tile .th .num{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.8);font-weight:900;font-size:1.5rem;padding:.2rem .7rem;border-radius:.35rem}
 .tile .th .ph{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:1.6rem;color:#666;text-align:center;padding:1rem}
@@ -319,7 +319,7 @@ const MCOL=5;
 /* Mosaïque construite une seule fois : en bougeant, on déplace juste le cadre blanc (aucune image rechargée) */
 const MOS={key:"",tiles:[],box:null,inn:null,cur:-1};
 function smallImg(u){ // les images du guide sont souvent en très grand : on demande une version légère
-  const m=/\/Items\/([0-9a-f]{32})\/Images\/(\w+)/i.exec(u||"");if(m)return ST()+"/tv/img?id="+m[1]+"&t="+m[2]+"&w=480";
+  const m=/\/Items\/([0-9a-f]{32})\/Images\/(\w+)/i.exec(u||"");if(m)return ST()+"/tv/img?id="+m[1]+"&t="+(m[2]==="Primary"?"Backdrop":m[2])+"&w=480"; // image en largeur d'abord (rentre dans la case), sinon l'affiche
   if(/\/api\/metadata\/external/.test(u||"")&&!/[?&]width=/.test(u))return u+(u.indexOf("?")<0?"?":"&")+"width=480";
   return u||""}
 function fillTile(t,c){
@@ -331,7 +331,9 @@ function fillTile(t,c){
   if(!p&&c.sid&&IP.xt)ipEpg(c,2,v=>{const q=v[0];if(q&&q.start<=Date.now()){R.t1.textContent=q.title;R.t2.textContent=c.name+" · jusqu'à "+hm(q.stop)}})}
 function makeTile(c,j,L){
   const t=el("div","tile"),th=el("div","th"),bg=el("img","bg"),ph=el("div","ph",c.name);
-  bg.decoding="async";bg.onload=()=>{bg.style.visibility=""};bg.onerror=()=>{bg.style.visibility="hidden";ph.style.display=""};
+  bg.decoding="async";
+  bg.onload=()=>{th.classList.toggle("por",bg.naturalHeight>bg.naturalWidth*1.05);bg.style.visibility=""};
+  bg.onerror=()=>{if(/[?&]t=Backdrop/.test(bg.src)){bg.src=bg.src.replace("t=Backdrop","t=Primary");return}bg.style.visibility="hidden";ph.style.display=""};
   th.append(ph,bg);
   if(c.logo){const l=el("img","lg");l.decoding="async";l.src=c.logo;l.onerror=()=>l.remove();th.append(l)}
   if(c.num)th.append(el("span","num",String(c.num)));
