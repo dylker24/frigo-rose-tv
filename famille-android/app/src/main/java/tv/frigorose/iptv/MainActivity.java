@@ -158,6 +158,8 @@ public class MainActivity extends Activity {
 
             @JavascriptInterface
             public void exit() { runOnUiThread(() -> quit()); }
+            @JavascriptInterface
+            public void restart() { runOnUiThread(() -> recreate()); }   // onglet « Mise à jour » : recharge la dernière version
 
             /** Ouvre une autre appli de la télé (ex. france.tv) : par son nom de paquet, sinon par son nom affiché. */
             @JavascriptInterface

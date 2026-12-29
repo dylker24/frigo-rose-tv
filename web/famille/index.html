@@ -19,6 +19,7 @@ img{display:block}
 .tabs{display:flex;gap:2.4rem;height:100%;align-items:center}
 .tab{position:relative;height:100%;display:flex;align-items:center;font-size:1.85rem;font-weight:700;color:var(--mute);padding:0 .2rem}
 .tab.sel{color:#fff}
+.tab.maj{color:#4DA3FF;font-weight:900}.tab.maj.sel{color:#4DA3FF}.tab.maj.sel::after{background:#4DA3FF}.tab.maj.on span{background:#1E6FE0;color:#fff}
 .tab.ftv{color:#FF3B3B;font-weight:900}.tab.ftv.sel{color:#FF3B3B}.tab.ftv.sel::after{background:#FF3B3B}.tab.ftv.on span{background:#E1000F;color:#fff}
 .ftvc{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center}
 .ftvb{display:inline-block;background:#E1000F;color:#fff;font-size:3.4rem;font-weight:900;padding:2.2rem 4.4rem;border-radius:1.2rem;outline:.35rem solid transparent;outline-offset:.3rem}
@@ -193,6 +194,7 @@ html.lite *{transition:none!important;animation:none!important}
     <section class="screen" id="s-club"></section>
     <section class="screen" id="s-souv"></section>
     <section class="screen" id="s-ftv"></section>
+    <section class="screen" id="s-maj"></section>
   </div>
 </div>
 <div id="show"><img id="sh-a" alt=""><img id="sh-b" alt=""><div class="cap" id="sh-cap"></div><div class="yrbig" id="sh-yr"></div></div>
@@ -291,15 +293,15 @@ async function startOver(c){if(c.sid&&IP.xt)return startOverXt(c);toast("Je repr
 
 /* ---------- navigation ---------- */
 let TABS=[];
-function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"]]:[],[["guide","Guide TV"],["club","Vidéoclub"],["souv","Souvenirs"],["ftv","france.tv"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
+function setTabs(){TABS=[["chaines","Jean-Mi"]].concat(CFG.m3u?[["tnt","TNT"],["canal","Canal"]]:[],[["club","Vidéoclub"],["souv","Souvenirs"],["ftv","france.tv"],["maj","Mise à jour"]]);if(!TABS.some(t=>t[0]===TAB))TAB="chaines"}
 let TAB="chaines",ZONE="content";
 setTabs(); // "tabs" | "content"
 const F={tnt:{z:"cats",c:0,i:0},canal:{z:"cats",c:0,i:0},rugby:{z:"sec",s:null,e:0,i:0,p:0,r:0},chaines:{r:0},guide:{r:0},club:{lvl:"chans",r:0,c:[0],ch:null,items:[],i:0},souv:{z:"years",y:-1,i:0}};
-function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k==="rugby"?" rug":"")+(k==="ftv"?" ftv":"")+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
+function drawTabs(){const T=$("tabs");T.textContent="";TABS.forEach(([k,n],j)=>{const b=el("button","tab"+(k==="rugby"?" rug":"")+(k==="ftv"?" ftv":"")+(k==="maj"?" maj":"")+(k===TAB?" sel":"")+(ZONE==="tabs"&&TI===j?" on":""));const s=el("span",null,n);b.append(s);b.onclick=()=>{TAB=k;ZONE="content";render()};T.append(b)});$("gear").classList.toggle("on",ZONE==="tabs"&&TI===TABS.length)}
 let TI=0;
 function render(){drawTabs();document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("show",s.id==="s-"+TAB));
   if(!LOADED&&(TAB==="chaines"||TAB==="guide")){showErr("Un instant…","J'allume la télé de la famille.");return}
-  ({ftv:drawFtv,chaines:drawChaines,tnt:()=>drawTele("tnt"),canal:()=>drawTele("canal"),rugby:drawRugby,guide:drawGuide,club:drawClub,souv:drawSouv})[TAB]()}
+  ({maj:drawMaj,ftv:drawFtv,chaines:drawChaines,tnt:()=>drawTele("tnt"),canal:()=>drawTele("canal"),rugby:drawRugby,guide:drawGuide,club:drawClub,souv:drawSouv})[TAB]()}
 
 /* ===== Chaînes : un grand bandeau + des rangées, façon plateforme TV ===== */
 function tileCh(c,on){
@@ -625,6 +627,10 @@ function keyClub(k){const f=F.club;
   else if(k==="ok"){playClub(L[f.j]);return}drawClub()}
 
 /* ===== france.tv : ouvre directement l'appli france.tv de la Fire Stick ===== */
+/* ===== Mise à jour : recharge la dernière version de l'appli, sans rien désinstaller ===== */
+function drawMaj(){const S=$("s-"+TAB)||$("s-chaines");S.textContent="";const e=el("div","empty");e.append(el("b",null,"Mettre à jour Famille TV"),document.createTextNode("Appuie sur OK : l'appli prend la dernière version et redémarre. Tes réglages ne bougent pas."));S.append(e)}
+function doMaj(){toast("Mise à jour…",3000);setTimeout(()=>{try{if(window.FRIPTV&&FRIPTV.restart){FRIPTV.restart();return}}catch(e){}
+  try{if(window.FRIPTV&&FRIPTV.exit){toast("Rouvre Famille TV : elle sera à jour",4000);setTimeout(()=>FRIPTV.exit(),2500);return}}catch(e){}location.reload()},600)}
 function openFtv(){let r="none";try{if(window.FRIPTV&&FRIPTV.openApp)r=FRIPTV.openApp("francetv");else{toast("Réinstalle Famille TV pour ouvrir france.tv",4000);return}}catch(e){}
   if(r==="store")toast("Installe france.tv, puis reviens ici",4500);else if(r==="none")toast("L'appli france.tv n'est pas installée",4500)}
 function drawFtv(){const S=$("s-ftv");S.textContent="";const c=el("div","ftvc"),b=el("button","ftvb"+(ZONE==="content"?" on":""),"▶  Ouvrir france.tv");b.onclick=openFtv;c.append(b,el("p",null,"France 2, France 3, France 5… en direct et en replay"));S.append(c)}
@@ -745,7 +751,7 @@ function goStart(){const f=F[TAB];let moved=false;const z=(o,k,v)=>{if(o[k]!==v)
 function toTabs(){ZONE="tabs";TI=TABS.findIndex(t=>t[0]===TAB);drawTabs();render()}
 function keyTabs(k){
   if(k==="left"&&TI>0)TI--;else if(k==="right"&&TI<TABS.length)TI++;
-  else if(k==="down"||k==="ok"){if(TI===TABS.length){openSet();return}if(k==="ok"&&TABS[TI][0]==="ftv"){TAB="ftv";render();openFtv();return}ZONE="content"}
+  else if(k==="down"||k==="ok"){if(TI===TABS.length){openSet();return}if(k==="ok"&&TABS[TI][0]==="ftv"){TAB="ftv";render();openFtv();return}if(k==="ok"&&TABS[TI][0]==="maj"){TAB="maj";render();doMaj();return}ZONE="content"}
   if(TI<TABS.length&&TABS[TI][0]!==TAB){TAB=TABS[TI][0]}render()}
 const KEYMAP={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",Enter:"ok"," ":"ok",Escape:"back",Backspace:"back",BrowserBack:"back",GoBack:"back",MediaPlayPause:"ok"};
 let lastKey=0;
@@ -764,7 +770,7 @@ document.addEventListener("keydown",e=>{
     if(TAB!=="chaines"){TAB="chaines";TI=0;ZONE="content";render();return}
     if(typeof FRIPTV!=="undefined"&&FRIPTV.exit){FRIPTV.exit()}return}
   if(ZONE==="tabs")keyTabs(k);
-  else({ftv:keyFtv,chaines:keyChaines,tnt:k=>keyTele(k,"tnt"),canal:k=>keyTele(k,"canal"),rugby:keyRugby,guide:keyGuide,club:keyClub,souv:keySouv})[TAB](k)});
+  else({maj:k=>{if(k==="ok")doMaj()},ftv:keyFtv,chaines:keyChaines,tnt:k=>keyTele(k,"tnt"),canal:k=>keyTele(k,"canal"),rugby:keyRugby,guide:keyGuide,club:keyClub,souv:keySouv})[TAB](k)});
 $("gear").onclick=openSet;
 
 /* ---------- horloge, rafraîchissements ---------- */
