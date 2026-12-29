@@ -168,6 +168,7 @@ img{display:block}
 .pkc{display:flex;gap:.8rem;overflow:hidden;margin-bottom:1.6rem}.pkm{font-size:1.8rem;color:#c8c8cf;margin-top:4rem;text-align:center}
 #ord{position:fixed;inset:0;background:#000;z-index:47;display:none;padding:3.5rem 6rem}#ord.open{display:block}#ord h1{font-size:2.6rem;font-weight:900}#ord p{font-size:1.4rem;color:#c8c8cf;margin:.4rem 0 1.4rem}
 .ordl{display:flex;flex-direction:column;gap:.5rem;max-width:56rem}.ordl div{padding:.9rem 1.3rem;border-radius:.6rem;background:var(--s1);font-size:1.6rem;font-weight:700;color:#c8c8cf;outline:.25rem solid transparent}.ordl div.on{outline-color:#fff;color:#fff}.ordl div.grab{background:#FFD23F;color:#000;outline-color:#FFD23F}.ordl b{display:inline-block;width:3rem;color:#8a8a93}
+html.lite *{transition:none!important;animation:none!important}
 .pkg{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
 .pkg button{text-align:left;padding:1.1rem 1.3rem;border-radius:.6rem;background:var(--s1);font-size:1.5rem;font-weight:700;color:#c8c8cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:.25rem solid transparent}
 .pkg button.y{background:#1f3324;color:#fff}.pkg button.y::before{content:"✓ ";color:#5BE37D}.pkg button.on{outline-color:#fff}
@@ -208,7 +209,7 @@ function cimg(cls,src,onerr){let i=IMGC.get(src);if(!i){i=new Image();i.decoding
 const LS={get(k,d){try{const v=localStorage.getItem("ftv."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("ftv."+k,JSON.stringify(v))}catch(e){}}};
 const PAPI=[1,2,5,6,11,15,22,24,34,37,38,39,40,46]; // les chaînes de Papi Jean-Mi (numéros Tunarr)
 const TABC=LS.get("tabcats",{tnt:[],canal:[]});
-const CFG={server:LS.get("server","http://100.107.91.60:8000"),studio:LS.get("studio",""),m3u:LS.get("m3u",""),chans:LS.get("chans",PAPI)};
+const CFG={server:LS.get("server","http://100.107.91.60:8000"),studio:LS.get("studio",""),m3u:LS.get("m3u",""),chans:LS.get("chans",PAPI),lite:LS.get("lite",false)};document.documentElement.classList.toggle("lite",!!CFG.lite);
 const TN=()=>CFG.server.replace(/\/+$/,"");
 const ST=()=>(CFG.studio||TN().replace(/:\d+$/,"")+":8795").replace(/\/+$/,"");
 const NATIVE=typeof window.FRIPTV!=="undefined"&&FRIPTV.play;
@@ -323,7 +324,7 @@ function smallImg(u){ // les images du guide sont souvent en très grand : on de
   if(/\/api\/metadata\/external/.test(u||"")&&!/[?&]width=/.test(u))return u+(u.indexOf("?")<0?"?":"&")+"width=480";
   return u||""}
 function fillTile(t,c){
-  const p=nowOf(c),R=t._r,img=p&&p.icon?smallImg(p.icon):"";
+  const p=nowOf(c),R=t._r,img=p&&p.icon&&!CFG.lite?smallImg(p.icon):"";
   if(R.src!==img){R.src=img;if(img){R.bg.style.display="";R.bg.style.visibility="hidden";R.bg.src=img;R.ph.style.display="none"}else{R.bg.removeAttribute("src");R.bg.style.display="none";R.ph.style.display=""}}
   R.b.style.width=p?Math.min(100,100*(Date.now()-p.start)/(p.stop-p.start))+"%":"0";
   const t1=p?cleanT(p.title):c.name,t2=p?c.name+" · jusqu'à "+hm(p.stop):(c.group||"En direct");
@@ -672,7 +673,7 @@ function keyShow(k){const s=SH;if(k==="back"||k==="up"){closeShow();return}
 let SET=null;
 function openSet(){SET={f:0};$("set").classList.add("open");drawSet()}
 function closeSet(){SET=null;$("set").classList.remove("open");render()}
-function setItems(){return ["m3u",...ALL.map(c=>c.name),"ord:papi",...(CFG.m3u?["pick:tnt","pick:canal","ord:tnt","ord:canal"]:[]),"save","cancel"]}
+function setItems(){return ["m3u",...ALL.map(c=>c.name),"ord:papi",...(CFG.m3u?["pick:tnt","pick:canal","ord:tnt","ord:canal"]:[]),"lite","save","cancel"]}
 function drawSet(){const S=$("set");S.textContent="";S.append(el("h1",null,"Réglages"));
   const it=setItems(),f=SET.f;
   const s1=el("div","sf");s1.append(el("label",null,"Source M3U pour ajouter d'autres chaînes (lien)"));const inp=el("input"+"");inp.id="m3u";inp.value=SET.m3u!=null?SET.m3u:CFG.m3u;inp.placeholder="http://…/liste.m3u";if(f===0)inp.className="on";inp.oninput=()=>SET.m3u=inp.value;inp.onfocus=()=>{try{FRIPTV.typing(true)}catch(e){}};inp.onblur=()=>{try{FRIPTV.typing(false)}catch(e){}};s1.append(inp);S.append(s1);
@@ -688,14 +689,15 @@ function drawSet(){const S=$("set");S.textContent="";S.append(el("h1",null,"Rég
       if(!IP.cats){sx.append(el("div","t2",IP.err||"Je charge les catégories…"))}else{const ck2=el("div","chk");
         IP.cats.forEach(c=>{const key=t+":"+c.id,ix=it.indexOf(key),b=el("button",(SET.tc[t].indexOf(c.id)>=0?"y":"")+(f===ix?" on":""),c.name);b.onclick=()=>{SET.f=ix;toggleTc(t,c.id)};ck2.append(b)});sx.append(ck2)}
       S.append(sx)})}
+  {const il=it.indexOf("lite"),lv=SET.lite!=null?SET.lite:!!CFG.lite,sl=el("div","sf");sl.append(el("label",null,"Mode léger (pour une petite Fire Stick : sans images, plus rapide)"));const al=el("div","acts");al.style.marginTop="0";const bl=el("button","btn"+(f===il?" on":""),lv?"✓ Mode léger activé":"Mode léger désactivé");bl.onclick=()=>{SET.f=il;SET.lite=!lv;drawSet()};al.append(bl);sl.append(al);S.append(sl)}
   const ac=el("div","acts"),sv=el("button","btn"+(f===it.length-2?" on":""),"Enregistrer"),cc=el("button","btn"+(f===it.length-1?" on":""),"Annuler");sv.onclick=saveSet;cc.onclick=closeSet;ac.append(sv,cc);S.append(ac);
   const on=S.querySelector(".on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest"})}
 function toggleTc(t,id){const a=SET.tc[t],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);drawSet()}
 function toggleCh(n){const a=SET.chans;const i=a.findIndex(x=>norm(x)===norm(n));if(i>=0)a.splice(i,1);else a.push(n);drawSet()}
-function saveSet(){const old=CFG.m3u;CFG.m3u=(SET.m3u!=null?SET.m3u:CFG.m3u).trim();if(old!==CFG.m3u){IP.reset();setTabs()}CFG.chans=SET.chans.slice();LS.set("m3u",CFG.m3u);LS.set("chans",CFG.chans);cfgPush();closeSet();toast("C'est enregistré");VC.chans=null;loadAll()}
+function saveSet(){const old=CFG.m3u;CFG.m3u=(SET.m3u!=null?SET.m3u:CFG.m3u).trim();if(old!==CFG.m3u){IP.reset();setTabs()}CFG.chans=SET.chans.slice();if(SET.lite!=null){CFG.lite=SET.lite;LS.set("lite",CFG.lite);document.documentElement.classList.toggle("lite",CFG.lite);MOS.key=""}LS.set("m3u",CFG.m3u);LS.set("chans",CFG.chans);cfgPush();closeSet();toast("C'est enregistré");VC.chans=null;loadAll()}
 function keySet(k){const it=setItems(),n=it.length;
   if(k==="back"){closeSet();return}
-  if(k==="ok"){const v=it[SET.f];if(v==="m3u"){const i=$("m3u");i._v0=i.value;i.focus();toast("Appuie encore sur OK pour écrire");return}if(v==="save")return saveSet();if(v==="cancel")return closeSet();if(typeof v==="string"&&v.indexOf("pick:")===0){openPick(v.slice(5));return}if(typeof v==="string"&&v.indexOf("ord:")===0){openOrd(v.slice(4));return}toggleCh(v);return}
+  if(k==="ok"){const v=it[SET.f];if(v==="m3u"){const i=$("m3u");i._v0=i.value;i.focus();toast("Appuie encore sur OK pour écrire");return}if(v==="save")return saveSet();if(v==="lite"){SET.lite=!(SET.lite!=null?SET.lite:!!CFG.lite);drawSet();return}if(v==="cancel")return closeSet();if(typeof v==="string"&&v.indexOf("pick:")===0){openPick(v.slice(5));return}if(typeof v==="string"&&v.indexOf("ord:")===0){openOrd(v.slice(4));return}toggleCh(v);return}
   if(k==="down"||k==="right")SET.f=Math.min(n-1,SET.f+1);else if(k==="up"||k==="left")SET.f=Math.max(0,SET.f-1);
   if(document.activeElement&&document.activeElement.id==="m3u")document.activeElement.blur();drawSet()}
 
@@ -769,7 +771,7 @@ $("gear").onclick=openSet;
 function tick(){$("clock").textContent=hm(Date.now())}
 tick();setInterval(tick,15000);
 setInterval(()=>{if(SH||SET)return;if(TAB==="chaines")refreshChaines();else if(TAB==="guide")render()},60000);   // barres de progression
-setInterval(()=>{if(!SH)loadAll()},10*60000);                                       // nouveau guide toutes les 10 min
+let LC=0;setInterval(()=>{LC++;if(!SH&&(!CFG.lite||LC%3===0))loadAll()},10*60000);                                       // nouveau guide toutes les 10 min
 /* ===== Ordre des chaînes : OK pour prendre une chaîne, ▲▼ pour la déplacer, OK pour la poser ===== */
 let OR=null,SRV_EMPTY=false;
 function openOrd(t){let list;
