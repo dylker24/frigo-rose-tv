@@ -4781,34 +4781,37 @@ def media_movelib_run(names, drive):
             jf("/Library/VirtualFolders/Paths?" + urlencode({"name": n, "path": src, "refreshLibrary": "true"}), "DELETE", timeout=60)
             jf_libraries(force=True)
             _mv["ok"].append(n)
+            _mv_fix(n)    # la chaîne suit tout de suite, sans attendre la fin des autres copies
         except Exception as e:
             _mv["err"] = "%s : %s" % (n, str(e)[:160])
-    # les chaînes : on laisse Jellyfin lire les nouveaux dossiers, puis on remet chaque programme dans sa nouvelle version
-    _mv["state"] = "chaînes"
-    _mv["lib"] = ""
-    time.sleep(float(os.environ.get("FRS_MOVE_WAIT", "120")))
-    for n in _mv["ok"]:
-        try:
-            tunarr_sync_libs(n)
-        except Exception:
-            pass
-    time.sleep(30)
-    for n in _mv["ok"]:
-        if same_name(n, PHOTO_LIB):
-            _photos["t"] = 0
-            continue
-        for c in [x for x in tn_channels() if same_name(x["name"], n)]:
-            for _ in range(3):
-                try:
-                    repair_ghosts(c["id"])
-                    remove_ghosts(c["id"])
-                    channel_fill(c["id"])
-                    break
-                except Exception as e:
-                    _mv["err"] = "%s : %s" % (c["name"], str(e)[:120])
-                    time.sleep(30)
     _health["data"] = None
+    _mv["lib"] = ""
     _mv["state"] = "fini"
+
+
+def _mv_fix(n):
+    """Après le changement de dossier d'une médiathèque : Jellyfin relit, Tunarr suit, chaque programme retrouve sa place."""
+    if same_name(n, PHOTO_LIB):
+        _photos["t"] = 0
+        return
+    time.sleep(float(os.environ.get("FRS_MOVE_WAIT", "90")))
+    try:
+        tunarr_sync_libs(n)
+    except Exception:
+        pass
+    time.sleep(20)
+    for c in [x for x in tn_channels() if same_name(x["name"], n)]:
+        for _ in range(4):
+            try:
+                f, _r, _t = repair_ghosts(c["id"])
+                if channel_ghosts(tn_programming(c["id"])):
+                    time.sleep(45)    # Jellyfin n'a pas encore tout relu
+                    continue
+                channel_fill(c["id"])
+                break
+            except Exception as e:
+                _mv["err"] = "%s : %s" % (c["name"], str(e)[:120])
+                time.sleep(30)
 
 
 def media_pending():
