@@ -4725,6 +4725,92 @@ def media_scan(name, fill=False):
     threading.Thread(target=later, daemon=True).start()
 
 
+_mv = {"state": "", "lib": "", "done": 0, "total": 0, "files": 0, "libs": [], "ok": [], "err": "", "t": 0}
+
+
+def media_movelib_run(names, drive):
+    """Recopie des médiathèques entières sur un autre disque, puis les chaînes suivent toutes seules.
+    Les fichiers d'origine restent en place (rien n'est effacé) : on les supprimera quand tout sera vérifié."""
+    dv = next((d for d in media_drives()["drives"] if d["drive"].upper() == str(drive).upper()), None)
+    if not dv:
+        _mv.update(state="erreur", err="Disque %s introuvable" % drive)
+        return
+    libs = jf_libraries(force=True)["libs"]
+    plan = []
+    for n in names:
+        rows = [l for l in libs if l["name"] == n and l.get("path")]
+        for r in rows:
+            src = os.path.abspath(r["path"])
+            if src.upper().startswith(dv["path"].upper()[:2]):
+                continue
+            dst = os.path.join(dv["path"], os.path.basename(os.path.dirname(src)) or "TV 2424", os.path.basename(src))
+            plan.append((n, src, dst))
+    tot = 0
+    for _n, src, _d in plan:
+        for d, _ds, fs in os.walk(src):
+            if TRASH_DIR in d:
+                continue
+            for f in fs:
+                try:
+                    tot += os.path.getsize(os.path.join(d, f))
+                except OSError:
+                    pass
+    _mv.update(state="copie", done=0, total=tot, files=0, libs=[x[0] for x in plan], ok=[], err="", t=time.time())
+    for n, src, dst in plan:
+        _mv["lib"] = n
+        try:
+            for d, ds, fs in os.walk(src):
+                ds[:] = [x for x in ds if x != TRASH_DIR]
+                rel = os.path.relpath(d, src)
+                td = os.path.join(dst, rel) if rel != "." else dst
+                os.makedirs(td, exist_ok=True)
+                for f in fs:
+                    a, b_ = os.path.join(d, f), os.path.join(td, f)
+                    try:
+                        sz = os.path.getsize(a)
+                        if not (os.path.isfile(b_) and os.path.getsize(b_) == sz):
+                            tmp = b_ + ".copie"
+                            shutil.copyfile(a, tmp)
+                            os.replace(tmp, b_)
+                        _mv["done"] += sz
+                        _mv["files"] += 1
+                    except Exception as e:
+                        _mv["err"] = "%s : %s" % (f, str(e)[:100])
+            # Jellyfin : le nouveau dossier remplace l'ancien
+            jf("/Library/VirtualFolders/Paths?refreshLibrary=false", "POST", {"Name": n, "PathInfo": {"Path": dst}}, timeout=60)
+            jf("/Library/VirtualFolders/Paths?" + urlencode({"name": n, "path": src, "refreshLibrary": "true"}), "DELETE", timeout=60)
+            jf_libraries(force=True)
+            _mv["ok"].append(n)
+        except Exception as e:
+            _mv["err"] = "%s : %s" % (n, str(e)[:160])
+    # les chaînes : on laisse Jellyfin lire les nouveaux dossiers, puis on remet chaque programme dans sa nouvelle version
+    _mv["state"] = "chaînes"
+    _mv["lib"] = ""
+    time.sleep(float(os.environ.get("FRS_MOVE_WAIT", "120")))
+    for n in _mv["ok"]:
+        try:
+            tunarr_sync_libs(n)
+        except Exception:
+            pass
+    time.sleep(30)
+    for n in _mv["ok"]:
+        if same_name(n, PHOTO_LIB):
+            _photos["t"] = 0
+            continue
+        for c in [x for x in tn_channels() if same_name(x["name"], n)]:
+            for _ in range(3):
+                try:
+                    repair_ghosts(c["id"])
+                    remove_ghosts(c["id"])
+                    channel_fill(c["id"])
+                    break
+                except Exception as e:
+                    _mv["err"] = "%s : %s" % (c["name"], str(e)[:120])
+                    time.sleep(30)
+    _health["data"] = None
+    _mv["state"] = "fini"
+
+
 def media_pending():
     """Ce qui est dans Jellyfin mais pas encore passé sur Tunarr : vidéos pas sur leur chaîne, médiathèques sans chaîne ou pas encore lues par Tunarr."""
     libs = [l for l in media_libs() if not same_name(l["name"], PHOTO_LIB)]
@@ -5696,6 +5782,8 @@ class H(BaseHTTPRequestHandler):
             q = parse_qs(u.query)
             a = lambda k: (q.get(k) or [""])[0]
             try:
+                if u.path == "/api/media/movelib":
+                    return self.send(200, _mv)
                 if u.path == "/api/media/audit":
                     return self.send(200, dict(_audit, items=_audit["items"][:400]))
                 if u.path == "/api/media/libs":
@@ -6022,6 +6110,11 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/api/media/"):
             try:
                 act = u.path[len("/api/media/"):]
+                if act == "movelib":
+                    if _mv["state"] in ("copie", "chaînes"):
+                        return self.send(200, {"ok": True, "already": True})
+                    threading.Thread(target=media_movelib_run, args=(list(b.get("names") or []), b.get("drive") or ""), daemon=True).start()
+                    return self.send(200, {"ok": True})
                 if act == "audit":
                     if _audit["state"] == "en cours":
                         return self.send(200, {"ok": True, "already": True})
