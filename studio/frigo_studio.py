@@ -4784,8 +4784,16 @@ def media_movelib_run(names, drive):
             _mv_fix(n)    # la chaîne suit tout de suite, sans attendre la fin des autres copies
         except Exception as e:
             _mv["err"] = "%s : %s" % (n, str(e)[:160])
-    _health["data"] = None
+    # pour finir : toutes les chaînes (certaines piochent dans plusieurs médiathèques, ex. Comédie FR 1 dans « Comédie TV »)
+    _mv["state"] = "chaînes"
     _mv["lib"] = ""
+    for _ in range(3):
+        time.sleep(60)
+        try:
+            repair_all_channels()
+        except Exception as e:
+            _mv["err"] = "réparation : %s" % str(e)[:120]
+    _health["data"] = None
     _mv["state"] = "fini"
 
 
